@@ -5,7 +5,6 @@
 
 namespace minicz {
 namespace {
-constexpr float Pi = 3.14159265358979323846f;
 void configureDefaultEnvelope(Envelope& env, float sr) noexcept {
     env.setSampleRate(sr);
     env.setStage(0, 0.008f, 1.0f);
@@ -77,12 +76,12 @@ float Voice::process() noexcept {
     const float warpB = dcwB_.process();
     const float ampA = dcaA_.process();
     const float ampB = dcaB_.process();
+    const float baseHz = midiNoteToHz(note_);
 
-    // DCO envelopes are currently exposed as pitch-depth controls. DCW
-    // envelopes modulate the phase-warp amount; full CZ envelope polarity
-    // and parameter scaling will be implemented with verified voice data.
-    (void)pitchA;
-    (void)pitchB;
+    oscillatorA_.setFrequency(baseHz * std::max(0.01f, parameters_.lineA.frequencyRatio) *
+        std::pow(2.0f, pitchA * parameters_.lineA.pitchDepthSemitones / 12.0f));
+    oscillatorB_.setFrequency(baseHz * std::max(0.01f, parameters_.lineB.frequencyRatio) *
+        std::pow(2.0f, pitchB * parameters_.lineB.pitchDepthSemitones / 12.0f));
     oscillatorA_.setDistortion(parameters_.lineA.distortion * warpA);
     oscillatorB_.setDistortion(parameters_.lineB.distortion * warpB);
     const float a = oscillatorA_.process() * ampA * parameters_.lineA.level;
