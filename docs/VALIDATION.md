@@ -10,7 +10,7 @@ cmake --build build --parallel
 ctest --test-dir build --output-on-failure
 ```
 
-The initial tests cover finite oscillator output, envelope sustain/release behavior, and basic dual-line voice rendering. They are smoke tests, not proof of CZ-1 accuracy.
+The initial tests cover finite oscillator output, envelope sustain/release behavior, and basic dual-line voice rendering, all eight phase-map selectors, normalized phase progression, and 16-voice allocation/stealing. They are smoke tests, not proof of CZ-1 accuracy.
 
 ## Not yet validated
 
