@@ -1,6 +1,7 @@
 #include "minicz/envelope.h"
 #include "minicz/cz1_tone.h"
 #include "minicz/cz1_sysex.h"
+#include "minicz/cz1_pd.h"
 #include "minicz/pd_oscillator.h"
 #include "minicz/voice.h"
 #include "minicz/synth.h"
@@ -103,6 +104,36 @@ int main() {
             minicz::CZ1SysExStatus::WrongManufacturer, "reject foreign SysEx manufacturer");
     require(minicz::CZ1SysEx::parseToneDump(directDump.data(), directDump.size() - 1u).status ==
             minicz::CZ1SysExStatus::BadFraming, "reject truncated CZ tone dump");
+
+
+    // Exhaustive hidden-code coverage for the native PD transfer/window stages.
+    minicz::CZ1PhaseDistortionOscillator czPd;
+    czPd.setSampleRate(48000.0f);
+    czPd.setFrequency(440.0f);
+    czPd.setDcw(512.0f);
+    for (unsigned w1 = 0; w1 < 8; ++w1) {
+        for (unsigned w2 = 0; w2 < 8; ++w2) {
+            for (unsigned win = 0; win < 8; ++win) {
+                minicz::CZ1WaveConfig cfg{};
+                cfg.line1 = static_cast<minicz::CZ1Wave>(w1);
+                cfg.line2 = static_cast<minicz::CZ1Wave>(w2);
+                cfg.line2Enabled = true;
+                cfg.window = static_cast<minicz::CZ1Window>(win);
+                czPd.setControl(cfg);
+                czPd.reset();
+                for (unsigned i = 0; i < 64; ++i) {
+                    const float sample = czPd.process();
+                    require(std::isfinite(sample), "native CZ PD output must remain finite");
+                    require(sample >= -1.001f && sample <= 1.001f,
+                            "native CZ PD output must remain normalized");
+                }
+            }
+        }
+    }
+    czPd.setSampleRate(44100.0f);
+    czPd.setFrequency(440.0f);
+    require(czPd.process() >= -1.001f && czPd.process() <= 1.001f,
+            "native CZ PD oscillator survives sample-rate change");
 
     minicz::PdOscillator osc;
     osc.setSampleRate(48000.0f);
