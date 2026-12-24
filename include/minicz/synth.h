@@ -1,0 +1,32 @@
+#pragma once
+
+#include "minicz/voice.h"
+
+#include <array>
+#include <cstddef>
+#include <cstdint>
+
+namespace minicz {
+
+class Synth {
+public:
+    static constexpr std::size_t VoiceCount = 16;
+
+    void setSampleRate(float sampleRate) noexcept;
+    void setVoiceParameters(const VoiceParameters& parameters) noexcept;
+    void noteOn(std::uint8_t note, std::uint8_t velocity) noexcept;
+    void noteOff(std::uint8_t note) noexcept;
+    void allNotesOff() noexcept;
+    void panic() noexcept;
+    float process() noexcept;
+
+    std::size_t activeVoiceCount() const noexcept;
+
+private:
+    std::array<Voice, VoiceCount> voices_{};
+    std::array<std::uint32_t, VoiceCount> age_{};
+    VoiceParameters parameters_{};
+    std::uint32_t ageCounter_ = 0;
+};
+
+} // namespace minicz
