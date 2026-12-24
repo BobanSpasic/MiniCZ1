@@ -14,7 +14,8 @@
 - [x] Casio low-nibble-first nibble encoder/decoder with known-vector and malformed-input tests.
 - [x] Preserve/decode the undocumented waveform, window, modulation and reserved-bit control word, including aliases.
 - [ ] Validate native tone bytes and editor-value conversion, retaining raw machine values separately from 0–99 editor values.
-- [ ] Separate DCO, DCW and DCA envelope decoding and native rate/target laws.
+- [x] Decode DCO, DCW and DCA envelopes with native rate/target domains and sample-rate scaling.
+- [ ] Integrate six native envelope states into the full CZ voice and validate timing against hardware.
 - [x] uPD933 phase transfer functions and independent phase-window behavior (host oscillator stage; not yet integrated into full voices).
 - [x] Implement all eight raw waveform transfer codes, including Null, Resonance/Multi-Sine and Pulse2.
 - [x] Implement all eight window codes, including DoubleSaw aliases, independently of waveform selection.
@@ -39,7 +40,8 @@
 - [ ] Validate against a physical CZ-1 or known-good user-supplied SysEx corpus.
 
 ## Milestone 3 — Circle / Raspberry Pi 4
-- [ ] Pin Circle submodule and reproducible cross-build.
+- [x] Pin Circle stdlib submodule and its nested Circle/Newlib revisions.
+- [ ] Complete reproducible Circle Pi 4 cross-build and artifact validation.
 - [ ] PWM stereo audio output with bounded render loop.
 - [ ] DIN MIDI and USB MIDI host support.
 - [ ] SD card persistence and runtime INI configuration.
