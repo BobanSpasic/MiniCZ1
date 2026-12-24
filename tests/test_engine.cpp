@@ -53,7 +53,7 @@ int main() {
     const auto special = minicz::CZ1WaveConfig::decode(0x8B64u);
     require(special.specialModulationOutput, "special mode must be independently decoded");
     require(special.reserved == 0u, "reserved bits retained");
-    const auto aliases = minicz::CZ1WaveConfig::decode(0x8DC0u);
+    const auto aliases = minicz::CZ1WaveConfig::decode(0x8D80u);
     require(aliases.window == minicz::CZ1Window::DoubleSawAlias6,
             "window alias code must not be discarded");
 
