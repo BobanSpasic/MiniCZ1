@@ -1,6 +1,7 @@
 #include "minicz/envelope.h"
 #include "minicz/pd_oscillator.h"
 #include "minicz/voice.h"
+#include "minicz/synth.h"
 
 #include <cmath>
 #include <cstdlib>
@@ -58,6 +59,23 @@ int main() {
     }
     require(nonZero, "voice should produce audible non-zero samples");
     voice.noteOff();
+
+    minicz::Synth synth;
+    synth.setSampleRate(48000.0f);
+    for (std::uint8_t note = 48; note < 65; ++note)
+        synth.noteOn(note, 100);
+    require(synth.activeVoiceCount() == minicz::Synth::VoiceCount,
+            "allocator must cap active voices at sixteen");
+    bool synthNonZero = false;
+    for (int i = 0; i < 512; ++i) {
+        const float sample = synth.process();
+        require(std::isfinite(sample), "polyphonic mix must remain finite");
+        synthNonZero = synthNonZero || std::fabs(sample) > 1.0e-6f;
+    }
+    require(synthNonZero, "polyphonic synth should produce non-zero output");
+    synth.panic();
+    require(synth.activeVoiceCount() == 0, "panic must stop all voices");
+
     std::cout << "MiniCZ1 engine smoke tests passed\n";
     return 0;
 }
