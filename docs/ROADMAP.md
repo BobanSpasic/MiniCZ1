@@ -3,25 +3,29 @@
 ## Milestone 0 — repository and portable engine scaffold
 - [x] Independent repository and project boundaries.
 - [x] C++17 host build and test harness.
-- [x] PD oscillator scaffold with eight selectable phase-map families.
-- [x] Eight-stage envelope primitive.
-- [x] Dual-line voice scaffold with six envelope instances.
-- [x] Apply DCO envelope depth to oscillator pitch and DCW envelope to phase-warp amount.
-- [ ] Verify/fix DSP algorithms against CZ-1 service documentation and measurements.
+- [x] Prototype PD oscillator, eight-stage envelope and dual-line voice scaffold.
+- [x] Fixed-capacity 16-voice allocation and deterministic oldest-voice stealing.
+- [x] Initial host CI run #20 passed.
+- [x] Analyze Melodee/VintageS native CZ engine and document reference architecture.
+- [ ] Replace prototype DSP with tested native CZ/uPD933 behavior.
 
 ## Milestone 1 — CZ voice model
-- [ ] Complete DCO pitch envelope, DCW waveform/phase distortion envelope, and DCA amplitude envelope semantics.
-- [ ] Add key follow, velocity response, detune and line balance.
-- [ ] Add ring/noise modulation and CZ performance modes.
-- [x] Implement fixed-capacity 16-voice allocation and deterministic oldest-voice stealing.
-- [ ] Add chorus and output conditioning.
+- [ ] Lossless native CZ tone structure and validation.
+- [ ] Separate DCO, DCW and DCA envelope decoding and native rate/target laws.
+- [ ] uPD933 phase functions and phase-window behavior.
+- [ ] Nonlinear DCA response and velocity/level behavior.
+- [ ] Key follow, detune and vibrato.
+- [ ] Two-line modes and independent line state.
+- [ ] Ring/noise modulation and CZ performance modes.
+- [ ] Chorus and output conditioning.
+- [ ] Regression tests against documented reference vectors.
 
 ## Milestone 2 — MIDI and compatibility
 - [ ] MIDI channel voice messages and controller mapping.
-- [ ] Identify request and CZ-compatible SysEx framing.
-- [ ] Voice dump decode/encode, checksum and round-trip tests.
+- [ ] CZ-1 SysEx parser/encoder based on verified format documentation.
+- [ ] Voice dump decode/encode and round-trip tests.
 - [ ] Bank/program storage and import/export.
-- [ ] Validate against a physical CZ-1 or known-good SysEx corpus.
+- [ ] Validate against a physical CZ-1 or known-good user-supplied SysEx corpus.
 
 ## Milestone 3 — Circle / Raspberry Pi 4
 - [ ] Pin Circle submodule and reproducible cross-build.
