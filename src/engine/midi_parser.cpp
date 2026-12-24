@@ -40,8 +40,6 @@ void MidiParser::emit(MidiEventType type, EventCallback callback,
 
 void MidiParser::feedByte(std::uint8_t byte, EventCallback callback,
                           void* context) noexcept {
-    // MIDI realtime bytes may appear between any two bytes, including SysEx.
-    // They are dispatched without disturbing the active parser state.
     if (byte >= 0xF8u) {
         if (callback) {
             MidiEvent event{};
@@ -79,8 +77,7 @@ void MidiParser::feedByte(std::uint8_t byte, EventCallback callback,
             }
             return;
         }
-        // A non-realtime status other than F7 aborts malformed SysEx and is
-        // then parsed as a fresh status byte below.
+        // Any non-realtime status other than F7 aborts malformed SysEx.
         m_sysexActive = false;
         m_sysexOverflow = false;
         m_sysexLength = 0;
@@ -89,7 +86,8 @@ void MidiParser::feedByte(std::uint8_t byte, EventCallback callback,
     if (byte & 0x80u) {
         m_receivedData = 0;
         m_data = {};
-        if (byte == 0xF7u) return; // End Of Exclusive outside a message is ignored.\n        if (byte == 0xF0u) {
+        if (byte == 0xF7u) return; // Ignore End Of Exclusive outside SysEx.
+        if (byte == 0xF0u) {
             m_runningStatus = 0;
             m_currentStatus = 0;
             m_expectedData = 0;
@@ -105,7 +103,6 @@ void MidiParser::feedByte(std::uint8_t byte, EventCallback callback,
             m_expectedData = messageLength(byte);
             return;
         }
-        // System common messages cancel channel running status.
         m_runningStatus = 0;
         m_currentStatus = byte;
         m_expectedData = messageLength(byte);
@@ -129,7 +126,6 @@ void MidiParser::feedByte(std::uint8_t byte, EventCallback callback,
             ? MidiEventType::ChannelVoice : MidiEventType::SystemCommon;
         emit(type, callback, context);
         if (m_currentStatus < 0xF0u) {
-            // Retain channel running status for the next data-only message.
             m_currentStatus = m_runningStatus;
             m_receivedData = 0;
             m_data = {};
