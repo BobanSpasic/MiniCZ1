@@ -8,6 +8,7 @@ OBJS = main.o kernel.o \
     ../../src/engine/cz1_tone.o \
     ../../src/engine/cz1_sysex.o \
     ../../src/engine/cz1_pd.o \
+    ../../src/engine/cz1_envelope.o \
     ../../src/engine/pd_oscillator.o \
     ../../src/engine/envelope.o \
     ../../src/engine/voice.o \
