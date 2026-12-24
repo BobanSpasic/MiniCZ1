@@ -2,6 +2,7 @@
 #include "minicz/cz1_tone.h"
 #include "minicz/cz1_sysex.h"
 #include "minicz/cz1_pd.h"
+#include "minicz/cz1_envelope.h"
 #include "minicz/pd_oscillator.h"
 #include "minicz/voice.h"
 #include "minicz/synth.h"
@@ -134,6 +135,52 @@ int main() {
     czPd.setFrequency(440.0f);
     require(czPd.process() >= -1.001f && czPd.process() <= 1.001f,
             "native CZ PD oscillator survives sample-rate change");
+
+
+    // Native envelope byte layout and the separate DCO/DCW/DCA target domains.
+    minicz::CZ1Tone envTone{};
+    envTone.raw[54] = 1;       // line 1 DCO END at step 1
+    envTone.raw[55] = 0x7F;    // maximum DCO rate
+    envTone.raw[56] = 0xC1;    // sustain + 2-semitone units + level 1
+    envTone.raw[57] = 0x7F;    // fast release rate
+    minicz::CZ1EnvelopeDefinition dcoDef{};
+    require(minicz::CZ1EnvelopeDefinition::decode(envTone, 0,
+            minicz::CZ1EnvelopeDomain::DCO, 48000.0f, dcoDef),
+            "decode native CZ DCO envelope");
+    require(dcoDef.endStage == 1u && dcoDef.sustainStage == 0,
+            "decode native CZ envelope END and sustain");
+    require(dcoDef.points[0].target == 2.0f,
+            "DCO level bit selects two-semitone target units");
+    require(dcoDef.points[0].rawRate == 0x7Fu,
+            "retain native DCO machine rate");
+    minicz::CZ1Envelope nativeEnv;
+    nativeEnv.setDefinition(dcoDef);
+    nativeEnv.noteOn();
+    for (unsigned i = 0; i < 16; ++i) nativeEnv.process();
+    require(nativeEnv.active() && nativeEnv.stage() == 0u &&
+            std::fabs(nativeEnv.level() - 2.0f) < 1.0e-5f,
+            "DCO envelope reaches and holds native sustain target");
+    nativeEnv.noteOff();
+    for (unsigned i = 0; i < 16; ++i) nativeEnv.process();
+    require(!nativeEnv.active() && std::fabs(nativeEnv.level()) < 1.0e-5f,
+            "DCO envelope releases to zero at END");
+
+    envTone.raw[37] = 1;
+    envTone.raw[38] = 0x03;
+    minicz::CZ1EnvelopeDefinition dcwDef{};
+    require(minicz::CZ1EnvelopeDefinition::decode(envTone, 0,
+            minicz::CZ1EnvelopeDomain::DCW, 48000.0f, dcwDef),
+            "decode native CZ DCW envelope");
+    require(dcwDef.points[0].target == 24.0f,
+            "DCW machine level maps to phase-distortion units");
+    envTone.raw[20] = 1;
+    envTone.raw[22] = 0x05;
+    minicz::CZ1EnvelopeDefinition dcaDef{};
+    require(minicz::CZ1EnvelopeDefinition::decode(envTone, 0,
+            minicz::CZ1EnvelopeDomain::DCA, 48000.0f, dcaDef),
+            "decode native CZ DCA envelope");
+    require(dcaDef.points[0].target == 5.0f,
+            "DCA machine level maps to amplitude domain");
 
     minicz::PdOscillator osc;
     osc.setSampleRate(48000.0f);
