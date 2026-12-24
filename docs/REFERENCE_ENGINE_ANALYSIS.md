@@ -150,7 +150,17 @@ The envelope investigation distinguishes displayed/programmer-facing values (0�
 
 CZ envelopes are eight-stage, independently configurable DCO, DCW and DCA envelopes. Stages can rise or fall in arbitrary order, sustain may be placed at different points, and the envelope may terminate before all eight stages. A generic linear eight-point envelope is insufficient without correct machine-rate/level decoding.
 
-The Kasploosh "The Myth" article investigates the claim that envelope values above 99 can be created by hacking SysEx and points to machine/human conversion equations. MiniCZ1 should implement the documented mapping, not adopt the popular 0–127 claim without proof.
+The "above 99" claim is nuanced, not simply true or false. The envelope machine values are 7-bit (0–127), but the human ranges differ by envelope field. In the published conversion tables, four of the six envelope field classes map human 99 to machine 127; two have extended human ranges: DCO pitch level reaches 123, and DCA amp rate reaches 106. Therefore MiniCZ1 must implement the per-field conversions rather than clamp every displayed value to 99 or expose 0–127 indiscriminately.
+
+The accompanying Kasploosh PDF gives integer-only mappings, including:
+- DCO pitch rate: machine = (human × 127) / 99.
+- DCW wave rate: machine = ((human × 119) / 99) + 8.
+- DCA amp rate: machine = (human × 119) / 99.
+- DCO pitch level: machine = human for values up to 63, otherwise human + 4 (human range extends to 123).
+- DCW wave level: machine = (human × 127) / 99.
+- DCA amp level: machine = 0 for human 0, otherwise human + 28.
+
+Inverse mappings have endpoint special cases and integer rounding rules; use the PDF's exact equations/tables, not algebraically reversed approximations. Store the raw 7-bit machine values losslessly and test every supported human value in both directions. These equations are an independently reconstructed/experimentally checked interpretation of the Casio SysEx documentation, so retain provenance and compare against original-device dumps before declaring complete compatibility.
 
 ### CZ-1-specific product features
 
@@ -183,5 +193,6 @@ The CZ-1 reference page lists velocity, aftertouch, pitch/modulation wheels, ste
 - [CZ envelope overview](https://www.kasploosh.com/cz/13466-envelopes/1-cz_envelopes/)
 - [Envelope machine values](https://www.kasploosh.com/cz/13466-envelopes/2-machine_values/)
 - [Envelope value myth and conversion analysis](https://www.kasploosh.com/cz/13466-envelopes/3-the_myth/)
+- [Detailed envelope machine/human conversion tables and integer equations (PDF)](https://media.kasploosh.com/pdf/cz/13466-envelopes/Casio_CZ_MIDI_Specification-Envelope_Data.pdf)
 - [CZ-1 feature overview](https://www.kasploosh.com/cz/cz_basics/)
 - [CZ SysEx transfer instructions](https://www.kasploosh.com/cz/13549-how_to_transfer_sysex/)
