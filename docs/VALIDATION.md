@@ -2,9 +2,12 @@
 
 ## Automated host validation
 
-A GitHub Actions host workflow is configured in `.github/workflows/host-ci.yml`. No successful workflow run has been recorded yet, so the build and tests must still be treated as unverified.
+The GitHub Actions host workflow is configured in `.github/workflows/host-ci.yml`. The first recorded successful run is workflow run #20:
 
-Build with CMake and run CTest:
+- [Host CI run #20](https://github.com/BobanSpasic/MiniCZ1/actions/runs/51674937228) — completed successfully.
+- CMake configure, C++ build and CTest passed.
+
+Build locally with:
 
 ```sh
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
@@ -12,12 +15,19 @@ cmake --build build --parallel
 ctest --test-dir build --output-on-failure
 ```
 
-The initial tests cover finite oscillator output, envelope sustain/release behavior, and basic dual-line voice rendering, all eight phase-map selectors, normalized phase progression, and 16-voice allocation/stealing. They are smoke tests, not proof of CZ-1 accuracy.
+The current tests are scaffold-level tests: finite oscillator output, envelope sustain/release behavior, dual-line rendering, all eight prototype phase-map selectors, normalized phase progression, and 16-voice allocation/stealing. They are not proof of CZ-1 accuracy.
+
+## Reference-engine analysis
+
+The native CZ-1 implementation in Melodee and its documented uPD933 model have now been inspected. See [REFERENCE_ENGINE_ANALYSIS.md](REFERENCE_ENGINE_ANALYSIS.md). This research identifies the prototype's principal shortcomings and defines the next engine replacement work.
 
 ## Not yet validated
 
-- Exact CZ-1 DCO/DCW/DCA curves, rates, key follow and modulation.
-- All CZ-1 factory voice parameters and SysEx byte layouts.
+- Native CZ-1 DCO/DCW/DCA rate, target, key-follow and modulation behavior in MiniCZ1.
+- Phase-function and window parity against the uPD933 model.
+- DCA logarithmic amplitude response and output-stage calibration.
+- Native CZ-1 tone import/export and SysEx interoperability.
+- All CZ-1 factory voice parameters (factory sound data is not included).
 - Polyphony, ring/noise modulation and chorus parity.
 - Circle Pi 4 build or physical boot.
 - PWM audio quality, worst-case timing and underrun behavior.
