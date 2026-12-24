@@ -7,6 +7,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 add_library(minicz_engine
     src/engine/cz1_tone.cpp
+    src/engine/cz1_sysex.cpp
     src/engine/pd_oscillator.cpp
     src/engine/envelope.cpp
     src/engine/voice.cpp
