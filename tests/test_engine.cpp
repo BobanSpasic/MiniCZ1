@@ -1,5 +1,6 @@
 #include "minicz/envelope.h"
 #include "minicz/cz1_tone.h"
+#include "minicz/cz1_sysex.h"
 #include "minicz/pd_oscillator.h"
 #include "minicz/voice.h"
 #include "minicz/synth.h"
@@ -56,6 +57,52 @@ int main() {
     const auto aliases = minicz::CZ1WaveConfig::decode(0x8D80u);
     require(aliases.window == minicz::CZ1Window::DoubleSawAlias6,
             "window alias code must not be discarded");
+
+
+    // Complete CZ-1 tone dump frames: direct 0x30 and request-response 0x21.
+    std::array<std::uint8_t, minicz::CZ1Tone::Size> toneBytes{};
+    for (std::size_t i = 0; i < toneBytes.size(); ++i)
+        toneBytes[i] = static_cast<std::uint8_t>((i * 37u + 11u) & 0xFFu);
+    std::array<std::uint8_t, 288> toneNibbles{};
+    require(minicz::CZ1NibbleCodec::encode(toneBytes.data(), toneBytes.size(),
+            toneNibbles.data(), toneNibbles.size()), "encode native CZ tone payload");
+    std::array<std::uint8_t, 295> directDump{};
+    directDump[0] = 0xF0; directDump[1] = 0x44;
+    directDump[2] = 0; directDump[3] = 0; directDump[4] = 0x73;
+    directDump[5] = 0x30;
+    for (std::size_t i = 0; i < toneNibbles.size(); ++i) directDump[6 + i] = toneNibbles[i];
+    directDump.back() = 0xF7;
+    const auto parsedNative = minicz::CZ1SysEx::parseToneDump(directDump.data(), directDump.size());
+    require(parsedNative.valid(), "parse direct native CZ-1 tone dump");
+    require(parsedNative.format == minicz::CZ1SysExFormat::Native144, "native CZ-1 dump format");
+    require(parsedNative.channel == 3u, "CZ-1 SysEx channel nibble");
+    for (std::size_t i = 0; i < toneBytes.size(); ++i)
+        require(parsedNative.tone.raw[i] == toneBytes[i], "native CZ tone SysEx round trip");
+
+    std::array<std::uint8_t, 264> legacyDump{};
+    legacyDump[0] = 0xF0; legacyDump[1] = 0x44;
+    legacyDump[2] = 0; legacyDump[3] = 0; legacyDump[4] = 0x70;
+    legacyDump[5] = 0x20; legacyDump[6] = 0x60;
+    std::array<std::uint8_t, 256> legacyNibbles{};
+    require(minicz::CZ1NibbleCodec::encode(toneBytes.data(), 128u,
+            legacyNibbles.data(), legacyNibbles.size()), "encode legacy CZ tone payload");
+    for (std::size_t i = 0; i < legacyNibbles.size(); ++i) legacyDump[7 + i] = legacyNibbles[i];
+    legacyDump.back() = 0xF7;
+    const auto parsedLegacy = minicz::CZ1SysEx::parseToneDump(legacyDump.data(), legacyDump.size());
+    require(parsedLegacy.valid(), "parse legacy 128-byte CZ tone frame");
+    require(parsedLegacy.format == minicz::CZ1SysExFormat::Legacy128, "legacy CZ frame format");
+    require(parsedLegacy.tone.raw[127] == toneBytes[127], "legacy CZ data retained");
+    require(parsedLegacy.tone.raw[128] == static_cast<std::uint8_t>(' '), "legacy tone name padded");
+
+    auto badDump = directDump;
+    badDump[10] = 0x10;
+    require(minicz::CZ1SysEx::parseToneDump(badDump.data(), badDump.size()).status ==
+            minicz::CZ1SysExStatus::InvalidNibble, "reject non-nibble SysEx payload");
+    badDump = directDump; badDump[1] = 0x43;
+    require(minicz::CZ1SysEx::parseToneDump(badDump.data(), badDump.size()).status ==
+            minicz::CZ1SysExStatus::WrongManufacturer, "reject foreign SysEx manufacturer");
+    require(minicz::CZ1SysEx::parseToneDump(directDump.data(), directDump.size() - 1u).status ==
+            minicz::CZ1SysExStatus::BadLength, "reject truncated CZ tone dump");
 
     minicz::PdOscillator osc;
     osc.setSampleRate(48000.0f);
