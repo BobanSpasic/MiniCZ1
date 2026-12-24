@@ -15,13 +15,15 @@ Bare-metal Casio CZ-1 Phase Distortion synthesizer for Raspberry Pi 4, using Cir
 
 ## Current implementation
 
-The first increment established a portable C++17 DSP scaffold:
-- analytical phase-distortion oscillator prototypes;
-- generic eight-stage envelope generator;
-- dual-line voice structure and fixed-capacity 16-voice allocator;
-- host-side unit tests and CMake build.
+Current implementation is still an early but expanding prototype:
+- lossless 144-byte CZ-1 tone container, low-nibble-first Casio codec and hidden waveform/window/modulation control-word decoder;
+- complete-frame CZ-1 tone-dump parser for direct 0x30 and 0x20/0x21 transfer-response formats, including legacy 128-byte and native 144-byte payloads;
+- standalone uPD933 phase-transfer/window oscillator and native DCO/DCW/DCA envelope decoder/state machine;
+- fixed-capacity 16-voice prototype synth and a bounded MIDI byte-stream parser;
+- Circle Raspberry Pi 4 bare-metal target with PWM stereo audio queue, DIN UART MIDI note input and in-memory CZ SysEx reception;
+- host CMake tests plus Circle Pi 4 cross-build CI.
 
-The initial host CI run #20 passed. This is still **not a complete or accurate CZ-1 emulation**. Research into the native CZ engine in Melodee/VintageS has identified a more accurate direction: preserve native tone bytes, model distinct DCO/DCW/DCA domains, reproduce uPD933 phase functions and nonlinear DCA behavior, then implement CZ SysEx. See [the reference-engine analysis](docs/REFERENCE_ENGINE_ANALYSIS.md).
+The host regression suite has passed for the current engine increments. A Circle Pi 4 image has also been cross-built successfully; the newest MIDI/envelope integration is being rechecked in the Pi 4 workflow. This is **not yet a complete CZ-1 emulation or finished instrument**: native envelopes and oscillator stages are not fully integrated into the voice renderer, tone dumps are not yet applied or saved, USB MIDI, SysEx transmission/handshakes, display/editor, chorus, performance modes and physical hardware validation remain outstanding. See [the reference-engine analysis](docs/REFERENCE_ENGINE_ANALYSIS.md) and [the roadmap](docs/ROADMAP.md).
 
 ## Build and test (host)
 
