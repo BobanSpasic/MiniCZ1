@@ -13,6 +13,22 @@
 #include <iostream>
 
 namespace {
+struct MidiCapture {
+    minicz::MidiEvent events[16]{};
+    std::uint8_t sysex[64]{};
+    unsigned count = 0;
+};
+void captureMidi(void* context, const minicz::MidiEvent& event) noexcept {
+    auto& capture = *static_cast<MidiCapture*>(context);
+    if (capture.count >= 16u) return;
+    auto& stored = capture.events[capture.count++];
+    stored = event;
+    if (event.type == minicz::MidiEventType::SysEx && event.sysexLength <= sizeof(capture.sysex)) {
+        for (std::size_t i = 0; i < event.sysexLength; ++i)
+            capture.sysex[i] = event.sysex[i];
+        stored.sysex = capture.sysex;
+    }
+}
 void require(bool condition, const char* message) {
     if (!condition) {
         std::cerr << "FAIL: " << message << '\n';
