@@ -102,7 +102,7 @@ int main() {
     require(minicz::CZ1SysEx::parseToneDump(badDump.data(), badDump.size()).status ==
             minicz::CZ1SysExStatus::WrongManufacturer, "reject foreign SysEx manufacturer");
     require(minicz::CZ1SysEx::parseToneDump(directDump.data(), directDump.size() - 1u).status ==
-            minicz::CZ1SysExStatus::BadLength, "reject truncated CZ tone dump");
+            minicz::CZ1SysExStatus::BadFraming, "reject truncated CZ tone dump");
 
     minicz::PdOscillator osc;
     osc.setSampleRate(48000.0f);
