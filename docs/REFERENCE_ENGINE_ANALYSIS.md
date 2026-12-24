@@ -196,3 +196,31 @@ The CZ-1 reference page lists velocity, aftertouch, pitch/modulation wheels, ste
 - [Detailed envelope machine/human conversion tables and integer equations (PDF)](https://media.kasploosh.com/pdf/cz/13466-envelopes/Casio_CZ_MIDI_Specification-Envelope_Data.pdf)
 - [CZ-1 feature overview](https://www.kasploosh.com/cz/cz_basics/)
 - [CZ SysEx transfer instructions](https://www.kasploosh.com/cz/13549-how_to_transfer_sysex/)
+
+
+### Hidden waveform/window/modulation control word: executable model
+
+The raw 16-bit control word is now represented by `CZ1WaveConfig` in
+`include/minicz/cz1_tone.h`. It decodes the fields MSB-first without discarding
+raw codes or the two reserved low bits:
+
+| Bits | Field | Values |
+|---|---|---|
+| 15..13 | Line 1 waveform | 0 Saw, 1 Square, 2 Pulse, 3 Null, 4 Sine-Pulse, 5 Saw-Pulse, 6 Multi-Sine, 7 Pulse2 |
+| 12..10 | Line 2 waveform | Same eight raw codes |
+| 9 | Line 2 enabled | 0 no, 1 yes |
+| 8..6 | Window | 0 None, 1 Saw, 2 Triangle, 3 Trapezoid, 4 Pulse, 5..7 DoubleSaw aliases |
+| 5..3 | Modulation | 0..1 None aliases, 2 Ring 2, 3 Noise 1, 4..5 Ring 1 aliases, 6 Ring 3, 7 Noise 2 |
+| 2 | Output mode | 0 normal mix, 1 special modulation-only output / line 1 mute |
+| 1..0 | Reserved | Preserved verbatim |
+
+The published Kasploosh example `0x8B60` is now a regression test: Sine-Pulse,
+Pulse, second line enabled, DoubleSaw window, Ring 1, normal output. A companion
+test toggles the special output bit. Alias codes remain distinguishable in the
+decoded enum, even where their audible result is reported identical.
+
+This is a control-word decoder only. The current prototype oscillator does not
+yet implement these hidden waveforms, windows or modulation modes. The next DSP
+milestone must make the native renderer consume this structure, including Null,
+Multi-Sine, Pulse2, noise variants and modulation-only output, rather than
+mapping these codes onto the eight prototype oscillator shapes.
