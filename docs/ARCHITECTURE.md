@@ -7,22 +7,34 @@ MiniCZ1 is a standalone project. The portable synthesis engine must not depend o
 ```
 DIN / USB MIDI -> MIDI parser -> fixed 16-voice allocator -> CZ voice model
                                              |
-SD voice store <-> patch model <-> editor     |
-                                             v
-                                      PD DSP engine
+SD voice store <-> native CZ tone model <-> editor
+                                             |
+                                      dual-line CZ DSP
                                              |
                                   stereo mix / limiter
                                              |
                                    Circle audio backend
 ```
 
-## Voice model
+## Native tone and voice model
 
-A CZ-style voice has two independently parameterized lines. Each line contains a DCO, DCW and DCA control path, each with an eight-stage envelope. This first increment models those six envelopes and two oscillator lines, but its envelope-to-pitch and exact DCW transfer functions are placeholders pending verified CZ-1 parameter semantics.
+The implementation is being revised around the native CZ-1 tone representation, not a generic synthesizer patch. The reference format carries 128 synthesis/control bytes and a 16-byte tone name. Keep the native bytes losslessly and decode them into typed runtime parameters.
+
+A voice contains two independently controlled lines. Each line has DCO, DCW and DCA envelope state. These three envelope types do not share one normalized output domain:
+
+- DCO controls pitch in semitone-oriented units.
+- DCW controls phase distortion in phase units.
+- DCA controls amplitude through the CZ's nonlinear/logarithmic level law.
+
+Line mode, detune, vibrato, key follow and velocity are explicit voice-level behaviors. Their implementation and tests are tracked in [REFERENCE_ENGINE_ANALYSIS.md](REFERENCE_ENGINE_ANALYSIS.md).
 
 ## Phase Distortion
 
-The current oscillator uses a sine carrier with a monotonic phase remapping function. This is a useful experimental DSP scaffold, not a claim of exact Casio waveform reproduction. The eight named waveforms currently map to analytical approximations. Exact phase maps, key follow, modulation ranges, interpolation and anti-aliasing require reference measurements and documentation.
+The current oscillator is still an analytical prototype and is not the target implementation. The replacement will model the uPD933 carrier phase functions and phase windows, preserving continuous phase and independently testing each waveform/window combination. Do not treat the eight current prototype selectors as evidence of CZ-1 parity.
+
+## MIDI and SysEx
+
+Keep the MIDI byte parser independent from patch storage. The SysEx layer must validate complete messages before publishing a tone to the patch model. Native tone encoding/decoding must be round-trip tested, including malformed, truncated and unsupported messages. Never write flash from a MIDI receive callback.
 
 ## Realtime constraints
 
