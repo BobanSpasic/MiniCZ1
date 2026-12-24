@@ -10,7 +10,9 @@
 - [ ] Replace prototype DSP with tested native CZ/uPD933 behavior.
 
 ## Milestone 1 — CZ voice model
-- [ ] Lossless native CZ tone structure and validation, retaining raw machine values separately from 0–99 editor values.
+- [x] Lossless 144-byte native CZ tone container retaining all raw bytes.
+- [x] Casio low-nibble-first nibble encoder/decoder with known-vector and malformed-input tests.
+- [ ] Validate native tone bytes and editor-value conversion, retaining raw machine values separately from 0–99 editor values.
 - [ ] Separate DCO, DCW and DCA envelope decoding and native rate/target laws.
 - [ ] uPD933 phase functions and independent phase-window behavior.
 - [ ] Implement all eight raw waveform codes, including SysEx-only Null, Multi-Sine and Pulse2.
