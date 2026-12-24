@@ -6,6 +6,7 @@
 - [x] PD oscillator scaffold with eight selectable phase-map families.
 - [x] Eight-stage envelope primitive.
 - [x] Dual-line voice scaffold with six envelope instances.
+- [x] Apply DCO envelope depth to oscillator pitch and DCW envelope to phase-warp amount.
 - [ ] Verify/fix DSP algorithms against CZ-1 service documentation and measurements.
 
 ## Milestone 1 — CZ voice model
