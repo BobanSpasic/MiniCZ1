@@ -18,7 +18,8 @@ Bare-metal Casio CZ-1-inspired Phase Distortion synthesizer for Raspberry Pi 4, 
 The first development increment establishes a portable C++17 DSP core:
 - phase-distortion oscillator with selectable normalized phase maps;
 - eight-stage envelope generator with sustain and release;
-- dual-line voice structure and deterministic sample rendering;
+- dual-line voice structure, six envelope generators per voice, and deterministic sample rendering;
+- fixed-capacity 16-voice allocation with oldest-voice stealing and panic handling;
 - host-side unit tests and a CMake build.
 
 This is **not yet a complete CZ-1 emulation**. Waveform maps, envelope timing/curves, modulation behavior, SysEx byte layouts, voice modes, effects and hardware I/O must be validated against reliable CZ-1 documentation and real hardware.
