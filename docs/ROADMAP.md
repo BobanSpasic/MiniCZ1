@@ -15,10 +15,11 @@
 - [x] Preserve/decode the undocumented waveform, window, modulation and reserved-bit control word, including aliases.
 - [ ] Validate native tone bytes and editor-value conversion, retaining raw machine values separately from 0–99 editor values.
 - [ ] Separate DCO, DCW and DCA envelope decoding and native rate/target laws.
-- [ ] uPD933 phase functions and independent phase-window behavior.
-- [ ] Implement all eight raw waveform codes, including SysEx-only Null, Multi-Sine and Pulse2.
-- [ ] Implement all eight window codes, including DoubleSaw aliases, independently of waveform selection.
-- [ ] Preserve and render all 512 waveform1/waveform2/window combinations; classify redundant results.
+- [x] uPD933 phase transfer functions and independent phase-window behavior (host oscillator stage; not yet integrated into full voices).
+- [x] Implement all eight raw waveform transfer codes, including Null, Resonance/Multi-Sine and Pulse2.
+- [x] Implement all eight window codes, including DoubleSaw aliases, independently of waveform selection.
+- [x] Preserve and render all 512 waveform1/waveform2/window combinations in host regression tests.
+- [ ] Classify redundant/reverse-equivalent results across the 512 combinations.
 - [ ] Implement hidden ring/noise modulation codes and special product-only output mode.
 - [ ] Nonlinear DCA response and velocity/level behavior.
 - [ ] Key follow, detune and vibrato.
