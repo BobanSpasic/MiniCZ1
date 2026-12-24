@@ -13,7 +13,7 @@
 - [ ] Complete DCO pitch envelope, DCW waveform/phase distortion envelope, and DCA amplitude envelope semantics.
 - [ ] Add key follow, velocity response, detune and line balance.
 - [ ] Add ring/noise modulation and CZ performance modes.
-- [ ] Implement 16-voice allocation and deterministic stealing.
+- [x] Implement fixed-capacity 16-voice allocation and deterministic oldest-voice stealing.
 - [ ] Add chorus and output conditioning.
 
 ## Milestone 2 — MIDI and compatibility
