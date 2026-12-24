@@ -1,13 +1,13 @@
 # MiniCZ1
 
-Bare-metal Casio CZ-1-inspired Phase Distortion synthesizer for Raspberry Pi 4, using Circle.
+Bare-metal Casio CZ-1 Phase Distortion synthesizer for Raspberry Pi 4, using Circle.
 
 **Status: early development.** This repository is a clean, independent project. It does not modify or depend on MiniDexed or MiniRefaceDX.
 
 ## Goals
 
-- Recreate the CZ family's Phase Distortion (PD) synthesis architecture.
-- Two independently shaped oscillator lines per voice, with DCO/DCW/DCA envelopes.
+- Recreate the CZ-1's Phase Distortion synthesis architecture.
+- Two independently shaped oscillator lines per voice, with native DCO/DCW/DCA envelope behavior.
 - CZ-1 performance modes: Normal, Tone Mix and Key Split.
 - 16-voice target polyphony, MIDI DIN/USB, and CZ-compatible SysEx.
 - Raspberry Pi 4 bare-metal runtime using Circle, PWM stereo audio, SD-card storage.
@@ -15,14 +15,13 @@ Bare-metal Casio CZ-1-inspired Phase Distortion synthesizer for Raspberry Pi 4, 
 
 ## Current implementation
 
-The first development increment establishes a portable C++17 DSP core:
-- phase-distortion oscillator with selectable normalized phase maps;
-- eight-stage envelope generator with sustain and release;
-- dual-line voice structure, six envelope generators per voice, and deterministic sample rendering;
-- fixed-capacity 16-voice allocation with oldest-voice stealing and panic handling;
-- host-side unit tests and a CMake build.
+The first increment established a portable C++17 DSP scaffold:
+- analytical phase-distortion oscillator prototypes;
+- generic eight-stage envelope generator;
+- dual-line voice structure and fixed-capacity 16-voice allocator;
+- host-side unit tests and CMake build.
 
-This is **not yet a complete CZ-1 emulation**. Waveform maps, envelope timing/curves, modulation behavior, SysEx byte layouts, voice modes, effects and hardware I/O must be validated against reliable CZ-1 documentation and real hardware.
+The initial host CI run #20 passed. This is still **not a complete or accurate CZ-1 emulation**. Research into the native CZ engine in Melodee/VintageS has identified a more accurate direction: preserve native tone bytes, model distinct DCO/DCW/DCA domains, reproduce uPD933 phase functions and nonlinear DCA behavior, then implement CZ SysEx. See [the reference-engine analysis](docs/REFERENCE_ENGINE_ANALYSIS.md).
 
 ## Build and test (host)
 
@@ -38,11 +37,11 @@ ctest --test-dir build --output-on-failure
 - `src/engine/` — Phase Distortion synthesis implementation
 - `src/platform/circle/` — future Circle/Raspberry Pi 4 application
 - `tests/` — host-side deterministic tests
-- `docs/` — architecture, compatibility and hardware validation notes
+- `docs/` — architecture, reference analysis, compatibility and hardware validation notes
 
 ## Licensing
 
-The project is initially licensed under GPL-3.0-only. Any third-party code or assets added later must have its exact upstream license and attribution reviewed before inclusion. No proprietary Casio firmware, ROM, samples or factory data are included.
+The project is initially licensed under GPL-3.0-only. Any third-party code or assets added later must have its exact upstream license and attribution reviewed before inclusion. No proprietary Casio firmware, ROM, samples or factory data are included. The Melodee reference analysis documents the separate BSD-3-Clause provenance of its uPD933-derived CZ renderer and the non-redistributable status of its bundled Casio factory tones.
 
 ## Hardware safety
 
@@ -50,4 +49,4 @@ Raspberry Pi GPIO is 3.3 V only. Do not connect 5 V display pull-ups or external
 
 ## Roadmap
 
-See [docs/ROADMAP.md](docs/ROADMAP.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), and [docs/VALIDATION.md](docs/VALIDATION.md).
+See [docs/ROADMAP.md](docs/ROADMAP.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/REFERENCE_ENGINE_ANALYSIS.md](docs/REFERENCE_ENGINE_ANALYSIS.md), and [docs/VALIDATION.md](docs/VALIDATION.md).
