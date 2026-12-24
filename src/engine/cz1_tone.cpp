@@ -35,4 +35,13 @@ CZ1WaveConfig CZ1WaveConfig::decode(std::uint16_t word) noexcept {
     return c;
 }
 
+bool decodeCZ1WaveConfig(const std::uint8_t encoded[4], CZ1WaveConfig& out) noexcept {
+    if (!encoded) return false;
+    std::uint8_t bytes[2]{};
+    if (!CZ1NibbleCodec::decode(encoded, 4u, bytes, sizeof(bytes))) return false;
+    out = CZ1WaveConfig::decode(static_cast<std::uint16_t>(
+        (static_cast<std::uint16_t>(bytes[0]) << 8u) | bytes[1]));
+    return true;
+}
+
 } // namespace minicz
