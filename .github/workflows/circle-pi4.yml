@@ -1,0 +1,58 @@
+name: Circle Pi 4 firmware
+on:
+  push:
+    paths:
+      - ".gitmodules"
+      - "circle-stdlib"
+      - "platform/circle/**"
+      - "src/engine/**"
+      - "include/minicz/**"
+      - "scripts/init-circle-submodules.sh"
+      - "scripts/build-circle-pi4.sh"
+      - ".github/workflows/circle-pi4.yml"
+  pull_request:
+    paths:
+      - ".gitmodules"
+      - "circle-stdlib"
+      - "platform/circle/**"
+      - "src/engine/**"
+      - "include/minicz/**"
+      - "scripts/init-circle-submodules.sh"
+      - "scripts/build-circle-pi4.sh"
+      - ".github/workflows/circle-pi4.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  circle-pi4:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: false
+      - name: Install tools
+        run: sudo apt-get update && sudo apt-get install -y curl xz-utils make
+      - name: Install Arm GNU AArch64 toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/arm-gnu-toolchain.tar.xz"
+          url="https://developer.arm.com/-/media/Files/downloads/gnu/13.2.rel1/binrel/arm-gnu-toolchain-13.2.rel1-x86_64-aarch64-none-elf.tar.xz"
+          curl -fL --retry 3 "$url" -o "$archive"
+          xz -t "$archive"
+          mkdir -p "$RUNNER_TEMP/arm-toolchain"
+          tar -xf "$archive" -C "$RUNNER_TEMP/arm-toolchain" --strip-components=1
+          echo "$RUNNER_TEMP/arm-toolchain/bin" >> "$GITHUB_PATH"
+      - name: Initialize pinned Circle dependencies
+        run: bash scripts/init-circle-submodules.sh
+      - name: Build Pi 4 firmware
+        run: bash scripts/build-circle-pi4.sh
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: minicz1-circle-pi4
+          path: |
+            platform/circle/*.img
+            platform/circle/*.elf
+          if-no-files-found: warn
