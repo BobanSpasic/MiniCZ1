@@ -11,6 +11,7 @@ namespace minicz {
 // envelopes and Circle so it can be regression-tested on a host.
 class CZ1PhaseDistortionOscillator {
 public:
+    CZ1PhaseDistortionOscillator() noexcept;
     void setSampleRate(float sampleRate) noexcept;
     void setFrequency(float hz) noexcept;
     void setDcw(float value) noexcept;
@@ -29,6 +30,7 @@ private:
     std::uint32_t m_phase = 0;
     std::uint32_t m_increment = 0;
     float m_sampleRate = 48000.0f;
+    float m_frequencyHz = 0.0f;
     float m_dcw = 0.0f;
     CZ1WaveConfig m_control{};
 };
