@@ -50,4 +50,7 @@ struct CZ1WaveConfig {
     static CZ1WaveConfig decode(std::uint16_t word) noexcept;
 };
 
+// Decode the four MIDI-safe nibble bytes used for the two-byte wave control word.
+bool decodeCZ1WaveConfig(const std::uint8_t encoded[4], CZ1WaveConfig& out) noexcept;
+
 } // namespace minicz
