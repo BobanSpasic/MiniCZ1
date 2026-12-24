@@ -31,11 +31,11 @@ cmake --build build --parallel
 ctest --test-dir build --output-on-failure
 ```
 
-## Project layout
+## Raspberry Pi 4 firmware build\n\nThe Circle stdlib dependency is pinned in `circle-stdlib`. With the Arm GNU bare-metal AArch64 toolchain installed, initialize the nested dependencies and build the Pi 4 image:\n\n```sh\nbash scripts/init-circle-submodules.sh\nbash scripts/build-circle-pi4.sh\n```\n\nThe current Circle target is an early PWM audio-runtime milestone. It does not yet include MIDI input, tone storage, display/editor or the complete CZ-1 engine. The Pi 4 workflow is configured to cross-build and upload artifacts; physical boot/audio testing remains outstanding.\n\n## Project layout
 
 - `include/minicz/` — portable public DSP interfaces
 - `src/engine/` — Phase Distortion synthesis implementation
-- `src/platform/circle/` — future Circle/Raspberry Pi 4 application
+- `platform/circle/` — Circle/Raspberry Pi 4 bare-metal PWM audio runtime
 - `tests/` — host-side deterministic tests
 - `docs/` — architecture, reference analysis, compatibility and hardware validation notes
 
