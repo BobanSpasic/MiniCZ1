@@ -31,7 +31,8 @@
 - [ ] Regression tests against documented reference vectors.
 
 ## Milestone 2 — MIDI and compatibility
-- [ ] MIDI channel voice messages and controller mapping.
+- [x] DIN UART MIDI input, running status, realtime-safe SysEx framing, note on/off, all-notes-off and panic.
+- [ ] Pitch bend, aftertouch, modulation/volume controllers, USB MIDI host and broader CZ controller mapping.
 - [ ] Complete CZ-1 SysEx parser/encoder and request/acknowledgement state machine.
 - [x] Parse complete CZ-1 direct 0x30 tone dumps and 0x20/0x21 transfer frames (legacy 128-byte and native 144-byte payloads), with strict framing/length/nibble validation.
 - [ ] Preserve raw hidden waveform/window/modulation fields and the documented CZ-1 tone-data offsets.
@@ -42,8 +43,10 @@
 ## Milestone 3 — Circle / Raspberry Pi 4
 - [x] Pin Circle stdlib submodule and its nested Circle/Newlib revisions.
 - [ ] Complete reproducible Circle Pi 4 cross-build and artifact validation.
-- [ ] PWM stereo audio output with bounded render loop.
-- [ ] DIN MIDI and USB MIDI host support.
+- [x] Circle PWM stereo audio render loop and first Pi 4 cross-build/artifact.
+- [ ] Measure render deadlines and underruns on physical Pi 4 hardware.
+- [x] DIN MIDI UART note input and CZ tone-dump receive path (in-memory only).
+- [ ] USB MIDI host support, SysEx transmit and request/acknowledgement protocol.
 - [ ] SD card persistence and runtime INI configuration.
 - [ ] HD44780 I2C panel first; SSD1306 and ST7789 follow.
 - [ ] Physical boot, audio timing, MIDI and storage validation.
