@@ -41,7 +41,7 @@ ctest --test-dir build --output-on-failure
 
 ## Licensing
 
-The project is initially licensed under GPL-3.0-or-later. Any third-party code or assets added later must have its exact upstream license and attribution reviewed before inclusion. No proprietary Casio firmware, ROM, samples or factory data are included.
+The project is initially licensed under GPL-3.0-only. Any third-party code or assets added later must have its exact upstream license and attribution reviewed before inclusion. No proprietary Casio firmware, ROM, samples or factory data are included.
 
 ## Hardware safety
 
