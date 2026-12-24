@@ -224,3 +224,26 @@ yet implement these hidden waveforms, windows or modulation modes. The next DSP
 milestone must make the native renderer consume this structure, including Null,
 Multi-Sine, Pulse2, noise variants and modulation-only output, rather than
 mapping these codes onto the eight prototype oscillator shapes.
+
+
+## Native uPD933 phase-transfer stage now implemented
+
+MiniCZ1 now has a standalone host-testable phase-distortion oscillator in
+`include/minicz/cz1_pd.h` and `src/engine/cz1_pd.cpp`. It follows the
+integer phase-transfer and independent window stages documented in Devin
+Acker's MAME uPD933 model, with a precomputed cosine table so the per-sample
+path does not call trigonometric functions.
+
+The implementation preserves all eight raw waveform codes, all eight window
+codes (including the three DoubleSaw aliases), DCW pivot behavior, and the
+alternating two-wave selection. A host regression iterates all 8 × 8 × 8
+waveform1/waveform2/window combinations. This is the oscillator transfer
+stage only: DCO/DCW/DCA envelope timing, chip modulation topology, nonlinear
+amplitude integration, voice lifecycle and physical audio parity remain
+separate tasks. Wave code 6 is named Resonance in MAME and Multi-Sine in the
+Kasploosh investigation; the raw code is retained so the label discrepancy
+does not affect SysEx compatibility.
+
+The source carries BSD-3-Clause attribution for the uPD933-derived behavior
+in `LICENSES/BSD-3-Clause-uPD933.txt`; the overall MiniCZ1 project remains
+GPL-3.0-only.
