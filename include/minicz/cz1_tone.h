@@ -6,34 +6,48 @@
 
 namespace minicz {
 
-// Casio CZ native tone payload: 128 synthesis bytes followed by 16 name bytes.
-// Raw bytes are deliberately retained so undocumented fields survive round trips.
+// Casio CZ native tone payload: 128 synthesis bytes followed by a 16-byte name.
+// Raw bytes are retained so undocumented values survive lossless round trips.
 struct CZ1Tone {
     static constexpr std::size_t DataBytes = 128;
     static constexpr std::size_t NameBytes = 16;
     static constexpr std::size_t Size = DataBytes + NameBytes;
-
     std::array<std::uint8_t, Size> raw{};
-
     const std::uint8_t* synthesisData() const noexcept { return raw.data(); }
     const std::uint8_t* nameData() const noexcept { return raw.data() + DataBytes; }
 };
 
-// Casio SysEx transports each logical byte as low nibble first, then high nibble.
-// Each nibble is sent as a 7-bit-safe MIDI data byte (0x00..0x0F).
 class CZ1NibbleCodec {
 public:
-    static constexpr std::size_t encodedSize(std::size_t decodedBytes) noexcept {
-        return decodedBytes * 2u;
-    }
+    static constexpr std::size_t encodedSize(std::size_t n) noexcept { return n * 2u; }
+    static bool encode(const std::uint8_t*, std::size_t, std::uint8_t*, std::size_t) noexcept;
+    static bool decode(const std::uint8_t*, std::size_t, std::uint8_t*, std::size_t) noexcept;
+};
 
-    // Returns false for insufficient output capacity or non-nibble input bytes.
-    static bool encode(const std::uint8_t* input, std::size_t inputSize,
-                       std::uint8_t* output, std::size_t outputCapacity) noexcept;
+enum class CZ1Wave : std::uint8_t {
+    Saw = 0, Square, Pulse, Null, SinePulse, SawPulse, MultiSine, Pulse2
+};
+enum class CZ1Window : std::uint8_t {
+    None = 0, Saw, Triangle, Trapezoid, Pulse, DoubleSaw, DoubleSawAlias6, DoubleSawAlias7
+};
+enum class CZ1Modulation : std::uint8_t {
+    None = 0, NoneAlias1, Ring2, Noise1, Ring1, Ring1Alias5, Ring3, Noise2
+};
 
-    // Returns false for odd input size, insufficient output capacity, or bytes > 0x0F.
-    static bool decode(const std::uint8_t* input, std::size_t inputSize,
-                       std::uint8_t* output, std::size_t outputCapacity) noexcept;
+// Kasploosh's empirically documented 16-bit control word, decoded MSB first.
+// Keep raw codes as well as semantic aliases: aliases and reserved bits matter
+// for round-trip editing and future discoveries.
+struct CZ1WaveConfig {
+    std::uint16_t raw = 0;
+    CZ1Wave line1 = CZ1Wave::Saw;
+    CZ1Wave line2 = CZ1Wave::Saw;
+    bool line2Enabled = false;
+    CZ1Window window = CZ1Window::None;
+    CZ1Modulation modulation = CZ1Modulation::None;
+    bool specialModulationOutput = false;
+    std::uint8_t reserved = 0;
+
+    static CZ1WaveConfig decode(std::uint16_t word) noexcept;
 };
 
 } // namespace minicz
