@@ -11,6 +11,18 @@ Before implementing a wire format or parameter conversion, collect and cross-che
 
 Record each verified SysEx message with its source, length, checksum rule, device-ID behavior and a test fixture. Never guess proprietary parameter offsets or checksum rules.
 
+## Implemented tone-dump subset
+
+CZ1SysEx::parseToneDump currently accepts complete, already-framed Casio tone data messages:
+
+- F0 44 00 00 7n 30 <256|288 nibble bytes> F7 (legacy 128-byte or native 144-byte payload).
+- F0 44 00 00 7n 20 60 <256 nibble bytes> F7 (legacy 128-byte transfer response).
+- F0 44 00 00 7n 21 60 <288 nibble bytes> F7 (native 144-byte transfer response).
+
+The parser validates manufacturer/model prefix, command, exact frame length, framing bytes and every 4-bit payload byte. Casio's low nibble is decoded first. It preserves the decoded bytes; a legacy 128-byte tone receives a space-filled 16-byte name area, but CZ-1-specific defaulting/conversion is intentionally not applied yet.
+
+This is a complete-frame parser only. It does not yet assemble byte streams, strip interleaved MIDI realtime bytes, perform request/acknowledgement handshakes, transmit dumps, or import/export banks. Those are separate implementation tasks. No checksum is used for these documented tone frames.
+
 ## Initial compatibility target
 
 1. MIDI note on/off, pitch bend and channel selection.
@@ -19,4 +31,4 @@ Record each verified SysEx message with its source, length, checksum rule, devic
 4. Bank management and bulk transfer.
 5. Performance modes and any CZ-1-specific controller behavior.
 
-The current repository contains no fabricated CZ SysEx implementation.
+The current repository contains no fabricated CZ SysEx implementation. The implemented subset above is grounded in the Melodee CZ-1 format notes and its receive/import code; it still needs independent captures and hardware validation.
