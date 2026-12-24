@@ -7,6 +7,8 @@ The Circle platform target is now scaffolded under this directory. The portable 
 - Circle stdlib is pinned as the root submodule in `circle-stdlib` at commit `3d081d2888f48f1d416917363b13baaacf35062e`; Circle and Circle-Newlib nested gitlinks are pinned by that revision.
 - `platform/circle/` contains a Circle application entry point, kernel and Makefile.
 - The current bare-metal milestone initializes a 48 kHz PWM stereo audio queue and renders the portable 16-voice synth in the main loop, outside interrupt context.
+- DIN UART MIDI at 31.25 kbaud feeds the portable MIDI parser; note on/off, all-notes-off and panic are routed to the synth.
+- Complete CZ tone SysEx frames are validated and retained in RAM; they are not yet applied to the sound engine or saved to SD.
 - `scripts/init-circle-submodules.sh` initializes the pinned dependencies.
 - `scripts/build-circle-pi4.sh` configures Circle for Raspberry Pi 4 and cross-builds the image.
 - `.github/workflows/circle-pi4.yml` performs the Pi 4 cross-build and uploads generated firmware artifacts.
