@@ -1,4 +1,5 @@
 #include "minicz/envelope.h"
+#include "minicz/cz1_tone.h"
 #include "minicz/pd_oscillator.h"
 #include "minicz/voice.h"
 #include "minicz/synth.h"
@@ -17,6 +18,25 @@ void require(bool condition, const char* message) {
 }
 
 int main() {
+    // Casio low-nibble-first known vector: logical 0xA4 -> 0x04, 0x0A.
+    const std::uint8_t knownIn[] = {0xA4, 0x12, 0x5C, 0x08};
+    std::uint8_t knownEncoded[8]{};
+    require(minicz::CZ1NibbleCodec::encode(knownIn, 4, knownEncoded, sizeof(knownEncoded)),
+            "CZ nibble encoder should accept valid input");
+    const std::uint8_t expected[] = {0x04,0x0A, 0x02,0x01, 0x0C,0x05, 0x08,0x00};
+    for (unsigned i = 0; i < 8; ++i)
+        require(knownEncoded[i] == expected[i], "CZ nibble order must be low nibble first");
+    std::uint8_t knownDecoded[4]{};
+    require(minicz::CZ1NibbleCodec::decode(knownEncoded, sizeof(knownEncoded),
+            knownDecoded, sizeof(knownDecoded)), "CZ nibble decoder should accept valid input");
+    for (unsigned i = 0; i < 4; ++i)
+        require(knownDecoded[i] == knownIn[i], "CZ nibble codec must round-trip bytes");
+    const std::uint8_t invalidNibble[] = {0x10, 0x00};
+    require(!minicz::CZ1NibbleCodec::decode(invalidNibble, sizeof(invalidNibble),
+            knownDecoded, sizeof(knownDecoded)), "CZ decoder must reject non-nibble MIDI data");
+    require(!minicz::CZ1NibbleCodec::decode(expected, 7, knownDecoded, sizeof(knownDecoded)),
+            "CZ decoder must reject odd payload lengths");
+
     minicz::PdOscillator osc;
     osc.setSampleRate(48000.0f);
     osc.setFrequency(440.0f);
