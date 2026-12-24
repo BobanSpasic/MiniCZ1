@@ -12,6 +12,7 @@
 ## Milestone 1 — CZ voice model
 - [x] Lossless 144-byte native CZ tone container retaining all raw bytes.
 - [x] Casio low-nibble-first nibble encoder/decoder with known-vector and malformed-input tests.
+- [x] Preserve/decode the undocumented waveform, window, modulation and reserved-bit control word, including aliases.
 - [ ] Validate native tone bytes and editor-value conversion, retaining raw machine values separately from 0–99 editor values.
 - [ ] Separate DCO, DCW and DCA envelope decoding and native rate/target laws.
 - [ ] uPD933 phase functions and independent phase-window behavior.
@@ -29,9 +30,10 @@
 
 ## Milestone 2 — MIDI and compatibility
 - [ ] MIDI channel voice messages and controller mapping.
-- [ ] CZ-1 SysEx parser/encoder based on verified format documentation, including nibble packing and CZ-1/older-model message-length differences.
+- [ ] Complete CZ-1 SysEx parser/encoder and request/acknowledgement state machine.
+- [x] Parse complete CZ-1 direct 0x30 tone dumps and 0x20/0x21 transfer frames (legacy 128-byte and native 144-byte payloads), with strict framing/length/nibble validation.
 - [ ] Preserve raw hidden waveform/window/modulation fields and the documented CZ-1 tone-data offsets.
-- [ ] Voice dump decode/encode and round-trip tests.
+- [ ] Voice dump encode, transfer sequencing and physical-device round-trip tests.
 - [ ] Bank/program storage and import/export.
 - [ ] Validate against a physical CZ-1 or known-good user-supplied SysEx corpus.
 
