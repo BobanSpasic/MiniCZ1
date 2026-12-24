@@ -39,7 +39,11 @@ int main() {
 
     // Kasploosh's published example: Sine-Pulse + Pulse, DoubleSaw window,
     // Ring-1 modulation, normal (non-special) output.
-    const auto hidden = minicz::CZ1WaveConfig::decode(0x8B60u);
+    const std::uint8_t hiddenBytes[] = {0x0B, 0x08, 0x00, 0x06};
+    minicz::CZ1WaveConfig hidden{};
+    require(minicz::decodeCZ1WaveConfig(hiddenBytes, hidden),
+            "CZ waveform control must decode directly from four SysEx nibbles");
+    require(hidden.raw == 0x8B60u, "CZ waveform control word byte order");
     require(hidden.line1 == minicz::CZ1Wave::SinePulse, "hidden wave 1 code");
     require(hidden.line2 == minicz::CZ1Wave::Pulse, "hidden wave 2 code");
     require(hidden.line2Enabled, "second line enable bit");
