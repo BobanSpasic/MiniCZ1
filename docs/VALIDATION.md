@@ -15,7 +15,7 @@ cmake --build build --parallel
 ctest --test-dir build --output-on-failure
 ```
 
-The current tests are scaffold-level tests: finite oscillator output, envelope sustain/release behavior, dual-line rendering, all eight prototype phase-map selectors, normalized phase progression, and 16-voice allocation/stealing. They are not proof of CZ-1 accuracy.
+The current tests cover finite prototype oscillator output, envelope sustain/release behavior, dual-line rendering, normalized phase progression, 16-voice allocation/stealing, and the CZ low-nibble-first codec's documented known vectors, round-trip behavior, odd-length rejection and invalid-nibble rejection. They are not proof of CZ-1 audio accuracy or complete SysEx interoperability. The new codec is a payload primitive, not yet a complete framed SysEx parser.
 
 ## Reference-engine analysis
 
@@ -36,3 +36,10 @@ The native CZ-1 implementation in Melodee and its documented uPD933 model have n
 - Audio/SysEx comparison with an original Casio CZ-1.
 
 Do not describe these items as working until tests and evidence are committed.
+
+
+## Native tone and Kasploosh findings
+
+A lossless 144-byte `CZ1Tone` container and low-nibble-first codec are now present in `include/minicz/cz1_tone.h` and `src/engine/cz1_tone.cpp`. The codec is tested against the published 0xA4 -> 0x04 0x0A vector and additional examples.
+
+Kasploosh's bit-level CZ-1 investigation is recorded in [REFERENCE_ENGINE_ANALYSIS.md](REFERENCE_ENGINE_ANALYSIS.md). It documents SysEx-only raw waveform codes, independent window selection, hidden modulation codes, and the special modulation output bit. These are empirical observations; complete rendering and hardware verification remain outstanding.
