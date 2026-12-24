@@ -9,10 +9,14 @@ This document records the reference implementations to study before replacing Mi
 | [Melodee](https://github.com/keremimo/melodee) | A native CZ-1 engine, editor, factory-tone handling, 64-tone library, CZ SysEx import/export, and explicit licensing/attribution. | Primary behavioral and data-format reference. Study `firmware/src/cz_native.c`, `cz_patch.h`, `eng_cz.c`, `docs/CZ1_SYSEX.md`, and the CZ tests. |
 | [VintageS](https://github.com/jazzfolderPARLA/VintageS) | An earlier/sound-focused Melodee-derived firmware line with the same CZ engine file family. | Cross-check the history and determine which changes are essential to the CZ engine versus sequencer/UI integration. |
 | [FM1 custom firmware directory](https://github.com/aroum/fm1-custom-fw) | A directory of FM-1 firmware projects, including Melodee and Patchwerk. | Discover other independently maintained implementations and compare their scope; not itself a CZ synthesis specification. |
-| [Patchwerk](https://github.com/mattkuebrich/patchwerk) | Modular FM-1 synthesizer environment with patching, oscillators, filters, sequencers and effects. | Useful for modular architecture, modulation routing and UI ideas. It is not currently established as a native CZ-1 engine reference. |
+| [Patchwerk](https://github.com/MattKuebrich/patchwerk) | Modular FM-1 synthesizer with a CZ module explicitly credited as a port of Melodee's CZ engine and MAME's uPD933 model. | Useful as a second port to compare for integration choices, module boundaries and behavior; it is related to Melodee rather than an independent CZ algorithm. |
 | [CZP-1](https://www.crazyphase.com/czp-1/) | User-supplied CZ-related reference. | Investigate its implementation and documentation when the site is accessible; the page could not be retrieved by the current research browser, so no technical claims are made about it yet. |
 
-## Findings from Melodee's native CZ implementation
+## Findings from Melodee's native CZ implementation and Patchwerk's port
+
+Patchwerk's README explicitly states that its CZ module ports Melodee's CZ engine and MAME's uPD933 model. It therefore provides a useful second integration of the same underlying model, but should not be counted as an independent confirmation of the synthesis equations. VintageS contains the same native CZ source family as Melodee; its `cz_native.c` has the same uPD933-derived structure and BSD-3-Clause provenance. This makes VintageS valuable for historical comparison, not an independent algorithmic implementation.
+
+
 
 The inspected Melodee source makes several important architectural distinctions:
 
