@@ -2,6 +2,8 @@
 
 ## Automated host validation
 
+A GitHub Actions host workflow is configured in `.github/workflows/host-ci.yml`. No successful workflow run has been recorded yet, so the build and tests must still be treated as unverified.
+
 Build with CMake and run CTest:
 
 ```sh
