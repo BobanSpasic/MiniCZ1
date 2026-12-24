@@ -1,0 +1,23 @@
+cmake_minimum_required(VERSION 3.16)
+project(MiniCZ1 LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+add_library(minicz_engine
+    src/engine/pd_oscillator.cpp
+    src/engine/envelope.cpp
+    src/engine/voice.cpp
+)
+target_include_directories(minicz_engine PUBLIC include)
+target_compile_options(minicz_engine PRIVATE -Wall -Wextra -Wpedantic)
+
+option(MINICZ1_BUILD_TESTS "Build host-side tests" ON)
+if(MINICZ1_BUILD_TESTS)
+    enable_testing()
+    add_executable(minicz_tests tests/test_engine.cpp)
+    target_link_libraries(minicz_tests PRIVATE minicz_engine)
+    target_compile_options(minicz_tests PRIVATE -Wall -Wextra -Wpedantic)
+    add_test(NAME minicz_tests COMMAND minicz_tests)
+endif()
