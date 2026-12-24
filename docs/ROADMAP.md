@@ -10,19 +10,25 @@
 - [ ] Replace prototype DSP with tested native CZ/uPD933 behavior.
 
 ## Milestone 1 — CZ voice model
-- [ ] Lossless native CZ tone structure and validation.
+- [ ] Lossless native CZ tone structure and validation, retaining raw machine values separately from 0–99 editor values.
 - [ ] Separate DCO, DCW and DCA envelope decoding and native rate/target laws.
-- [ ] uPD933 phase functions and phase-window behavior.
+- [ ] uPD933 phase functions and independent phase-window behavior.
+- [ ] Implement all eight raw waveform codes, including SysEx-only Null, Multi-Sine and Pulse2.
+- [ ] Implement all eight window codes, including DoubleSaw aliases, independently of waveform selection.
+- [ ] Preserve and render all 512 waveform1/waveform2/window combinations; classify redundant results.
+- [ ] Implement hidden ring/noise modulation codes and special product-only output mode.
 - [ ] Nonlinear DCA response and velocity/level behavior.
 - [ ] Key follow, detune and vibrato.
 - [ ] Two-line modes and independent line state.
 - [ ] Ring/noise modulation and CZ performance modes.
 - [ ] Chorus and output conditioning.
+- [ ] Velocity, aftertouch, pitch/modulation wheels, 64 user tones and 64 operation memories.
 - [ ] Regression tests against documented reference vectors.
 
 ## Milestone 2 — MIDI and compatibility
 - [ ] MIDI channel voice messages and controller mapping.
-- [ ] CZ-1 SysEx parser/encoder based on verified format documentation.
+- [ ] CZ-1 SysEx parser/encoder based on verified format documentation, including nibble packing and CZ-1/older-model message-length differences.
+- [ ] Preserve raw hidden waveform/window/modulation fields and the documented CZ-1 tone-data offsets.
 - [ ] Voice dump decode/encode and round-trip tests.
 - [ ] Bank/program storage and import/export.
 - [ ] Validate against a physical CZ-1 or known-good user-supplied SysEx corpus.
