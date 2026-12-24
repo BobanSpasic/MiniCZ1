@@ -89,7 +89,7 @@ void MidiParser::feedByte(std::uint8_t byte, EventCallback callback,
     if (byte & 0x80u) {
         m_receivedData = 0;
         m_data = {};
-        if (byte == 0xF0u) {
+        if (byte == 0xF7u) return; // End Of Exclusive outside a message is ignored.\n        if (byte == 0xF0u) {
             m_runningStatus = 0;
             m_currentStatus = 0;
             m_expectedData = 0;
