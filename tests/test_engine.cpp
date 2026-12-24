@@ -166,7 +166,8 @@ int main() {
             "DCO envelope releases to zero at END");
 
     envTone.raw[37] = 1;
-    envTone.raw[38] = 0x03;
+    envTone.raw[38] = 1;
+    envTone.raw[39] = 0x03;
     minicz::CZ1EnvelopeDefinition dcwDef{};
     require(minicz::CZ1EnvelopeDefinition::decode(envTone, 0,
             minicz::CZ1EnvelopeDomain::DCW, 48000.0f, dcwDef),
