@@ -5,7 +5,7 @@
 MiniCZ1 is a standalone project. The portable synthesis engine must not depend on Circle, GPIO, USB, or filesystem APIs. Circle is an adapter layer around the engine.
 
 ```
-DIN / USB MIDI -> MIDI parser -> voice allocator -> CZ voice model
+DIN / USB MIDI -> MIDI parser -> fixed 16-voice allocator -> CZ voice model
                                              |
 SD voice store <-> patch model <-> editor     |
                                              v
