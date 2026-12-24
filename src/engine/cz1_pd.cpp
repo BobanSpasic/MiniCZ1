@@ -6,27 +6,42 @@
 #include "minicz/cz1_pd.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <limits>
 
 namespace minicz {
 namespace {
 constexpr float kPi = 3.14159265358979323846f;
+const std::array<float, 2048>& cosineTable() noexcept {
+    static const std::array<float, 2048> table = [] {
+        std::array<float, 2048> values{};
+        for (std::size_t i = 0; i < values.size(); ++i)
+            values[i] = 1.0f - std::cos((2.0f * kPi * static_cast<float>(i)) / 2047.0f);
+        return values;
+    }();
+    return table;
+}
+}
+
+CZ1PhaseDistortionOscillator::CZ1PhaseDistortionOscillator() noexcept {
+    (void) cosineTable(); // Build the lookup table before entering the audio render path.
 }
 
 void CZ1PhaseDistortionOscillator::setSampleRate(float sampleRate) noexcept {
     if (std::isfinite(sampleRate) && sampleRate > 0.0f) {
         m_sampleRate = sampleRate;
-        setFrequency(m_increment == 0 ? 0.0f :
-            (static_cast<double>(m_increment) * m_sampleRate / 4294967296.0));
+        setFrequency(m_frequencyHz);
     }
 }
 
 void CZ1PhaseDistortionOscillator::setFrequency(float hz) noexcept {
     if (!std::isfinite(hz) || hz <= 0.0f) {
+        m_frequencyHz = 0.0f;
         m_increment = 0;
         return;
     }
+    m_frequencyHz = hz;
     const double scaled = static_cast<double>(hz) * 4294967296.0 / m_sampleRate;
     m_increment = static_cast<std::uint32_t>(std::min(
         scaled, static_cast<double>(std::numeric_limits<std::uint32_t>::max())));
@@ -118,7 +133,7 @@ float CZ1PhaseDistortionOscillator::process() noexcept {
     const std::uint16_t phase = phaseTransfer(wave, pos, pivot, dcw);
     const std::uint16_t window = windowTransfer(m_control.window, pos);
     const float attenuation = static_cast<float>(0x800u - window) * (1.0f / 2048.0f);
-    const float carrier = 1.0f - std::cos((2.0f * kPi * phase) / 2047.0f);
+    const float carrier = cosineTable()[phase];
     const float output = carrier * attenuation - 1.0f;
     m_phase += m_increment;
     return output;
