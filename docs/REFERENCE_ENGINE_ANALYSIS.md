@@ -72,3 +72,116 @@ Patchwerk and other projects must be audited file-by-file before code reuse. A f
 - [Casio CZ-1 SysEx specification](https://cz.brusi.com/CASIO-CZ-1-SYSTEM-EXCLUSIVE-SYSEX.pdf)
 - [Casio CZ-1 owner's manual](https://manuals.fdiskc.com/tree/Casio/Casio%20CZ-1%20Owners%20Manual.pdf)
 - [Hardware investigation: CZ-1 waveform/window combinations](https://www.kasploosh.com/cz/11800-spelunking/)
+
+## Undocumented CZ-1 capabilities documented by Kasploosh
+
+The Kasploosh CZ-1 investigations are a separate empirical reference alongside the native Melodee/uPD933 implementation. They are important because they distinguish front-panel restrictions from what the CZ-1 accepts through SysEx. These observations come from bit-level editing and audio tests on a CZ-1, not from a complete official Casio specification. Preserve them in the data model, but validate audible behavior against hardware or trusted captures before claiming exact emulation.
+
+### Eight raw waveform codes
+
+The 3-bit waveform field identifies eight raw waveforms:
+
+| Code | Name | Access |
+| --- | --- | --- |
+| 000 | Saw | Front panel |
+| 001 | Square | Front panel |
+| 010 | Pulse | Front panel |
+| 011 | Null | SysEx only |
+| 100 | Sine-Pulse | Front panel |
+| 101 | Saw-Pulse | Front panel |
+| 110 | Multi-Sine | SysEx only |
+| 111 | Pulse2 | SysEx only |
+
+The author reports Null as mostly silent apart from a transient-like attack, Multi-Sine as roughly fifteen small sine oscillations per fundamental period, and Pulse2 as two pulses per fundamental period. These are empirical descriptions; do not implement them as guessed analytic equations. Derive sample shapes from the uPD933 model and corroborate against the published waveform plots/audio or hardware captures.
+
+### Window is a distinct per-cycle amplitude function
+
+A separate 3-bit field selects a window applied to each oscillator cycle:
+
+| Code | Window |
+| --- | --- |
+| 000 | None |
+| 001 | Saw |
+| 010 | Triangle |
+| 011 | Trapezoid |
+| 100 | Pulse |
+| 101 | DoubleSaw |
+| 110 | DoubleSaw (alias) |
+| 111 | DoubleSaw (alias) |
+
+The window applies to all raw waveforms, not only Multi-Sine. This is a separate DSP stage from the waveform phase function and must remain independently selectable. Do not collapse window and waveform into a single enum or hard-coded waveform table.
+
+### All combinations are SysEx-accessible
+
+SysEx permits every first-wave, second-wave and window combination: 8 × 8 × 8 = 512 parameter combinations. Many are redundant or reverse-equivalent; the author identified approximately 216 unique results. This is a count of distinct observed waveform outcomes, not a promise that all 512 parameter tuples produce unique output.
+
+MiniCZ1 must preserve all raw 3-bit codes, allow every combination in the internal tone model, keep front-panel restrictions as optional UI filters, avoid normalizing unknown/redundant codes during load/save, and include exhaustive 512-combination offline render tests.
+
+### Undocumented modulation values
+
+The 3-bit modulation field is reported to encode:
+
+| Code | Observed behavior |
+| --- | --- |
+| 000 | No modulation |
+| 001 | No modulation (alias) |
+| 010 | Ring Modulation 2 |
+| 011 | Noise Modulation 1 |
+| 100 | Ring Modulation 1 |
+| 101 | Ring Modulation 1 (alias) |
+| 110 | Ring Modulation 3 |
+| 111 | Noise Modulation 2 |
+
+A separate mode bit is also identified:
+- Normal mode mixes modulated and unmodulated output.
+- Special mode mutes LINE 1 and outputs only the modulation product (LINE 1' or LINE 2').
+
+The source reports that LINE 2 does not carry its own modulation field. These behaviors must be represented explicitly, not approximated as generic ring modulation. Exact signal topology and noise source characteristics require validation against the reference implementation and original hardware.
+
+### SysEx packing and observed byte offsets
+
+Casio packing splits each 8-bit data byte into two 4-bit nibbles, zero-pads each nibble into a 7-bit-safe byte, and transmits the low nibble first. For example, logical byte 0xA4 is sent as 0x04 0x0A. A codec must be tested with known vectors and reject malformed/non-7-bit-safe payload bytes.
+
+For the documented CZ-1 TIMBRE DATA message, the article reports a 296-byte message including F0 and F7. The four-byte packed waveform/window/modulation field for LINE 1 is at absolute message offsets 35–38; LINE 2's waveform/window field is at offsets 149–152 and has no modulation bits. The article contrasts this with the 264-byte CZ-101-family message. These offsets must be verified against official format documentation and actual captures before mutating a live tone.
+
+### Envelope representation: human values versus machine values
+
+The envelope investigation distinguishes displayed/programmer-facing values (0–99) from machine values encoded in SysEx. Casio uses translation functions between human and machine values. MiniCZ1 must preserve raw machine data and provide a separately tested conversion layer for UI values. Do not assume a SysEx envelope byte is a direct 0–99 or 0–127 value.
+
+CZ envelopes are eight-stage, independently configurable DCO, DCW and DCA envelopes. Stages can rise or fall in arbitrary order, sustain may be placed at different points, and the envelope may terminate before all eight stages. A generic linear eight-point envelope is insufficient without correct machine-rate/level decoding.
+
+The Kasploosh "The Myth" article investigates the claim that envelope values above 99 can be created by hacking SysEx and points to machine/human conversion equations. MiniCZ1 should implement the documented mapping, not adopt the popular 0–127 claim without proof.
+
+### CZ-1-specific product features
+
+The CZ-1 reference page lists velocity, aftertouch, pitch/modulation wheels, stereo chorus, 64 user tones and 64 operation memories. These belong in MIDI/performance, storage and effects layers. The CZ-1 has no factory tone bank in the same sense as several earlier CZ models; do not invent a factory preset set.
+
+## Implementation consequences and test plan
+
+1. Replace the current waveform enum with lossless raw 3-bit waveform and window fields plus named decode helpers.
+2. Implement a separate window stage after raw phase-distortion waveform generation.
+3. Add the full modulation decoder, including aliases, three ring modes, two noise modes and special product-only output.
+4. Implement nibble packing/unpacking and exact message-length/offset validation as an independent SysEx layer.
+5. Preserve raw envelope machine values alongside converted editor values; test conversion in both directions.
+6. Add exhaustive tests over all 512 waveform1/waveform2/window combinations and all eight modulation codes.
+7. Add a tone editor mode exposing hidden SysEx-only values while retaining a safe front-panel-compatible mode.
+8. Add a CZ-1 performance layer for velocity, aftertouch, pitch/modulation wheels, stereo chorus, user tone memory and operation memory.
+9. Tag empirical observations with source and confidence; physical CZ-1 A/B validation remains necessary.
+
+## Additional Kasploosh sources
+
+- [CZ collector index](https://www.kasploosh.com/cz/)
+- [CZ-1 Spelunking overview](https://www.kasploosh.com/cz/11800-spelunking/)
+- [Which bits? — packed data, raw waveform/window/modulation codes and SysEx offsets](https://www.kasploosh.com/cz/11800-spelunking/1-which_bits/)
+- [Basic waveforms](https://www.kasploosh.com/cz/11800-spelunking/2-basic_waves/)
+- [Combination waves](https://www.kasploosh.com/cz/11800-spelunking/3-combo_waves/)
+- [Window function explained](https://www.kasploosh.com/cz/11800-spelunking/4-window/)
+- [Window applied to single waves](https://www.kasploosh.com/cz/11800-spelunking/5-window-single/)
+- [Window applied to combination waves](https://www.kasploosh.com/cz/11800-spelunking/6-window-combo/)
+- [Unique wave/window combinations](https://www.kasploosh.com/cz/11800-spelunking/7-window-unique/)
+- [Undocumented modulation types](https://www.kasploosh.com/cz/11800-spelunking/8-modulation/)
+- [CZ envelope overview](https://www.kasploosh.com/cz/13466-envelopes/1-cz_envelopes/)
+- [Envelope machine values](https://www.kasploosh.com/cz/13466-envelopes/2-machine_values/)
+- [Envelope value myth and conversion analysis](https://www.kasploosh.com/cz/13466-envelopes/3-the_myth/)
+- [CZ-1 feature overview](https://www.kasploosh.com/cz/cz_basics/)
+- [CZ SysEx transfer instructions](https://www.kasploosh.com/cz/13549-how_to_transfer_sysex/)
