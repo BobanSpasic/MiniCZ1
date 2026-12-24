@@ -37,6 +37,22 @@ int main() {
     require(!minicz::CZ1NibbleCodec::decode(expected, 7, knownDecoded, sizeof(knownDecoded)),
             "CZ decoder must reject odd payload lengths");
 
+    // Kasploosh's published example: Sine-Pulse + Pulse, DoubleSaw window,
+    // Ring-1 modulation, normal (non-special) output.
+    const auto hidden = minicz::CZ1WaveConfig::decode(0x8B60u);
+    require(hidden.line1 == minicz::CZ1Wave::SinePulse, "hidden wave 1 code");
+    require(hidden.line2 == minicz::CZ1Wave::Pulse, "hidden wave 2 code");
+    require(hidden.line2Enabled, "second line enable bit");
+    require(hidden.window == minicz::CZ1Window::DoubleSaw, "DoubleSaw window code");
+    require(hidden.modulation == minicz::CZ1Modulation::Ring1, "Ring-1 modulation code");
+    require(!hidden.specialModulationOutput, "normal modulation output bit");
+    const auto special = minicz::CZ1WaveConfig::decode(0x8B64u);
+    require(special.specialModulationOutput, "special mode must be independently decoded");
+    require(special.reserved == 0u, "reserved bits retained");
+    const auto aliases = minicz::CZ1WaveConfig::decode(0x8DC0u);
+    require(aliases.window == minicz::CZ1Window::DoubleSawAlias6,
+            "window alias code must not be discarded");
+
     minicz::PdOscillator osc;
     osc.setSampleRate(48000.0f);
     osc.setFrequency(440.0f);
