@@ -10,13 +10,14 @@ namespace minicz {
 struct PdLineParameters {
     float frequencyRatio = 1.0f;
     float level = 0.5f;
+    float pitchDepthSemitones = 0.0f;
     PdWaveform waveform = PdWaveform::Saw;
     float distortion = 0.5f;
 };
 
 struct VoiceParameters {
     PdLineParameters lineA{};
-    PdLineParameters lineB{2.0f, 0.35f, PdWaveform::DoubleSine, 0.5f};
+    PdLineParameters lineB{2.0f, 0.35f, 0.0f, PdWaveform::DoubleSine, 0.5f};
     float masterLevel = 0.2f;
 };
 
