@@ -22,7 +22,12 @@ CFLAGS += -I"$(NEWLIBDIR)/include" -I$(STDDEF_INCPATH) \
 
 LIBS := "$(NEWLIBDIR)/lib/libm.a" "$(NEWLIBDIR)/lib/libc.a" \
     "$(NEWLIBDIR)/lib/libcirclenewlib.a" \
+    $(CIRCLEHOME)/addon/SDCard/libsdcard.a \
+    $(CIRCLEHOME)/lib/usb/libusb.a \
+    $(CIRCLEHOME)/lib/input/libinput.a \
     $(CIRCLEHOME)/lib/sound/libsound.a \
+    $(CIRCLEHOME)/addon/fatfs/libfatfs.a \
+    $(CIRCLEHOME)/lib/fs/libfs.a \
     $(CIRCLEHOME)/lib/sched/libsched.a \
     $(CIRCLEHOME)/lib/libcircle.a
 
