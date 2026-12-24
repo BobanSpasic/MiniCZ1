@@ -19,10 +19,16 @@ int main() {
     minicz::PdOscillator osc;
     osc.setSampleRate(48000.0f);
     osc.setFrequency(440.0f);
-    osc.setWaveform(minicz::PdWaveform::Resonance);
     osc.setDistortion(0.8f);
-    for (int i = 0; i < 48000; ++i)
-        require(std::isfinite(osc.process()), "oscillator output must remain finite");
+    for (unsigned waveform = 0; waveform < 8; ++waveform) {
+        osc.setWaveform(static_cast<minicz::PdWaveform>(waveform));
+        osc.reset();
+        for (int i = 0; i < 48000; ++i) {
+            require(std::isfinite(osc.process()), "oscillator output must remain finite");
+            require(osc.phase() >= 0.0f && osc.phase() < 1.0f,
+                    "oscillator phase must remain normalized");
+        }
+    }
 
     minicz::Envelope env;
     env.setSampleRate(1000.0f);
@@ -39,6 +45,10 @@ int main() {
 
     minicz::Voice voice;
     voice.setSampleRate(48000.0f);
+    minicz::VoiceParameters parameters;
+    parameters.lineA.pitchDepthSemitones = 12.0f;
+    parameters.lineB.pitchDepthSemitones = -12.0f;
+    voice.setParameters(parameters);
     voice.noteOn(60, 0.9f);
     bool nonZero = false;
     for (int i = 0; i < 2048; ++i) {
