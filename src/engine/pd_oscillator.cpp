@@ -28,7 +28,7 @@ void PdOscillator::reset(float phase) noexcept {
 }
 
 float PdOscillator::mapPhase(float p) const noexcept {
-    // Monotonic phase warping approximations. distortion=0 is linear phase;
+    // Monotonic phase-warping approximations. distortion=0 is linear phase;
     // distortion=1 gives the strongest warp while retaining phase continuity.
     const float d = distortion_;
     switch (waveform_) {
@@ -43,8 +43,8 @@ float PdOscillator::mapPhase(float p) const noexcept {
         return (std::exp(k * p) - 1.0f) / (std::exp(k) - 1.0f);
     }
     case PdWaveform::DoubleSine:
-        return p < 0.5f ? 0.5f * (1.0f - std::cos(2.0f * Pi * p))
-                        : 0.5f + 0.5f * (1.0f - std::cos(2.0f * Pi * (p - 0.5f))) * 0.5f;
+        return p < 0.5f ? 0.25f * (1.0f - std::cos(2.0f * Pi * p))
+                        : 0.5f + 0.25f * (1.0f - std::cos(2.0f * Pi * (p - 0.5f)));
     case PdWaveform::SawPulse: {
         const float split = 0.15f + 0.7f * d;
         return p < split ? 0.5f * p / split : 0.5f + 0.5f * (p - split) / (1.0f - split);
@@ -66,8 +66,7 @@ float PdOscillator::mapPhase(float p) const noexcept {
 }
 
 float PdOscillator::process() noexcept {
-    const float warped = mapPhase(phase_);
-    const float output = std::sin(TwoPi * warped);
+    const float output = std::sin(TwoPi * mapPhase(phase_));
     phase_ += frequency_ / sampleRate_;
     if (phase_ >= 1.0f) phase_ -= std::floor(phase_);
     return output;
