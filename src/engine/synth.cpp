@@ -1,0 +1,72 @@
+#include "minicz/synth.h"
+
+#include <algorithm>
+#include <cmath>
+
+namespace minicz {
+
+void Synth::setSampleRate(float sampleRate) noexcept {
+    for (auto& voice : voices_) voice.setSampleRate(sampleRate);
+}
+
+void Synth::setVoiceParameters(const VoiceParameters& parameters) noexcept {
+    parameters_ = parameters;
+    for (auto& voice : voices_) voice.setParameters(parameters_);
+}
+
+void Synth::noteOn(std::uint8_t note, std::uint8_t velocity) noexcept {
+    if (velocity == 0) {
+        noteOff(note);
+        return;
+    }
+
+    std::size_t selected = VoiceCount;
+    for (std::size_t i = 0; i < VoiceCount; ++i) {
+        if (!voices_[i].active()) {
+            selected = i;
+            break;
+        }
+    }
+
+    if (selected == VoiceCount) {
+        selected = 0;
+        for (std::size_t i = 1; i < VoiceCount; ++i) {
+            if (age_[i] < age_[selected]) selected = i;
+        }
+    }
+
+    voices_[selected].setParameters(parameters_);
+    voices_[selected].noteOn(note, static_cast<float>(velocity) / 127.0f);
+    age_[selected] = ++ageCounter_;
+}
+
+void Synth::noteOff(std::uint8_t note) noexcept {
+    for (auto& voice : voices_) {
+        if (voice.active() && voice.note() == note) voice.noteOff();
+    }
+}
+
+void Synth::allNotesOff() noexcept {
+    for (auto& voice : voices_) voice.noteOff();
+}
+
+void Synth::panic() noexcept {
+    for (auto& voice : voices_) voice.kill();
+    age_.fill(0);
+}
+
+float Synth::process() noexcept {
+    float mix = 0.0f;
+    for (auto& voice : voices_) mix += voice.process();
+    // Conservative fixed headroom for dense chords; final limiter belongs
+    // in the platform output stage and must be tested at hardware sample rate.
+    return std::clamp(mix * 0.25f, -1.0f, 1.0f);
+}
+
+std::size_t Synth::activeVoiceCount() const noexcept {
+    return static_cast<std::size_t>(std::count_if(
+        voices_.begin(), voices_.end(),
+        [](const Voice& voice) { return voice.active(); }));
+}
+
+} // namespace minicz
