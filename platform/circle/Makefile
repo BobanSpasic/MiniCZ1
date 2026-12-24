@@ -16,6 +16,8 @@ OBJS = main.o kernel.o \
     ../../src/engine/synth.o
 
 STANDARD = -std=c++17 -Wno-aligned-new
+DIN_UART_DEVICE ?= 0
+CFLAGS += -DMINICZ1_DIN_UART_DEVICE=$(DIN_UART_DEVICE)
 include $(CIRCLEHOME)/Rules.mk
 
 CFLAGS += -I"$(NEWLIBDIR)/include" -I$(STDDEF_INCPATH) \
