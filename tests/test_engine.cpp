@@ -3,6 +3,7 @@
 #include "minicz/cz1_sysex.h"
 #include "minicz/cz1_pd.h"
 #include "minicz/cz1_envelope.h"
+#include "minicz/midi_parser.h"
 #include "minicz/pd_oscillator.h"
 #include "minicz/voice.h"
 #include "minicz/synth.h"
@@ -182,6 +183,43 @@ int main() {
             "decode native CZ DCA envelope");
     require(dcaDef.points[0].target == 5.0f,
             "DCA machine level maps to amplitude domain");
+
+
+    // MIDI byte stream: channel running status, real-time interleaving and SysEx.
+    minicz::MidiParser midi;
+    MidiCapture midiCapture{};
+    const std::uint8_t midiBytes[] = {
+        0x90, 60, 100, 61, 0,       // Note On, then running-status Note On with velocity zero
+        0xF8,                       // realtime clock does not cancel running status
+        0xF0, 0x44, 0xF8, 0x00, 0xF7, // realtime byte is excluded from SysEx payload
+        0xF2, 1, 2,                 // Song Position Pointer
+        0xC0, 5                     // one-byte Program Change
+    };
+    for (const auto byte : midiBytes)
+        midi.feedByte(byte, captureMidi, &midiCapture);
+    require(midiCapture.count == 7u, "MIDI parser emits channel, realtime and SysEx events");
+    require(midiCapture.events[0].type == minicz::MidiEventType::ChannelVoice &&
+            midiCapture.events[0].status == 0x90u &&
+            midiCapture.events[0].data1 == 60u &&
+            midiCapture.events[0].data2 == 100u, "MIDI note-on decode");
+    require(midiCapture.events[1].status == 0x90u &&
+            midiCapture.events[1].data1 == 61u &&
+            midiCapture.events[1].data2 == 0u, "MIDI running-status velocity-zero note-on");
+    require(midiCapture.events[2].type == minicz::MidiEventType::Realtime &&
+            midiCapture.events[2].status == 0xF8u, "MIDI realtime event");
+    require(midiCapture.events[3].type == minicz::MidiEventType::Realtime &&
+            midiCapture.events[3].status == 0xF8u, "MIDI realtime inside SysEx");
+    require(midiCapture.events[4].type == minicz::MidiEventType::SysEx &&
+            midiCapture.events[4].sysexLength == 4u &&
+            midiCapture.sysex[0] == 0xF0u && midiCapture.sysex[1] == 0x44u &&
+            midiCapture.sysex[2] == 0x00u && midiCapture.sysex[3] == 0xF7u,
+            "MIDI SysEx excludes interleaved realtime bytes");
+    require(midiCapture.events[5].type == minicz::MidiEventType::SystemCommon &&
+            midiCapture.events[5].status == 0xF2u &&
+            midiCapture.events[5].dataLength == 2u, "MIDI system-common message");
+    require(midiCapture.events[6].type == minicz::MidiEventType::ChannelVoice &&
+            midiCapture.events[6].status == 0xC0u &&
+            midiCapture.events[6].dataLength == 1u, "MIDI program change length");
 
     minicz::PdOscillator osc;
     osc.setSampleRate(48000.0f);
