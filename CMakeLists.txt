@@ -9,6 +9,7 @@ add_library(minicz_engine
     src/engine/pd_oscillator.cpp
     src/engine/envelope.cpp
     src/engine/voice.cpp
+    src/engine/synth.cpp
 )
 target_include_directories(minicz_engine PUBLIC include)
 target_compile_options(minicz_engine PRIVATE -Wall -Wextra -Wpedantic)
