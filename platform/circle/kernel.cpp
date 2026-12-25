@@ -83,6 +83,33 @@ CStdlibApp::TShutdownMode CKernel::Run() {
     mLogger.Write(GetKernelName(), LogNotice, "MiniCZ1 Circle Pi 4 firmware starting");
     loadRuntimeConfig();
     if (mConfig.toneBankEnabled) loadToneBank();
+    minicz::CZ1PerformanceMode performance = minicz::CZ1PerformanceMode::Normal;
+    if (mConfig.performanceMode == 1u)
+        performance = minicz::CZ1PerformanceMode::ToneMix;
+    else if (mConfig.performanceMode == 2u)
+        performance = minicz::CZ1PerformanceMode::KeySplit;
+    bool performanceReady = true;
+    if (performance != minicz::CZ1PerformanceMode::Normal) {
+        minicz::CZ1Tone secondary{};
+        performanceReady = mSynth.copyProgramTone(
+            static_cast<std::uint8_t>(mConfig.performanceTone2 - 1u), secondary) &&
+            mSynth.setSecondaryTone(secondary);
+    }
+    if (!performanceReady ||
+        !mSynth.setPerformance(performance, mConfig.splitPoint,
+                               mConfig.tone1Level, mConfig.tone2Level,
+                               mConfig.tone1Enabled, mConfig.tone2Enabled)) {
+        mLogger.Write(GetKernelName(), LogWarning,
+                      "Requested performance mode unavailable; using NORMAL");
+        mSynth.setPerformance(minicz::CZ1PerformanceMode::Normal, mConfig.splitPoint,
+                              mConfig.tone1Level, mConfig.tone2Level, true, false);
+    } else {
+        mLogger.Write(GetKernelName(), LogNotice,
+                      "Performance mode %s, tone 2 program %u",
+                      performance == minicz::CZ1PerformanceMode::ToneMix ? "TONE MIX" :
+                      performance == minicz::CZ1PerformanceMode::KeySplit ? "KEY SPLIT" : "NORMAL",
+                      static_cast<unsigned>(mConfig.performanceTone2));
+    }
     mLogger.Write(GetKernelName(), LogNotice,
                   "Audio: %s at %u Hz, master volume %u/128",
                   mConfig.audioDevice == minicz::AudioDevice::I2S ? "I2S" : "PWM",
