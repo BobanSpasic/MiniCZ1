@@ -24,6 +24,8 @@ public:
     bool clear(std::uint8_t program) noexcept;
     bool has(std::uint8_t program) const noexcept;
     bool get(std::uint8_t program, CZ1Tone& tone) const noexcept;
+    void setSelectedProgram(std::uint8_t program) noexcept;
+    std::uint8_t selectedProgram() const noexcept { return selectedProgram_; }
 
     bool encode(std::uint8_t* output, std::size_t capacity) const noexcept;
     bool decode(const std::uint8_t* input, std::size_t length) noexcept;
@@ -32,6 +34,7 @@ private:
     static std::uint32_t crc32(const std::uint8_t* data, std::size_t length) noexcept;
     std::array<CZ1Tone, ProgramCount> tones_{};
     std::array<bool, ProgramCount> valid_{};
+    std::uint8_t selectedProgram_ = 0;
 };
 
 } // namespace minicz
