@@ -1,4 +1,5 @@
 #include "kernel.h"
+#include "minicz/audio_output.h"
 
 #include <circle/timer.h>
 #include <array>
@@ -158,17 +159,8 @@ CStdlibApp::TShutdownMode CKernel::Run() {
         for (unsigned i = 0; i < (mChunkWords / 2u); ++i) {
             float leftSample = 0.0f, rightSample = 0.0f;
             mSynth.processStereo(leftSample, rightSample);
-            const float boundedLeft = std::isfinite(leftSample)
-                ? (leftSample < -1.0f ? -1.0f : leftSample > 1.0f ? 1.0f : leftSample)
-                : 0.0f;
-            const float boundedRight = std::isfinite(rightSample)
-                ? (rightSample < -1.0f ? -1.0f : rightSample > 1.0f ? 1.0f : rightSample)
-                : 0.0f;
-            const int16_t pcmLeft = static_cast<int16_t>(boundedLeft * 32767.0f);
-            const int16_t pcmRight = static_cast<int16_t>(boundedRight * 32767.0f);
-            const unsigned left = mConfig.channelsSwapped ? 1u : 0u;
-            mPcm[2u * i + left] = pcmLeft;
-            mPcm[2u * i + (left ^ 1u)] = pcmRight;
+            minicz::convertStereoToPcm16(leftSample, rightSample,
+                mConfig.channelsSwapped, &mPcm[2u * i]);
         }
         if (mSound->Write(mPcm, mChunkWords * sizeof(std::int16_t)) != static_cast<int>(mChunkWords * sizeof(std::int16_t)))
             break;
@@ -195,17 +187,8 @@ CStdlibApp::TShutdownMode CKernel::Run() {
             for (unsigned i = 0; i < (mChunkWords / 2u); ++i) {
                 float leftSample = 0.0f, rightSample = 0.0f;
                 mSynth.processStereo(leftSample, rightSample);
-                const float boundedLeft = std::isfinite(leftSample)
-                    ? (leftSample < -1.0f ? -1.0f : leftSample > 1.0f ? 1.0f : leftSample)
-                    : 0.0f;
-                const float boundedRight = std::isfinite(rightSample)
-                    ? (rightSample < -1.0f ? -1.0f : rightSample > 1.0f ? 1.0f : rightSample)
-                    : 0.0f;
-                const int16_t pcmLeft = static_cast<int16_t>(boundedLeft * 32767.0f);
-                const int16_t pcmRight = static_cast<int16_t>(boundedRight * 32767.0f);
-                const unsigned left = mConfig.channelsSwapped ? 1u : 0u;
-                mPcm[2u * i + left] = pcmLeft;
-                mPcm[2u * i + (left ^ 1u)] = pcmRight;
+                minicz::convertStereoToPcm16(leftSample, rightSample,
+                    mConfig.channelsSwapped, &mPcm[2u * i]);
             }
             if (mSound->Write(mPcm, mChunkWords * sizeof(std::int16_t)) !=
                 static_cast<int>(mChunkWords * sizeof(std::int16_t)))
