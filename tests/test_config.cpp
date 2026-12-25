@@ -23,6 +23,13 @@ int main() {
         "ChorusRate=80\n"
         "ChorusDepth=100\n"
         "ChorusMix=64\n"
+        "PerformanceMode=keysplit\n"
+        "PerformanceTone2=7\n"
+        "SplitPoint=65\n"
+        "Tone1Level=12\n"
+        "Tone2Level=9\n"
+        "Tone1Enabled=yes\n"
+        "Tone2Enabled=0\n"
         "LCDEnabled=1\n"
         "I2CDevice=1\n"
         "LCDI2CAddress=0x3F\n"
@@ -47,18 +54,23 @@ int main() {
     assert(!config.toneBankEnabled);
     assert(config.chorusEnabled);
     assert(config.chorusRate == 80 && config.chorusDepth == 100 && config.chorusMix == 64);
+    assert(config.performanceMode == 2u && config.performanceTone2 == 7u);
+    assert(config.splitPoint == 65u && config.tone1Level == 12u && config.tone2Level == 9u);
+    assert(config.tone1Enabled && !config.tone2Enabled);
     assert(config.lcdEnabled);
     assert(config.i2cDevice == 1);
     assert(config.lcdI2cAddress == 0x3F);
     assert(config.lcdColumns == 20 && config.lcdRows == 4);
     assert(config.encoderPinA == 17 && config.encoderPinB == 27 && config.encoderButtonPin == 22);
 
-    const char invalid[] = "MIDIChannel=17\nMasterVolume=200\nSampleRate=22050\nLCDRows=1\nChorusRate=200\n";
+    const char invalid[] = "MIDIChannel=17\nMasterVolume=200\nSampleRate=22050\nLCDRows=1\nChorusRate=200\nPerformanceMode=invalid\nPerformanceTone2=65\nTone1Level=0\n";
     assert(!minicz::parseRuntimeConfig(invalid, std::strlen(invalid), config));
     assert(config.midiChannel == 5);
     assert(config.masterVolume == 96);
     assert(config.sampleRate == 44100);
     assert(config.lcdRows == 4);
+    assert(config.performanceMode == 2u && config.performanceTone2 == 7u);
+    assert(config.tone1Level == 12u);
 
     char oversized[256];
     std::memset(oversized, 'x', sizeof(oversized));
@@ -74,6 +86,9 @@ int main() {
     assert(defaults.toneBankEnabled);
     assert(!defaults.chorusEnabled);
     assert(defaults.chorusRate == 34 && defaults.chorusDepth == 64 && defaults.chorusMix == 45);
+    assert(defaults.performanceMode == 0u && defaults.performanceTone2 == 2u);
+    assert(defaults.splitPoint == 60u && defaults.tone1Level == 15u && defaults.tone2Level == 15u);
+    assert(defaults.tone1Enabled && defaults.tone2Enabled);
     assert(!defaults.lcdEnabled);
     assert(defaults.i2cDevice == 1);
     assert(defaults.lcdI2cAddress == 0x27);
