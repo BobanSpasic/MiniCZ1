@@ -1137,6 +1137,39 @@ int main() {
     // The trailing 66,100 bytes are intentionally ignored: system-common
     // status cancels channel running status as required by MIDI 1.0.
 
+    // Reserved MIDI 1.0 status bytes must not leak as valid events. F4/F5
+    // still cancel running status; reserved realtime bytes are ignored.
+    minicz::MidiParser reservedParser;
+    MidiCapture reservedCapture{};
+    const std::uint8_t reservedBytes[] = {
+        0x90u, 60u, 100u, 0xF9u, 0xFDu, 61u, 100u,
+        0xF4u, 62u, 100u, 0x90u, 63u, 100u
+    };
+    for (const auto byte : reservedBytes)
+        reservedParser.feedByte(byte, captureMidi, &reservedCapture);
+    require(reservedCapture.count == 2u &&
+            reservedCapture.events[0].type == minicz::MidiEventType::ChannelVoice &&
+            reservedCapture.events[0].data1 == 60u &&
+            reservedCapture.events[1].type == minicz::MidiEventType::ChannelVoice &&
+            reservedCapture.events[1].data1 == 63u,
+            "MIDI reserved statuses are ignored and undefined common statuses cancel running status");
+
+    // An over-capacity SysEx is discarded as one malformed message, and the
+    // parser must recover cleanly at the next channel status.
+    minicz::MidiParser overflowParser;
+    MidiCapture overflowCapture{};
+    overflowParser.feedByte(0xF0u, captureMidi, &overflowCapture);
+    for (std::size_t i = 0; i < minicz::MidiParser::MaxSysExBytes; ++i)
+        overflowParser.feedByte(0x01u, captureMidi, &overflowCapture);
+    overflowParser.feedByte(0xF7u, captureMidi, &overflowCapture);
+    overflowParser.feedByte(0x90u, captureMidi, &overflowCapture);
+    overflowParser.feedByte(67u, captureMidi, &overflowCapture);
+    overflowParser.feedByte(100u, captureMidi, &overflowCapture);
+    require(overflowCapture.count == 1u &&
+            overflowCapture.events[0].type == minicz::MidiEventType::ChannelVoice &&
+            overflowCapture.events[0].data1 == 67u,
+            "oversized SysEx is discarded and MIDI parsing recovers at the next status");
+
     minicz::Synth untouchedSynth, pressedSynth;
     untouchedSynth.setSampleRate(48000.0f);
     pressedSynth.setSampleRate(48000.0f);
