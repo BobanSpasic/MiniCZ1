@@ -41,6 +41,7 @@ int main() {
         "OperationMemoryEnabled=1\n"
         "OperationMemorySlot=12\n"
         "OperationMemoryWrite=yes\n"
+        "OperationMemoryProgramChange=no\n"
         "LCDEnabled=1\n"
         "I2CDevice=1\n"
         "LCDI2CAddress=0x3F\n"
@@ -72,6 +73,7 @@ int main() {
     assert(config.pitchBendRange == 7u);
     assert(!config.lowerSustainEnabled && config.upperSustainEnabled);
     assert(config.operationMemoryEnabled && config.operationMemorySlot == 12u && config.operationMemoryWrite);
+    assert(!config.operationMemoryProgramChange);
     assert(config.lcdEnabled);
     assert(config.i2cDevice == 1);
     assert(config.lcdI2cAddress == 0x3F);
@@ -111,7 +113,7 @@ int main() {
     assert(defaults.pitchBendRange == 3u);
     assert(defaults.lowerSustainEnabled && defaults.upperSustainEnabled);
     assert(defaults.operationMemoryEnabled && defaults.operationMemorySlot == 1u);
-    assert(!defaults.operationMemoryWrite);
+    assert(!defaults.operationMemoryWrite && defaults.operationMemoryProgramChange);
     assert(!defaults.lcdEnabled);
     assert(defaults.i2cDevice == 1);
     assert(defaults.lcdI2cAddress == 0x27);
