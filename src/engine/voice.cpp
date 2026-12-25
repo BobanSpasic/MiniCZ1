@@ -330,7 +330,9 @@ float Voice::process() noexcept {
             // mode). A common 0.5 pair normalization keeps MiniCZ1's
             // polyphonic headroom policy unchanged.
             mixed = mutePrevious ? lineOut[1] : (lineOut[0] + lineOut[1]) * 0.5f;
-        } else if (!mutePrevious) {
+        } else {
+            // With only one physical line active there is no paired sample
+            // to subtract; the output bit must not silence that lone line.
             mixed = useA ? lineOut[0] : useB ? lineOut[1] : 0.0f;
         }
 
