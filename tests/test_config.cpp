@@ -40,6 +40,8 @@ int main() {
         "PortamentoTime=42\n"
         "PortamentoSweep=yes\n"
         "GlideEnabled=0\n"
+        "UpperPortamentoEnabled=0\n"
+        "UpperGlideEnabled=1\n"
         "GlideNote=-7\n"
         "GlideTime=18\n"
         "LowerSustainEnabled=no\n"
@@ -79,6 +81,7 @@ int main() {
     assert(config.pitchBendRange == 7u);
     assert(config.portamentoEnabled && config.portamentoTime == 42u && config.portamentoSweep);
     assert(!config.glideEnabled && config.glideNote == -7 && config.glideTime == 18u);
+    assert(!config.upperPortamentoEnabled && config.upperGlideEnabled);
     assert(!config.lowerSustainEnabled && config.upperSustainEnabled);
     assert(config.operationMemoryEnabled && config.operationMemorySlot == 12u && config.operationMemoryWrite);
     assert(!config.operationMemoryProgramChange);
@@ -121,6 +124,7 @@ int main() {
     assert(defaults.pitchBendRange == 3u);
     assert(!defaults.portamentoEnabled && defaults.portamentoTime == 30u && !defaults.portamentoSweep);
     assert(!defaults.glideEnabled && defaults.glideNote == -2 && defaults.glideTime == 30u);
+    assert(!defaults.upperPortamentoEnabled && !defaults.upperGlideEnabled);
     assert(defaults.lowerSustainEnabled && defaults.upperSustainEnabled);
     assert(defaults.operationMemoryEnabled && defaults.operationMemorySlot == 1u);
     assert(!defaults.operationMemoryWrite && defaults.operationMemoryProgramChange);
