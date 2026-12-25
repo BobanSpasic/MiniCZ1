@@ -60,7 +60,8 @@
 - [x] MIDI CC64 sustain pedal with deferred per-voice note-off, plus independent Key Split lower/upper sustain enable flags; host regression test included.
 - [x] 64-slot volatile tone bank; incoming tone dumps populate the selected slot and MIDI Program Change selects populated slots.
 - [x] Channel/poly aftertouch input and configurable modulation/amplitude response (hardware calibration remains).
-- [ ] USB MIDI host and broader CZ controller mapping.
+- [x] Circle USB MIDI host input with up to four hot-plugged class-compliant devices, independent MIDI parser state per device and cable-0 routing; physical device interoperability remains to be tested.
+- [ ] USB MIDI output, DIN MIDI output and broader CZ controller mapping.
 - [x] Implement direct 0x30 legacy/native tone SysEx encoding with strict format checks and round-trip tests.
 - [x] Separate direct tone payload parsing from 0x10/0x11 and 0x20/0x21 request/control messages; request/acknowledgement sequencing remains unimplemented.
 - [x] Parse/encode slot-addressed legacy/native CZ receive-tone frames and store received tones in the requested internal program slot.
@@ -82,7 +83,8 @@
 - [x] Shared, host-tested float-stereo to PCM16 conversion with channel swap, clipping detection and non-finite sample muting; Circle reports the first occurrence of each audio fault without flooding the log.
 - [ ] Measure render deadlines and underruns on physical Pi 4 hardware.
 - [x] DIN MIDI UART note input and CZ tone-dump receive path (tones stored in selected SD-backed program slot).
-- [ ] USB MIDI host support, SysEx transmit and request/acknowledgement protocol.
+- [x] USB MIDI host input through Circle's class driver, hot-plug polling and MIDI parser routing.
+- [ ] MIDI output transport, SysEx transmit and request/acknowledgement protocol.
 - [x] MiniDexed-style root `minidexed.ini` base + optional `minicz1.ini` hardware configuration (audio backend/rate/chunk, DAC, master output level, DIN UART/baud, MIDI channel, SysEx, storage and panel settings); synthesis/performance values are deliberately excluded.
 - [x] SD tone-bank persistence with temporary-file promotion, backup recovery, CRC validation, selected-program persistence and `ToneBankEnabled` INI option.
 - [ ] Physical SD-card write/power-loss validation and hardware-specific display/audio override integration.
