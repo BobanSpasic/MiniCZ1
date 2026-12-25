@@ -146,7 +146,7 @@ bool parseRuntimeConfig(const char* data, std::size_t length,
             valid = number(value, 1, 64, parsed);
             if (valid) config.performanceTone2 = static_cast<std::uint8_t>(parsed);
         } else if (equalIgnoreCase(key, "SplitPoint")) {
-            valid = number(value, 1, 127, parsed);
+            valid = number(value, 1, 60, parsed);
             if (valid) config.splitPoint = static_cast<std::uint8_t>(parsed);
         } else if (equalIgnoreCase(key, "Tone1Level")) {
             valid = number(value, 1, 15, parsed);
