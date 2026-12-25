@@ -516,6 +516,25 @@ int main() {
     synth.panic();
     require(synth.activeVoiceCount() == 0, "panic must stop all voices");
 
+    auto renderMidiLevel = [](std::uint8_t volume, std::uint8_t expression) {
+        minicz::Synth levelSynth;
+        levelSynth.setSampleRate(48000.0f);
+        levelSynth.setMidiVolume(volume);
+        levelSynth.setMidiExpression(expression);
+        levelSynth.noteOn(60u, 110u);
+        float energy = 0.0f;
+        for (unsigned i = 0; i < 1024u; ++i)
+            energy += std::fabs(levelSynth.process());
+        return energy;
+    };
+    const float fullLevel = renderMidiLevel(127u, 127u);
+    const float halfVolume = renderMidiLevel(64u, 127u);
+    const float halfExpression = renderMidiLevel(127u, 64u);
+    require(fullLevel > 0.01f && halfVolume > 0.0f && halfExpression > 0.0f,
+            "MIDI volume and expression retain an audible output path");
+    require(halfVolume < fullLevel && halfExpression < fullLevel,
+            "MIDI CC7 volume and CC11 expression attenuate the synth output");
+
     std::cout << "MiniCZ1 engine smoke tests passed\n";
     return 0;
 }
