@@ -823,9 +823,10 @@ void CKernel::updateDisplay() noexcept {
             "AFTERTOUCH AMP", "PORTAMENTO TIME", "PORTAMENTO SWEEP",
             "GLIDE TIME", "GLIDE NOTE", "MODULATION", "PORTAMENTO", "GLIDE", "CHORUS",
             "PERFORMANCE MODE", "TONE 2 PROGRAM", "TONE 1 LEVEL", "TONE 2 LEVEL",
-            "SPLIT POINT", "TONE 2 FINE", "TONE 2 COARSE", "LOWER OCTAVE", "UPPER OCTAVE"
+            "SPLIT POINT", "TONE 2 FINE", "TONE 2 COARSE", "LOWER OCTAVE", "UPPER OCTAVE",
+            "LOWER PORTAMENTO", "LOWER GLIDE", "UPPER PORTAMENTO", "UPPER GLIDE"
         };
-        const unsigned page = mEditorPage < 22u ? mEditorPage : 0u;
+        const unsigned page = mEditorPage < 26u ? mEditorPage : 0u;
         std::snprintf(label, sizeof(label), "%s", pages[page]);
         std::memcpy(line1, label, std::min<std::size_t>(std::strlen(label), columns));
         unsigned value = 0u;
@@ -853,6 +854,10 @@ void CKernel::updateDisplay() noexcept {
             case 19u: value = mCurrentOperation.raw[16] & 0x3Fu; break;
             case 20u: value = mCurrentOperation.raw[18] == 0x81u ? 1u : mCurrentOperation.raw[18] == 0x82u ? 2u : 0u; break;
             case 21u: value = mCurrentOperation.raw[19] == 0x81u ? 1u : mCurrentOperation.raw[19] == 0x82u ? 2u : 0u; break;
+            case 22u: value = (mCurrentOperation.raw[9] & 0x10u) != 0u; break;
+            case 23u: value = (mCurrentOperation.raw[9] & 0x20u) != 0u; break;
+            case 24u: value = (mCurrentOperation.raw[11] & 0x10u) != 0u; break;
+            case 25u: value = (mCurrentOperation.raw[11] & 0x20u) != 0u; break;
             default: break;
             }
         }
@@ -878,6 +883,8 @@ void CKernel::updateDisplay() noexcept {
             std::snprintf(label, sizeof(label), "%s%u", (mCurrentOperation.raw[16] & 0x40u) ? "-" : "+", value);
         else if (page == 20u || page == 21u)
             std::snprintf(label, sizeof(label), "%s", value == 0u ? "0" : value == 1u ? "-12" : "-24");
+        else if (page >= 22u)
+            std::snprintf(label, sizeof(label), "%s", value ? "ON" : "OFF");
         else
             std::snprintf(label, sizeof(label), "%u", value);
         std::memcpy(line2, label, std::min<std::size_t>(std::strlen(label), columns));
@@ -998,14 +1005,11 @@ void CKernel::adjustPerformanceParameter(int direction) noexcept {
         const std::uint8_t bit = mCurrentOperation.mode() == 0u ? (mEditorPage == 10u ? 0x08u : 0x10u) : (mEditorPage == 10u ? 0x10u : 0x20u);
         const bool enabling = (op[9] & bit) == 0u;
         op[9] ^= bit;
-        if (mCurrentOperation.mode() == 2u) op[11] ^= bit;
         if (enabling) {
             const std::uint8_t other = mEditorPage == 10u
                 ? (mCurrentOperation.mode() == 0u ? 0x10u : 0x20u)
                 : (mCurrentOperation.mode() == 0u ? 0x08u : 0x10u);
             op[9] &= static_cast<std::uint8_t>(~other);
-            if (mCurrentOperation.mode() == 2u)
-                op[11] &= static_cast<std::uint8_t>(~other);
         }
         break;
     }
@@ -1122,6 +1126,18 @@ void CKernel::adjustPerformanceParameter(int direction) noexcept {
         shift = value == 1 ? 0x81u : value == 2 ? 0x82u : 0u;
         break;
     }
+    case 22u: case 23u: case 24u: case 25u: {
+        if (mCurrentOperation.mode() != 2u) return;
+        const bool portamento = (mEditorPage == 22u || mEditorPage == 24u);
+        const bool upper = (mEditorPage == 24u || mEditorPage == 25u);
+        const std::uint8_t bit = portamento ? 0x10u : 0x20u;
+        const std::uint8_t other = portamento ? 0x20u : 0x10u;
+        std::uint8_t& flags = op[upper ? 11u : 9u];
+        const bool enabling = (flags & bit) == 0u;
+        flags ^= bit;
+        if (enabling) flags &= static_cast<std::uint8_t>(~other);
+        break;
+    }
     default: return;
     }
     if (!mCurrentOperation.valid()) return;
@@ -1169,7 +1185,7 @@ void CKernel::pollControls() noexcept {
     if (!pressed && mButtonWasPressed && !mLongPressHandled &&
         now - mLastButtonTick >= 200000u) {
         if (mPerformanceEditMode) {
-            mEditorPage = static_cast<std::uint8_t>((mEditorPage + 1u) % 22u);
+            mEditorPage = static_cast<std::uint8_t>((mEditorPage + 1u) % 26u);
             updateDisplay();
         } else if (mVolumeEditMode) {
             mVolumeEditMode = false;
