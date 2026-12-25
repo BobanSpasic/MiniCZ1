@@ -31,6 +31,7 @@ bool Synth::storeProgramTone(std::uint8_t program, const CZ1Tone& tone) noexcept
 bool Synth::selectProgram(std::uint8_t program) noexcept {
     if (program >= CZ1ToneBank::ProgramCount || !programBank_.get(program, tone_)) return false;
     currentProgram_ = program;
+    programBank_.setSelectedProgram(program);
     hasTone_ = true;
     for (auto& voice : voices_) voice.setTone(tone_);
     return true;
@@ -48,6 +49,7 @@ bool Synth::importToneBank(const std::uint8_t* input, std::size_t length) noexce
     CZ1ToneBank candidate;
     if (!candidate.decode(input, length)) return false;
     programBank_ = candidate;
+    currentProgram_ = programBank_.selectedProgram();
     if (programBank_.has(currentProgram_)) return selectProgram(currentProgram_);
     for (std::uint8_t program = 0; program < CZ1ToneBank::ProgramCount; ++program)
         if (programBank_.has(program)) return selectProgram(program);
