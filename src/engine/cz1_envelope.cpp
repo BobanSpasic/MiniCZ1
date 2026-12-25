@@ -84,12 +84,17 @@ void CZ1Envelope::noteOff() noexcept {
 }
 
 float CZ1Envelope::process() noexcept {
+    return processScaled(1.0f);
+}
+
+float CZ1Envelope::processScaled(float rateScale) noexcept {
+    if (!std::isfinite(rateScale) || rateScale < 0.0f) rateScale = 0.0f;
     float remaining = 1.0f;
     for (unsigned transitions = 0; transitions < 8u && m_stage <= m_definition.endStage; ++transitions) {
         const std::uint8_t stage = m_stage;
         const float target = stage == m_definition.endStage
             ? 0.0f : m_definition.points[stage].target;
-        const float rate = m_definition.points[stage].ratePerSample;
+        const float rate = m_definition.points[stage].ratePerSample * rateScale;
         const float delta = target - m_level;
         const float distance = std::fabs(delta);
         const float step = rate * remaining;
