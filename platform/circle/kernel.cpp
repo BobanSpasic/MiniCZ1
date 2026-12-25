@@ -36,7 +36,8 @@ CKernel::CKernel()
   mVolumeEditMode(false),
   mButtonDownTick(0),
   mLastButtonTick(0),
-  mPcm{} {
+  mPcm{},
+  mAudioStats{} {
     mSynth.setSampleRate(static_cast<float>(mConfig.sampleRate));
     mSynth.setMasterVolume(mConfig.masterVolume);
     mSynth.setAftertouchParameters(mPerformance.afterTouchModDepth, mPerformance.afterTouchAmpRange);
@@ -160,7 +161,20 @@ CStdlibApp::TShutdownMode CKernel::Run() {
             float leftSample = 0.0f, rightSample = 0.0f;
             mSynth.processStereo(leftSample, rightSample);
             minicz::convertStereoToPcm16(leftSample, rightSample,
-                mConfig.channelsSwapped, &mPcm[2u * i]);
+                mConfig.channelsSwapped, &mPcm[2u * i], &mAudioStats);
+        }
+        if (mAudioStats.clippedSamples > mLoggedClippedSamples) {
+            mLogger.Write(GetKernelName(), LogWarning,
+                "Audio output clipped %llu samples (peak %.3f)",
+                static_cast<unsigned long long>(mAudioStats.clippedSamples),
+                static_cast<double>(mAudioStats.peak));
+            mLoggedClippedSamples = mAudioStats.clippedSamples;
+        }
+        if (mAudioStats.nonFiniteSamples > mLoggedNonFiniteSamples) {
+            mLogger.Write(GetKernelName(), LogWarning,
+                "Audio engine produced %llu non-finite samples; replaced with silence",
+                static_cast<unsigned long long>(mAudioStats.nonFiniteSamples));
+            mLoggedNonFiniteSamples = mAudioStats.nonFiniteSamples;
         }
         if (mSound->Write(mPcm, mChunkWords * sizeof(std::int16_t)) != static_cast<int>(mChunkWords * sizeof(std::int16_t)))
             break;
@@ -188,7 +202,20 @@ CStdlibApp::TShutdownMode CKernel::Run() {
                 float leftSample = 0.0f, rightSample = 0.0f;
                 mSynth.processStereo(leftSample, rightSample);
                 minicz::convertStereoToPcm16(leftSample, rightSample,
-                    mConfig.channelsSwapped, &mPcm[2u * i]);
+                    mConfig.channelsSwapped, &mPcm[2u * i], &mAudioStats);
+            }
+            if (mAudioStats.clippedSamples > mLoggedClippedSamples) {
+                mLogger.Write(GetKernelName(), LogWarning,
+                        "Audio output clipped %llu samples (peak %.3f)",
+                        static_cast<unsigned long long>(mAudioStats.clippedSamples),
+                        static_cast<double>(mAudioStats.peak));
+                mLoggedClippedSamples = mAudioStats.clippedSamples;
+            }
+            if (mAudioStats.nonFiniteSamples > mLoggedNonFiniteSamples) {
+                mLogger.Write(GetKernelName(), LogWarning,
+                        "Audio engine produced %llu non-finite samples; replaced with silence",
+                        static_cast<unsigned long long>(mAudioStats.nonFiniteSamples));
+                mLoggedNonFiniteSamples = mAudioStats.nonFiniteSamples;
             }
             if (mSound->Write(mPcm, mChunkWords * sizeof(std::int16_t)) !=
                 static_cast<int>(mChunkWords * sizeof(std::int16_t)))
