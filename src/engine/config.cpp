@@ -109,8 +109,10 @@ bool parseRuntimeConfig(const char* data, std::size_t length,
             valid = number(value, 0, 16, parsed);
             if (valid) config.midiChannel = static_cast<std::uint8_t>(parsed);
         } else if (equalIgnoreCase(key, "MasterVolume")) {
-            valid = number(value, 0, 127, parsed);
+            valid = number(value, 0, 128, parsed);
             if (valid) config.masterVolume = static_cast<std::uint8_t>(parsed);
+        } else if (equalIgnoreCase(key, "ChannelsSwapped")) {
+            valid = booleanValue(value, config.channelsSwapped);
         } else if (equalIgnoreCase(key, "MIDIInputEnabled")) {
             valid = booleanValue(value, config.midiInputEnabled);
         } else if (equalIgnoreCase(key, "SysExEnabled")) {
