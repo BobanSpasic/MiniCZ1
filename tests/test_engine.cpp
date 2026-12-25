@@ -152,6 +152,37 @@ int main() {
     require(pitchOffsetAudible,
             "per-performance pitch offset changes native CZ oscillator frequency");
 
+    minicz::Voice pitchRampVoice;
+    minicz::Voice pitchReferenceVoice;
+    pitchRampVoice.setSampleRate(8000.0f);
+    pitchReferenceVoice.setSampleRate(8000.0f);
+    require(pitchRampVoice.setTone(pitchTone) && pitchReferenceVoice.setTone(pitchTone),
+            "pitch ramp fixtures load the same native tone");
+    pitchRampVoice.noteOn(60u, 1.0f);
+    pitchReferenceVoice.noteOn(60u, 1.0f);
+    pitchRampVoice.setPitchTransition(12.0f, 800u);
+    const float rampStart = pitchRampVoice.process();
+    const float referenceStart = pitchReferenceVoice.process();
+    require(std::fabs(rampStart - referenceStart) > 1.0e-6f,
+            "pitch transition starts away from the target pitch");
+    bool rampRemainsFinite = true;
+    for (unsigned i = 0; i < 800u; ++i)
+        rampRemainsFinite = rampRemainsFinite && std::isfinite(pitchRampVoice.process());
+    require(rampRemainsFinite, "pitch transition remains finite through its complete ramp");
+    minicz::Synth effectModeSynth;
+    effectModeSynth.setPitchEffects(true, 30u, true, true, -6, 15u);
+    // CZ-1 disallows portamento and glide at the same time; the API enforces
+    // portamento priority and leaves glide inactive in this combination.
+    effectModeSynth.setSampleRate(8000.0f);
+    require(effectModeSynth.storeProgramTone(0u, validTone),
+            "pitch-effect fixture stores a valid tone");
+    effectModeSynth.selectProgram(0u);
+    effectModeSynth.noteOn(60u, 100u);
+    effectModeSynth.noteOn(67u, 100u);
+    for (unsigned i = 0; i < 64u; ++i)
+        require(std::isfinite(effectModeSynth.process()),
+                "portamento-enabled synth output remains finite");
+
     minicz::Synth bankSynth;
     require(bankSynth.storeProgramTone(0u, validTone),
             "tone bank accepts a valid native tone in program zero");
