@@ -15,9 +15,14 @@ bool readFile(const char* path, std::vector<std::uint8_t>& bytes,
               std::size_t limit) {
     std::ifstream file(path, std::ios::binary);
     if (!file) return false;
-    bytes.assign(std::istreambuf_iterator<char>(file),
-                 std::istreambuf_iterator<char>());
-    return !file.bad() && !bytes.empty() && bytes.size() <= limit;
+    file.seekg(0, std::ios::end);
+    const std::streamoff length = file.tellg();
+    if (length <= 0 || static_cast<std::uint64_t>(length) > limit) return false;
+    file.seekg(0, std::ios::beg);
+    if (!file) return false;
+    bytes.resize(static_cast<std::size_t>(length));
+    file.read(reinterpret_cast<char*>(bytes.data()), length);
+    return file.good() || file.gcount() == length;
 }
 
 bool writeFile(const char* path, const std::uint8_t* data, std::size_t size) {
