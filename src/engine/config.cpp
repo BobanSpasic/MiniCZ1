@@ -100,6 +100,9 @@ bool parseRuntimeConfig(const char* data, std::size_t length,
             valid = number(value, 8000, 96000, parsed) &&
                     (parsed == 44100 || parsed == 48000);
             if (valid) config.sampleRate = static_cast<std::uint32_t>(parsed);
+        } else if (equalIgnoreCase(key, "ChunkSize")) {
+            valid = number(value, 64, 4096, parsed) && (parsed % 2 == 0);
+            if (valid) config.chunkSize = static_cast<std::uint16_t>(parsed);
         } else if (equalIgnoreCase(key, "MIDIBaudRate")) {
             valid = number(value, 31250, 31250, parsed);
             if (valid) config.midiBaudRate = static_cast<std::uint32_t>(parsed);
