@@ -282,7 +282,7 @@ void CKernel::usbMidiPacketHandler(unsigned cable, u8* packet, unsigned length,
     (void) device;
     if (cable != 0u || packet == nullptr || context == nullptr) return;
     USBMidiInputContext* input = static_cast<USBMidiInputContext*>(context);
-    if (input->owner == nullptr) return;
+    if (input->owner == nullptr || !input->owner->mConfig.midiInputEnabled) return;
     for (unsigned i = 0; i < length; ++i)
         input->parser.feedByte(packet[i], midiEventHandler, input->owner);
 }
