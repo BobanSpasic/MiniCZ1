@@ -21,6 +21,20 @@ bool CZ1Tone::validNative() const noexcept {
 }
 
 
+bool copyCZ1ToneLine(CZ1Tone& tone, std::uint8_t sourceLine,
+                     std::uint8_t destinationLine) noexcept {
+    if (sourceLine > 1u || destinationLine > 1u || sourceLine == destinationLine)
+        return false;
+    constexpr std::size_t lineBytes = 57u;
+    constexpr std::size_t lineOffset[2] = {14u, 71u};
+    const std::uint8_t globalModulation = tone.raw[15] & 0x3Cu;
+    for (std::size_t i = 0; i < lineBytes; ++i)
+        tone.raw[lineOffset[destinationLine] + i] = tone.raw[lineOffset[sourceLine] + i];
+    if (destinationLine == 0u)
+        tone.raw[15] = static_cast<std::uint8_t>((tone.raw[15] & 0xC3u) | globalModulation);
+    return true;
+}
+
 bool CZ1NibbleCodec::encode(const std::uint8_t* in, std::size_t n,
                             std::uint8_t* out, std::size_t cap) noexcept {
     if ((!in && n) || (!out && n) || cap < encodedSize(n)) return false;
