@@ -35,6 +35,7 @@ private:
     static void usbMidiPacketHandler(unsigned cable, u8* packet, unsigned length,
                                      unsigned device, void* context) noexcept;
     void pollUSBMidiDevices() noexcept;
+    bool sendCurrentToneDump() noexcept;
     void pollDINMidiInput() noexcept;
     void loadRuntimeConfig() noexcept;
     void loadToneBank() noexcept;
