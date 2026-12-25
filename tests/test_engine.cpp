@@ -283,7 +283,7 @@ int main() {
         return output;
     };
     const auto midPitchMaxDcw = renderDcwLimit(442.0f, 1023.0f);
-    const auto midPitchLimitedDcw = renderDcwLimit(442.0f, 933.0f);
+    const auto midPitchLimitedDcw = renderDcwLimit(442.0f, 934.0f);
     float midPitchLimitError = 0.0f;
     for (std::size_t i = 0; i < midPitchMaxDcw.size(); ++i)
         midPitchLimitError += std::fabs(midPitchMaxDcw[i] - midPitchLimitedDcw[i]);
