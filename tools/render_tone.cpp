@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #include "minicz/cz1_sysex.h"
+#include "minicz/audio_output.h"
 #include "minicz/synth.h"
 
 #include <algorithm>
@@ -128,7 +129,7 @@ int main(int argc, char** argv) {
     writeWavHeader(output, sampleRate, frames * 4u);
     double sumSquares = 0.0;
     float peak = 0.0f;
-    std::uint64_t clipped = 0u;
+    minicz::AudioOutputStats outputStats{};
     for (std::uint32_t frame = 0u; frame < frames; ++frame) {
         if (frame == gateFrames) synth.noteOff(static_cast<std::uint8_t>(note));
         float left = 0.0f, right = 0.0f;
@@ -137,12 +138,11 @@ int main(int argc, char** argv) {
             const float finite = std::isfinite(sample) ? sample : 0.0f;
             peak = std::max(peak, std::fabs(finite));
             sumSquares += static_cast<double>(finite) * finite;
-            if (std::fabs(finite) > 1.0f) ++clipped;
-            const float bounded = std::clamp(finite, -1.0f, 1.0f);
-            const auto pcm = static_cast<std::int16_t>(
-                std::lrint(bounded * (bounded < 0.0f ? 32768.0f : 32767.0f)));
-            put16(output, static_cast<std::uint16_t>(pcm));
         }
+        std::int16_t pcm[2]{};
+        minicz::convertStereoToPcm16(left, right, false, pcm, &outputStats);
+        put16(output, static_cast<std::uint16_t>(pcm[0]));
+        put16(output, static_cast<std::uint16_t>(pcm[1]));
     }
     output.close();
     if (!output) { std::cerr << "Failed while writing WAV data\n"; return 1; }
@@ -151,6 +151,7 @@ int main(int argc, char** argv) {
               << ", MIDI note " << note << ", velocity " << velocity
               << ", " << sampleRate << " Hz, " << frames << " frames\n"
               << "Peak=" << peak << " RMS=" << rms
-              << " clipped samples before WAV limiting=" << clipped << "\n";
+              << " clipped samples=" << outputStats.clippedSamples
+              << " non-finite samples=" << outputStats.nonFiniteSamples << "\n";
     return 0;
 }
