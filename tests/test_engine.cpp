@@ -592,7 +592,7 @@ int main() {
     synthModTone.raw[37] = 1u; synthModTone.raw[38] = 0x7Fu; synthModTone.raw[39] = 0xFFu;
     synthModTone.raw[20] = 1u; synthModTone.raw[21] = 0x7Fu; synthModTone.raw[22] = 0xFFu;
     synthModTone.raw[23] = 0x7Fu; synthModTone.raw[24] = 0u;
-    auto renderSynthModWheel = [&](bool enabled) {
+    auto renderOperationModulationEnabled = [&](bool enabled) {
         minicz::Synth synth;
         synth.setSampleRate(48000.0f);
         synth.setTone(synthModTone);
@@ -603,8 +603,8 @@ int main() {
         for (auto& sample : samples) sample = synth.process();
         return samples;
     };
-    const auto enabledWheel = renderSynthModWheel(true);
-    const auto disabledWheel = renderSynthModWheel(false);
+    const auto enabledWheel = renderOperationModulationEnabled(true);
+    const auto disabledWheel = renderOperationModulationEnabled(false);
     float enableDifference = 0.0f;
     for (std::size_t i = 0; i < enabledWheel.size(); ++i)
         enableDifference += std::fabs(enabledWheel[i] - disabledWheel[i]);
