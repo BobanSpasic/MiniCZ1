@@ -190,10 +190,17 @@ void CKernel::midiEventHandler(void* context, const minicz::MidiEvent& event) no
         } else if (kind == 0x80u) {
             self->mSynth.noteOff(event.data1);
         } else if (kind == 0xC0u) {
-            if (event.data1 < 64u && !self->mSynth.selectProgram(event.data1)) {
-                self->mLogger.Write(self->GetKernelName(), LogNotice,
-                                    "MIDI Program Change %u ignored (tone slot empty)",
-                                    static_cast<unsigned>(event.data1 + 1u));
+            if (event.data1 < 64u) {
+                if (self->mSynth.selectProgram(event.data1)) {
+                    if (self->mConfig.toneBankEnabled && !self->saveToneBank()) {
+                        self->mLogger.Write(self->GetKernelName(), LogWarning,
+                                            "Could not persist selected program");
+                    }
+                } else {
+                    self->mLogger.Write(self->GetKernelName(), LogNotice,
+                                        "MIDI Program Change %u ignored (tone slot empty)",
+                                        static_cast<unsigned>(event.data1 + 1u));
+                }
             }
         } else if (kind == 0xE0u) {
             const std::uint16_t value = static_cast<std::uint16_t>(event.data1) |
