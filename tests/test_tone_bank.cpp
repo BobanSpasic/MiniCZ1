@@ -19,6 +19,21 @@ int main() {
     minicz::CZ1Tone tone{};
     for (std::size_t i = 0; i < tone.raw.size(); ++i)
         tone.raw[i] = static_cast<std::uint8_t>((i * 29u + 7u) & 0xFFu);
+    tone.raw[0] = 0u;
+    tone.raw[1] = 0u;
+    tone.raw[2] &= 0xFCu;
+    tone.raw[3] %= 48u;
+    for (const std::size_t off : {std::size_t{0}, std::size_t{57}}) {
+        tone.raw[16u + off] = 0xE9u;
+        tone.raw[18u + off] = 9u;
+    }
+    for (const std::size_t end : {std::size_t{20}, std::size_t{37}, std::size_t{54},
+                                  std::size_t{77}, std::size_t{94}, std::size_t{111}})
+        tone.raw[end] &= 0xF7u;
+    require(tone.validNative(), "test fixture is a valid native CZ tone");
+    auto invalidTone = tone;
+    invalidTone.raw[1] = 2u;
+    require(!bank.set(2u, invalidTone), "reject invalid native tone");
     require(bank.set(0u, tone), "store first tone");
     auto second = tone;
     second.raw[135] = 'Z';
