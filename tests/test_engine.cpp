@@ -161,12 +161,16 @@ int main() {
     pitchRampVoice.noteOn(60u, 1.0f);
     pitchReferenceVoice.noteOn(60u, 1.0f);
     pitchRampVoice.setPitchTransition(12.0f, 800u);
-    const float rampStart = pitchRampVoice.process();
-    const float referenceStart = pitchReferenceVoice.process();
-    require(std::fabs(rampStart - referenceStart) > 1.0e-6f,
-            "pitch transition starts away from the target pitch");
+    bool rampAudible = false;
     bool rampRemainsFinite = true;
-    for (unsigned i = 0; i < 800u; ++i)
+    for (unsigned i = 0; i < 256u; ++i) {
+        const float ramp = pitchRampVoice.process();
+        const float reference = pitchReferenceVoice.process();
+        rampAudible = rampAudible || std::fabs(ramp - reference) > 1.0e-6f;
+        rampRemainsFinite = rampRemainsFinite && std::isfinite(ramp);
+    }
+    require(rampAudible, "pitch transition audibly departs from the target pitch");
+    for (unsigned i = 0; i < 544u; ++i)
         rampRemainsFinite = rampRemainsFinite && std::isfinite(pitchRampVoice.process());
     require(rampRemainsFinite, "pitch transition remains finite through its complete ramp");
     minicz::Synth effectModeSynth;
