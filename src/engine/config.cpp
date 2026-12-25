@@ -60,11 +60,17 @@ bool parseRuntimeConfig(const char* data, std::size_t length,
 
     while (offset < length) {
         std::size_t count = 0;
+        bool overflow = false;
         while (offset < length && data[offset] != '\n') {
             if (count + 1 < sizeof(line)) line[count++] = data[offset];
+            else overflow = true;
             ++offset;
         }
         if (offset < length && data[offset] == '\n') ++offset;
+        if (overflow) {
+            allRecognizedValuesValid = false;
+            continue;
+        }
         line[count] = '\0';
 
         char* text = trim(line);
