@@ -93,10 +93,15 @@ int main(int argc, char** argv) {
 
     if (command == "import-record") {
         std::vector<std::uint8_t> existing;
-        if (readFile(argv[2], existing, minicz::CZ1OperationMemoryBank::SerializedSize) &&
-            !bank.decode(existing.data(), existing.size())) {
-            std::cerr << "Existing operation bank is invalid; refusing to overwrite it\\n";
-            return 1;
+        std::ifstream existingFile(argv[2], std::ios::binary);
+        if (existingFile) {
+            existingFile.close();
+            if (!readFile(argv[2], existing,
+                          minicz::CZ1OperationMemoryBank::SerializedSize) ||
+                !bank.decode(existing.data(), existing.size())) {
+                std::cerr << "Existing operation bank is invalid; refusing to overwrite it\\n";
+                return 1;
+            }
         }
         if (!readFile(argv[4], bytes, minicz::CZ1OperationMemory::Size)) {
             std::cerr << "Record input must contain exactly 20 bytes\\n";
