@@ -122,6 +122,8 @@ bool parseRuntimeConfig(const char* data, std::size_t length,
             valid = booleanValue(value, config.channelsSwapped);
         } else if (equalIgnoreCase(key, "MIDIInputEnabled")) {
             valid = booleanValue(value, config.midiInputEnabled);
+        } else if (equalIgnoreCase(key, "USBMIDIEnabled")) {
+            valid = booleanValue(value, config.usbMidiEnabled);
         } else if (equalIgnoreCase(key, "SysExEnabled")) {
             valid = booleanValue(value, config.sysexEnabled);
         } else if (equalIgnoreCase(key, "ToneBankEnabled")) {
