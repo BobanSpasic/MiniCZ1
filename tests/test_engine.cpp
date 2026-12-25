@@ -346,6 +346,41 @@ int main() {
     require(vibratoDifference > 0.01f,
             "native CZ vibrato rate and depth alter the rendered pitch");
 
+    auto renderNativeModulation = [](std::uint8_t mode) {
+        minicz::CZ1Tone tone{};
+        tone.raw[0] = 3u; // Both physical lines.
+        tone.raw[15] = static_cast<std::uint8_t>(mode << 3u);
+        tone.raw[72] = 0u; // Line B uses the same saw phase-transfer code.
+        for (const std::size_t off : {std::size_t{0}, std::size_t{57}}) {
+            tone.raw[54u + off] = 1u; tone.raw[55u + off] = 0x7Fu;
+            tone.raw[56u + off] = 0x80u;
+            tone.raw[37u + off] = 1u; tone.raw[38u + off] = 0x7Fu;
+            tone.raw[39u + off] = 0xFFu;
+            tone.raw[20u + off] = 1u; tone.raw[21u + off] = 0x7Fu;
+            tone.raw[22u + off] = 0xFFu;
+            tone.raw[23u + off] = 0x7Fu; tone.raw[24u + off] = 0u;
+        }
+        minicz::Voice voice;
+        voice.setSampleRate(48000.0f);
+        voice.setTone(tone);
+        voice.noteOn(60u, 1.0f);
+        std::array<float, 1024> samples{};
+        for (auto& sample : samples) sample = voice.process();
+        return samples;
+    };
+    const auto additive = renderNativeModulation(0u);
+    const auto noiseOne = renderNativeModulation(3u);
+    const auto ringOne = renderNativeModulation(4u);
+    float noiseDifference = 0.0f, ringDifference = 0.0f;
+    for (std::size_t i = 0; i < additive.size(); ++i) {
+        noiseDifference += std::fabs(additive[i] - noiseOne[i]);
+        ringDifference += std::fabs(additive[i] - ringOne[i]);
+    }
+    require(noiseDifference > 0.01f,
+            "native CZ Noise-1 modulation perturbs line-B phase increments");
+    require(ringDifference > 0.01f,
+            "native CZ Ring-1 modulation selects the line-product output");
+
     // LINE1+1' duplicates line-A patch parameters but retains two independent
     // envelope/phase states; it must remain finite and audible.
     auto doubledTone = minicz::CZ1Tone{};
