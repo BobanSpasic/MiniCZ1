@@ -9,7 +9,7 @@
 - [x] Analyze Melodee/VintageS native CZ engine and document reference architecture.
 - [x] Implement uPD933 paired-line ring multiplication, alternate-line/noise pitch modulation and subtract-previous output routing, with 40 kHz / 8-chip-sample noise pitch latching.
 - [x] Implement alternate-line pitch-modulation selector paths from the MAME uPD933 register model (host-domain scaling remains provisional).
-- [ ] Complete hardware-calibrated native CZ/uPD933 behavior, special output mode, chorus and performance modes.
+- [ ] Complete hardware-calibrated native CZ/uPD933 behavior, special output mode and analog chorus parity.
 
 ## Milestone 1 — CZ voice model
 - [x] Lossless 144-byte native CZ tone container retaining all raw bytes.
@@ -30,10 +30,10 @@
 - [x] Implement documented DCO detune and DCW key-follow; DCA key-follow scales envelope rate (hardware calibration remains).
 - [x] Integrate single-line, dual-line and duplicated-line voice modes with separate phase and envelope state; validate all native mode semantics against CZ-1.
 - [x] Implement all uPD933 modulation control combinations (ring, alternate-line pitch, noise pitch and subtract-previous output) in the paired-line voice path.
-- [ ] CZ-1 multi-tone performance modes and physical validation of modulation levels.
+- [x] CZ-1 Normal, Tone Mix and Key Split routing with separate engine pools, tone levels, split-key numbering and four-note Tone Mix limit; hardware polyphony validation remains.
 - [x] Optional configurable stereo chorus in the output path (digital approximation; analog CZ-1 circuit parity remains unverified).
 - [ ] Match the CZ-1 analog stereo chorus response and complete output conditioning.
-- [ ] Velocity, aftertouch, CZ operation memories and deeper controller mapping; the initial 64-slot user tone bank and CRC-protected SD persistence are implemented; full CZ operation-memory semantics remain pending.
+- [ ] Velocity/aftertouch mapping, CZ Operation Memory (64 performance snapshots) and deeper controller mapping; the initial 64-slot user tone bank and CRC-protected SD persistence are implemented.
 - [ ] Regression tests against documented reference vectors.
 
 ## Milestone 2 — MIDI and compatibility
