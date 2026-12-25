@@ -832,6 +832,33 @@ int main() {
     require(chorusStereoDifference > 0.01f,
             "enabled stereo chorus creates distinct left and right outputs");
 
+    auto makePerformanceChorus = [&](bool tone1Chorus, bool tone2Chorus) {
+        minicz::Synth performanceSynth;
+        performanceSynth.setSampleRate(48000.0f);
+        performanceSynth.setTone(pitchTone);
+        performanceSynth.setSecondaryTone(pitchTone);
+        performanceSynth.setPerformance(minicz::CZ1PerformanceMode::ToneMix,
+                                        24u, 15u, 15u, true, true);
+        performanceSynth.setChorusParameters(true, 80u, 127u, 127u);
+        performanceSynth.setPerformanceChorus(tone1Chorus, tone2Chorus);
+        performanceSynth.noteOn(60u, 110u);
+        std::array<float, 2048> left{}, right{};
+        for (std::size_t i = 0; i < left.size(); ++i)
+            performanceSynth.processStereo(left[i], right[i]);
+        return std::pair{left, right};
+    };
+    const auto oneEngineChorus = makePerformanceChorus(true, false);
+    const auto noEngineChorus = makePerformanceChorus(false, false);
+    float perEngineChorusDifference = 0.0f;
+    for (std::size_t i = 1024u; i < oneEngineChorus.first.size(); ++i) {
+        perEngineChorusDifference += std::fabs(oneEngineChorus.first[i] -
+                                               noEngineChorus.first[i]);
+        perEngineChorusDifference += std::fabs(oneEngineChorus.second[i] -
+                                               noEngineChorus.second[i]);
+    }
+    require(perEngineChorusDifference > 0.01f,
+            "CZ-1 performance chorus can be enabled for only one tone engine");
+
     auto renderMidiLevel = [](std::uint8_t volume, std::uint8_t expression) {
         minicz::Synth levelSynth;
         levelSynth.setSampleRate(48000.0f);
