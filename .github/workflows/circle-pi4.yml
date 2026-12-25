@@ -4,6 +4,7 @@ on:
     paths:
       - ".gitmodules"
       - "circle-stdlib"
+      - "minicz1.ini"
       - "platform/circle/**"
       - "src/engine/**"
       - "include/minicz/**"
@@ -55,4 +56,5 @@ jobs:
           path: |
             platform/circle/*.img
             platform/circle/*.elf
+            minicz1.ini
           if-no-files-found: warn
