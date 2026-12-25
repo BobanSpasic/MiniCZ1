@@ -840,7 +840,27 @@ void CKernel::updateDisplay() noexcept {
         unsigned value = 0u;
         if (page == 0u) value = mConfig.masterVolume;
         else if (page == 1u) value = mConfig.operationMemorySlot;
-        else if (mHasCurrentOperation) {
+        else if (page >= 25u && page <= 33u) {
+            minicz::CZ1Tone tone{};
+            const std::uint8_t program = mToneEditSecondary
+                ? static_cast<std::uint8_t>(mPerformance.performanceTone2 - 1u)
+                : mSynth.currentProgram();
+            if (mSynth.copyProgramTone(program, tone)) {
+                const auto& raw = tone.raw;
+                switch (page) {
+                case 25u: value = raw[0] & 0x03u; break;
+                case 26u: value = (raw[0] >> 2u) & 0x03u; break;
+                case 27u: value = raw[1] ? 1u : 0u; break;
+                case 28u: value = raw[3]; break;
+                case 29u: value = raw[2] >> 2u; break;
+                case 30u: value = (raw[4] & 0x20u) ? 3u : (raw[4] & 0x08u) ? 2u : (raw[4] & 0x04u) ? 1u : 0u; break;
+                case 31u: value = static_cast<unsigned>(raw[6]) | (static_cast<unsigned>(raw[7]) << 8u); break;
+                case 32u: value = static_cast<unsigned>(raw[9]) | (static_cast<unsigned>(raw[10]) << 8u); break;
+                case 33u: value = static_cast<unsigned>(raw[12]) | (static_cast<unsigned>(raw[13]) << 8u); break;
+                default: break;
+                }
+            }
+        } else if (mHasCurrentOperation) {
             switch (page) {
             case 2u: value = mCurrentOperation.raw[6]; break;
             case 3u: value = mCurrentOperation.raw[7]; break;
@@ -894,6 +914,14 @@ void CKernel::updateDisplay() noexcept {
             std::snprintf(label, sizeof(label), "%s", value ? "ON" : "OFF");
         else if (page == 24u)
             std::snprintf(label, sizeof(label), "TONE %u", value);
+        else if (page == 25u)
+            std::snprintf(label, sizeof(label), "%s", value == 1u ? "SINGLE LINE" : value == 2u ? "DUAL LINE" : "LINE 1");
+        else if (page == 26u)
+            std::snprintf(label, sizeof(label), "%s", value == 1u ? "+12" : value == 2u ? "-12" : "0");
+        else if (page == 27u)
+            std::snprintf(label, sizeof(label), "%s", value ? "NEGATIVE" : "POSITIVE");
+        else if (page == 30u)
+            std::snprintf(label, sizeof(label), "%s", value == 1u ? "SAW" : value == 2u ? "TRIANGLE" : value == 3u ? "REVERSE" : "SQUARE");
         else
             std::snprintf(label, sizeof(label), "%u", value);
         std::memcpy(line2, label, std::min<std::size_t>(std::strlen(label), columns));
