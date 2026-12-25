@@ -1009,6 +1009,8 @@ void CKernel::updateDisplay() noexcept {
             std::snprintf(label, sizeof(label), "%02u/14", value);
         else if (page == 57u)
             std::snprintf(label, sizeof(label), "%02u/9", value);
+        else if (page == 59u || page == 60u)
+            std::snprintf(label, sizeof(label), "TURN TO COPY");
         else
             std::snprintf(label, sizeof(label), "%u", value);
         std::memcpy(line2, label, std::min<std::size_t>(std::strlen(label), columns));
