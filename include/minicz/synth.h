@@ -25,6 +25,7 @@ public:
     bool currentToneName(char* output, std::size_t capacity) const noexcept;
     bool hasProgram(std::uint8_t program) const noexcept;
     bool copyProgramTone(std::uint8_t program, CZ1Tone& tone) const noexcept;
+    bool copyCurrentTone(CZ1Tone& tone) const noexcept;
     bool setSecondaryTone(const CZ1Tone& tone) noexcept;
     bool setPerformance(CZ1PerformanceMode mode, std::uint8_t splitPoint,
                         std::uint8_t level1, std::uint8_t level2,
