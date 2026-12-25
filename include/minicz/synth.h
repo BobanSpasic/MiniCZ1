@@ -17,6 +17,7 @@ public:
     void setTone(const CZ1Tone& tone) noexcept;
     void clearTone() noexcept;
     void setPitchBend(float semitones) noexcept;
+    void setModulationWheel(std::uint8_t value) noexcept;
     void setMidiVolume(std::uint8_t value) noexcept;
     void setMidiExpression(std::uint8_t value) noexcept;
     void noteOn(std::uint8_t note, std::uint8_t velocity) noexcept;
@@ -35,6 +36,7 @@ private:
     bool hasTone_ = false;
     std::uint32_t ageCounter_ = 0;
     float pitchBendSemitones_ = 0.0f;
+    float modulationWheel_ = 0.0f;
     float midiVolume_ = 1.0f;
     float midiExpression_ = 1.0f;
 };
