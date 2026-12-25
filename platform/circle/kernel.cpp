@@ -156,6 +156,8 @@ CStdlibApp::TShutdownMode CKernel::Run() {
         mSound = nullptr;
         delete mDINSerial;
         mDINSerial = nullptr;
+        delete mLCD;
+        mLCD = nullptr;
         delete mI2CMaster;
         mI2CMaster = nullptr;
         return ShutdownHalt;
