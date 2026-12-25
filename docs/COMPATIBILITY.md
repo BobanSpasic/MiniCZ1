@@ -33,7 +33,7 @@ The Circle DIN input currently handles note on/off, polyphonic key pressure (0xA
 2. CZ-1 identity and voice dump exchange.
 3. Single-voice editing and transfer.
 4. Bank management and bulk transfer.
-5. Performance-mode extras (Tone 2 pitch, per-engine chorus/sustain) and physical validation of aftertouch.
+5. Per-engine chorus routing, remaining performance-mode effect semantics, and physical validation of aftertouch and Tone 2 fine tuning.
 
 The current repository contains no fabricated CZ SysEx implementation. The implemented subset above is grounded in the Melodee CZ-1 format notes and its receive/import code; it still needs independent captures and hardware validation.
 
@@ -70,3 +70,6 @@ The CZ-1 MIDI specification defines a 20-byte logical operation-memory record, t
 
 
 MiniCZ1 can optionally map MIDI Program Change values 65–128 to operation-memory slots 1–64 (`OperationMemoryProgramChange=1`). Values 1–64 continue to select tone slots. This is a convenience extension for the Pi runtime, not a claim about the CZ-1's native Program Change semantics; the selected operation slot is configured persistently with `OperationMemorySlot`.
+
+
+The operation-memory reader now interprets the documented Tone Mix Tone 2 octave/note field (signed semitone offsets over the 0..47 range) and the Key Split LOWER/UPPER octave-shift codes (0, 0x81, 0x82 = 0, -12, -24 semitones). The Tone Mix fine field's 0..60 value is decoded from its 7-bit MIDI representation; MiniCZ1 currently treats 30 as the neutral center and each step as one cent. That centering/scaling remains provisional pending a known CZ-1 operation dump or hardware comparison. The operation-record validator checks the mode-flag bytes, program ranges, levels, split point, fine encoding, coarse pitch range and octave-shift codes against the published format.
