@@ -27,7 +27,7 @@ std::uint32_t get32(const std::uint8_t* p) noexcept {
 } // namespace
 
 bool CZ1ToneBank::set(std::uint8_t program, const CZ1Tone& tone) noexcept {
-    if (program >= ProgramCount) return false;
+    if (program >= ProgramCount || !tone.validNative()) return false;
     tones_[program] = tone;
     valid_[program] = true;
     return true;
@@ -110,6 +110,7 @@ bool CZ1ToneBank::decode(const std::uint8_t* input,
             candidate.valid_[slot] = true;
             for (std::size_t i = 0; i < CZ1Tone::Size; ++i)
                 candidate.tones_[slot].raw[i] = input[offset++];
+            if (!candidate.tones_[slot].validNative()) return false;
         } else {
             for (std::size_t i = 0; i < CZ1Tone::Size; ++i)
                 if (input[offset++] != 0u) return false;
