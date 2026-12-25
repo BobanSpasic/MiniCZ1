@@ -11,6 +11,7 @@ OBJS = main.o kernel.o \
     ../../src/engine/cz1_pd.o \
     ../../src/engine/cz1_envelope.o \
     ../../src/engine/cz1_vibrato.o \
+    ../../src/engine/cz1_key_follow.o \
     ../../src/engine/midi_parser.o \
     ../../src/engine/pd_oscillator.o \
     ../../src/engine/envelope.o \
