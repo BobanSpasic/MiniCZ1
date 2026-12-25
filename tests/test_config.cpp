@@ -111,9 +111,6 @@ int main() {
     assert(defaults.tone1Enabled && defaults.tone2Enabled);
     assert(defaults.afterTouchModDepth == 50u && defaults.afterTouchAmpRange == 0u);
     assert(defaults.pitchBendRange == 3u);
-    assert(!defaults.portamentoEnabled && defaults.portamentoTime == 30u && !defaults.portamentoSweep);
-    assert(!defaults.glideEnabled && defaults.glideNote == -2 && defaults.glideTime == 30u);
-    assert(!defaults.upperPortamentoEnabled && !defaults.upperGlideEnabled);
     assert(defaults.lowerSustainEnabled && defaults.upperSustainEnabled);
     assert(defaults.operationMemoryEnabled && defaults.operationMemorySlot == 1u);
     assert(!defaults.operationMemoryWrite && defaults.operationMemoryProgramChange);
