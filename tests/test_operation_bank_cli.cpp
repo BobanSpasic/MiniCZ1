@@ -6,6 +6,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <iterator>
 #include <string>
 #include <vector>
 
@@ -14,7 +15,7 @@ namespace fs = std::filesystem;
 namespace {
 void require(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << '\\n';
+        std::cerr << "FAIL: " << message << '\n';
         std::exit(1);
     }
 }
@@ -162,6 +163,6 @@ int main(int argc, char** argv) {
 
     fs::remove_all(directory, ec);
     require(!ec, "remove temporary test directory");
-    std::cout << "MiniCZ1 operation-bank CLI tests passed\\n";
+    std::cout << "MiniCZ1 operation-bank CLI tests passed\n";
     return 0;
 }
