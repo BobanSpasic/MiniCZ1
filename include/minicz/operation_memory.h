@@ -15,7 +15,11 @@ public:
     std::array<std::uint8_t, Size> raw{};
 
     std::uint8_t mode() const noexcept { return raw[0]; }
+    static constexpr std::size_t EncodedDataBytes = Size * 2u;
     bool valid() const noexcept;
+    // Casio transmits each operation byte as low nibble then high nibble.
+    bool encodeData(std::uint8_t* output, std::size_t capacity) const noexcept;
+    bool decodeData(const std::uint8_t* input, std::size_t length) noexcept;
 };
 
 // MiniCZ1's own CRC-protected 64-slot operation-memory file. This container
