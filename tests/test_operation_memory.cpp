@@ -23,13 +23,15 @@ int main() {
     normal.raw[2] = 1u;
     normal.raw[3] = 40u;
     normal.raw[4] = 0x42u; // Glide offset -2 semitones.
+    normal.raw[9] = 0x18u; // Portamento and glide ON flags.
     normal.raw[6] = 3u;
     normal.raw[7] = 50u;
     normal.raw[8] = 0u;
     normal.raw[11] = 69u; // Internal bank A-6, native CZ-1 program number 64+5.
     require(normal.valid(), "validate CZ-1 NORMAL operation record");
     require(normal.raw[1] == 30u && normal.raw[2] == 1u &&
-            normal.raw[3] == 40u && normal.raw[4] == 0x42u,
+            normal.raw[3] == 40u && normal.raw[4] == 0x42u &&
+            (normal.raw[9] & 0x18u) == 0x18u,
             "retain native portamento and signed glide parameters");
     require(bank.set(0u, normal), "store NORMAL operation memory");
 
@@ -56,7 +58,8 @@ int main() {
     split.raw[7] = 50u;
     split.raw[8] = 0u;
     split.raw[10] = 2u;
-    split.raw[11] = 1u; // Upper-side chorus flag.
+    split.raw[11] = 0x21u; // Upper chorus + glide ON flags.
+    split.raw[9] = 0x10u; // Lower portamento ON flag.
     split.raw[12] = 2u; // KEY SPLIT mode flag.
     split.raw[13] = 24u;
     split.raw[14] = 67u;
@@ -66,6 +69,8 @@ int main() {
     split.raw[18] = 0x82u; // LOWER octave shift -2.
     split.raw[19] = 0x81u;
     require(split.valid(), "validate CZ-1 KEY SPLIT operation record");
+    require((split.raw[9] & 0x10u) != 0u && (split.raw[11] & 0x20u) != 0u,
+            "retain independent lower/upper pitch effect flags");
     require(bank.set(63u, split), "store last operation-memory slot");
 
     auto invalid = split;
