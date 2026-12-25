@@ -59,3 +59,8 @@ target_compile_options(minicz_render PRIVATE -Wall -Wextra -Wpedantic)
 add_executable(minicz_bank tools/tone_bank.cpp)
 target_link_libraries(minicz_bank PRIVATE minicz_engine)
 target_compile_options(minicz_bank PRIVATE -Wall -Wextra -Wpedantic)
+
+# Host-side operation-memory librarian for decoded 20-byte CZ-1 records.
+add_executable(minicz_ops tools/operation_bank.cpp)
+target_link_libraries(minicz_ops PRIVATE minicz_engine)
+target_compile_options(minicz_ops PRIVATE -Wall -Wextra -Wpedantic)
