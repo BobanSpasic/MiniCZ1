@@ -187,6 +187,12 @@ void CKernel::midiEventHandler(void* context, const minicz::MidiEvent& event) no
             else self->mSynth.noteOn(event.data1, event.data2);
         } else if (kind == 0x80u) {
             self->mSynth.noteOff(event.data1);
+        } else if (kind == 0xC0u) {
+            if (event.data1 < 64u && !self->mSynth.selectProgram(event.data1)) {
+                self->mLogger.Write(self->GetKernelName(), LogNotice,
+                                    "MIDI Program Change %u ignored (tone slot empty)",
+                                    static_cast<unsigned>(event.data1 + 1u));
+            }
         } else if (kind == 0xE0u) {
             const std::uint16_t value = static_cast<std::uint16_t>(event.data1) |
                 (static_cast<std::uint16_t>(event.data2) << 7u);
@@ -221,9 +227,10 @@ void CKernel::midiEventHandler(void* context, const minicz::MidiEvent& event) no
              parsed.channel + 1u == self->mConfig.midiChannel)) {
             self->mReceivedTone = parsed.tone;
             self->mHasReceivedTone = true;
-            self->mSynth.setTone(parsed.tone);
+            self->mSynth.storeProgramTone(self->mSynth.currentProgram(), parsed.tone);
             self->mLogger.Write(self->GetKernelName(), LogNotice,
-                                "Received and loaded CZ tone (%s, MIDI channel %u)",
+                                "Received CZ tone into program %u (%s, MIDI channel %u)",
+                                static_cast<unsigned>(self->mSynth.currentProgram() + 1u),
                                 parsed.format == minicz::CZ1SysExFormat::Native144
                                     ? "144-byte native" : "128-byte legacy",
                                 parsed.channel + 1u);
