@@ -21,6 +21,14 @@ struct RuntimeConfig {
     bool midiInputEnabled = true;
     bool sysexEnabled = true;
     bool toneBankEnabled = true;
+    bool lcdEnabled = false;
+    std::uint8_t i2cDevice = 1;
+    std::uint8_t lcdI2cAddress = 0x27;
+    std::uint8_t lcdColumns = 16;
+    std::uint8_t lcdRows = 2;
+    std::uint8_t encoderPinA = 22;
+    std::uint8_t encoderPinB = 23;
+    std::uint8_t encoderButtonPin = 24;
 };
 
 // Parse MiniDexed-style key=value files. Unknown keys are ignored so a
