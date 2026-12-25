@@ -20,12 +20,17 @@ int main() {
     minicz::CZ1OperationMemory normal{};
     normal.raw[0] = 0u;
     normal.raw[1] = 30u;
+    normal.raw[2] = 1u;
     normal.raw[3] = 40u;
+    normal.raw[4] = 0x42u; // Glide offset -2 semitones.
     normal.raw[6] = 3u;
     normal.raw[7] = 50u;
     normal.raw[8] = 0u;
     normal.raw[11] = 69u; // Internal bank A-6, native CZ-1 program number 64+5.
     require(normal.valid(), "validate CZ-1 NORMAL operation record");
+    require(normal.raw[1] == 30u && normal.raw[2] == 1u &&
+            normal.raw[3] == 40u && normal.raw[4] == 0x42u,
+            "retain native portamento and signed glide parameters");
     require(bank.set(0u, normal), "store NORMAL operation memory");
 
     minicz::CZ1OperationMemory mix{};
