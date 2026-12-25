@@ -11,6 +11,7 @@ add_library(minicz_engine
     src/engine/cz1_sysex.cpp
     src/engine/cz1_pd.cpp
     src/engine/cz1_envelope.cpp
+    src/engine/cz1_vibrato.cpp
     src/engine/midi_parser.cpp
     src/engine/pd_oscillator.cpp
     src/engine/envelope.cpp
