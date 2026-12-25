@@ -14,6 +14,7 @@ enum class CZ1PerformanceMode : std::uint8_t { Normal, ToneMix, KeySplit };
 class Synth {
 public:
     static constexpr std::size_t VoiceCount = 16;
+    static constexpr std::size_t ToneMixVoiceCount = 4;
 
     void setSampleRate(float sampleRate) noexcept;
     void setVoiceParameters(const VoiceParameters& parameters) noexcept;
@@ -58,7 +59,7 @@ private:
     bool hasTone_ = false;
     bool hasSecondaryTone_ = false;
     CZ1PerformanceMode performanceMode_ = CZ1PerformanceMode::Normal;
-    std::uint8_t splitPoint_ = 60;
+    std::uint8_t splitPoint_ = 24;
     float tone1Gain_ = 1.0f;
     float tone2Gain_ = 1.0f;
     bool tone1Enabled_ = true;
