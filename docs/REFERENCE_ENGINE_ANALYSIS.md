@@ -30,6 +30,10 @@ The inspected Melodee source makes several important architectural distinctions:
 
 These findings are based on the source files and documentation listed below. They are a strong implementation reference, but they do not by themselves prove analog/audio parity with a physical CZ-1.
 
+### Native line and paired-wave routing
+
+MiniCZ1 interprets the low two bits of tone byte 0 as four line configurations: 0 = LINE 1 only, 1 = LINE 2 only, 2 = LINE 1 duplicated as LINE 1+1', and 3 = independent LINE 1 + LINE 2. Each physical line has a 16-bit waveform/window word (tone bytes 14–15 for LINE 1 and 71–72 for LINE 2). Each word contains two waveform selectors, a second-wave enable bit and a window selector. The modulation selector and special-output bit are consumed from the LINE 1 word; the LINE 2 word has no modulation controls. Both waveform selectors and second-wave enables are now applied by the voice renderer. This field interpretation is regression-tested but still requires confirmation against CZ-1 hardware and known-good native tone captures.
+
 ## Recommended MiniCZ1 engine design
 
 Replace the prototype in deliberate stages:
