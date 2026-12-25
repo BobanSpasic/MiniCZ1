@@ -1197,6 +1197,15 @@ int main() {
     require(nonZero, "voice should produce audible non-zero samples");
     voice.noteOff();
 
+    minicz::Synth toneCopySynth;
+    minicz::CZ1Tone copiedCurrentTone{};
+    require(!toneCopySynth.copyCurrentTone(copiedCurrentTone),
+            "current-tone snapshot is unavailable before a tone is loaded");
+    toneCopySynth.setTone(validTone);
+    require(toneCopySynth.copyCurrentTone(copiedCurrentTone) &&
+            copiedCurrentTone.raw == validTone.raw,
+            "current-tone snapshot returns the active native tone");
+
     minicz::Synth synth;
     synth.setSampleRate(48000.0f);
     for (std::uint8_t note = 48; note < 65; ++note)
