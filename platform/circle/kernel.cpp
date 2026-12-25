@@ -984,11 +984,19 @@ void CKernel::adjustPerformanceParameter(int direction) noexcept {
         }
         break;
     }
-    case 12u:
-        if (mCurrentOperation.mode() == 0u) op[9] ^= 0x01u;
-        else if (mCurrentOperation.mode() == 1u) op[9] ^= 0x03u;
-        else { op[9] ^= 0x01u; op[11] ^= 0x01u; }
+    case 12u: {
+        const bool enable = !mPerformance.chorusEnabled;
+        if (mCurrentOperation.mode() == 0u) {
+            if (enable) op[9] &= static_cast<std::uint8_t>(~0x01u);
+            else op[9] |= 0x01u;
+        } else if (mCurrentOperation.mode() == 1u) {
+            op[9] = static_cast<std::uint8_t>((op[9] & ~0x03u) | (enable ? 0x03u : 0u));
+        } else {
+            if (enable) { op[9] |= 0x01u; op[11] |= 0x01u; }
+            else { op[9] &= static_cast<std::uint8_t>(~0x01u); op[11] &= static_cast<std::uint8_t>(~0x01u); }
+        }
         break;
+    }
     default: return;
     }
     if (!mCurrentOperation.valid()) return;
