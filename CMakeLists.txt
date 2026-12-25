@@ -6,6 +6,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 add_library(minicz_engine
+    src/engine/audio_output.cpp
     src/engine/config.cpp
     src/engine/cz1_tone.cpp
     src/engine/cz1_sysex.cpp
@@ -39,6 +40,10 @@ if(MINICZ1_BUILD_TESTS)
     target_link_libraries(minicz_tone_bank_tests PRIVATE minicz_engine)
     target_compile_options(minicz_tone_bank_tests PRIVATE -Wall -Wextra -Wpedantic)
     add_test(NAME minicz_tone_bank_tests COMMAND minicz_tone_bank_tests)
+    add_executable(minicz_audio_output_tests tests/test_audio_output.cpp)
+    target_link_libraries(minicz_audio_output_tests PRIVATE minicz_engine)
+    target_compile_options(minicz_audio_output_tests PRIVATE -Wall -Wextra -Wpedantic)
+    add_test(NAME minicz_audio_output_tests COMMAND minicz_audio_output_tests)
     add_executable(minicz_operation_memory_tests tests/test_operation_memory.cpp)
     target_link_libraries(minicz_operation_memory_tests PRIVATE minicz_engine)
     target_compile_options(minicz_operation_memory_tests PRIVATE -Wall -Wextra -Wpedantic)
