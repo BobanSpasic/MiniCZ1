@@ -3,6 +3,7 @@
 #include "minicz/cz1_sysex.h"
 #include "minicz/cz1_pd.h"
 #include "minicz/cz1_envelope.h"
+#include "minicz/cz1_vibrato.h"
 #include "minicz/midi_parser.h"
 #include "minicz/pd_oscillator.h"
 #include "minicz/voice.h"
@@ -79,6 +80,28 @@ int main() {
     require(!minicz::CZ1EnvelopeValueCodec::machineToHumanLevel(
                 minicz::CZ1EnvelopeDomain::DCA, 28u, decodedHuman),
             "DCA level conversion identifies its unused machine-value gap");
+
+    // Casio's native vibrato display values map non-linearly to 16-bit machine values.
+    for (std::uint8_t parameter = 0u; parameter < 3u; ++parameter) {
+        const auto kind = static_cast<minicz::CZ1VibratoParameter>(parameter);
+        for (unsigned human = 0u; human <= 99u; ++human) {
+            std::uint16_t machine = 0u;
+            std::uint8_t roundTrip = 0u;
+            require(minicz::CZ1VibratoValueCodec::humanToMachine(
+                        kind, static_cast<std::uint8_t>(human), machine) &&
+                    minicz::CZ1VibratoValueCodec::machineToHuman(kind, machine, roundTrip) &&
+                    roundTrip == human,
+                    "CZ vibrato delay/rate/depth conversions round-trip every panel value");
+        }
+    }
+    std::uint16_t vibratoMachine = 0u;
+    require(!minicz::CZ1VibratoValueCodec::humanToMachine(
+                minicz::CZ1VibratoParameter::Rate, 100u, vibratoMachine),
+            "CZ vibrato conversion rejects panel values above 99");
+    std::uint8_t vibratoHuman = 0u;
+    require(!minicz::CZ1VibratoValueCodec::machineToHuman(
+                minicz::CZ1VibratoParameter::Depth, 0xFFFFu, vibratoHuman),
+            "CZ vibrato conversion rejects unknown machine values");
 
     // Native CZ-1 operation-memory payloads and the separate MiniCZ1 bank container.
     for (std::uint8_t mode = 0u; mode < 3u; ++mode) {
