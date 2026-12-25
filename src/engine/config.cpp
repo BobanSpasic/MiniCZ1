@@ -126,51 +126,6 @@ bool parseRuntimeConfig(const char* data, std::size_t length,
             valid = booleanValue(value, config.sysexEnabled);
         } else if (equalIgnoreCase(key, "ToneBankEnabled")) {
             valid = booleanValue(value, config.toneBankEnabled);
-        } else if (equalIgnoreCase(key, "ChorusEnabled")) {
-            valid = booleanValue(value, config.chorusEnabled);
-        } else if (equalIgnoreCase(key, "ChorusRate")) {
-            valid = number(value, 0, 127, parsed);
-            if (valid) config.chorusRate = static_cast<std::uint8_t>(parsed);
-        } else if (equalIgnoreCase(key, "ChorusDepth")) {
-            valid = number(value, 0, 127, parsed);
-            if (valid) config.chorusDepth = static_cast<std::uint8_t>(parsed);
-        } else if (equalIgnoreCase(key, "ChorusMix")) {
-            valid = number(value, 0, 127, parsed);
-            if (valid) config.chorusMix = static_cast<std::uint8_t>(parsed);
-        } else if (equalIgnoreCase(key, "PerformanceMode")) {
-            if (equalIgnoreCase(value, "normal")) config.performanceMode = 0u;
-            else if (equalIgnoreCase(value, "tonemix") || equalIgnoreCase(value, "tone_mix")) config.performanceMode = 1u;
-            else if (equalIgnoreCase(value, "keysplit") || equalIgnoreCase(value, "key_split")) config.performanceMode = 2u;
-            else valid = false;
-        } else if (equalIgnoreCase(key, "PerformanceTone2")) {
-            valid = number(value, 1, 64, parsed);
-            if (valid) config.performanceTone2 = static_cast<std::uint8_t>(parsed);
-        } else if (equalIgnoreCase(key, "SplitPoint")) {
-            valid = number(value, 1, 60, parsed);
-            if (valid) config.splitPoint = static_cast<std::uint8_t>(parsed);
-        } else if (equalIgnoreCase(key, "Tone1Level")) {
-            valid = number(value, 1, 15, parsed);
-            if (valid) config.tone1Level = static_cast<std::uint8_t>(parsed);
-        } else if (equalIgnoreCase(key, "Tone2Level")) {
-            valid = number(value, 1, 15, parsed);
-            if (valid) config.tone2Level = static_cast<std::uint8_t>(parsed);
-        } else if (equalIgnoreCase(key, "Tone1Enabled")) {
-            valid = booleanValue(value, config.tone1Enabled);
-        } else if (equalIgnoreCase(key, "Tone2Enabled")) {
-            valid = booleanValue(value, config.tone2Enabled);
-        } else if (equalIgnoreCase(key, "AfterTouchModDepth")) {
-            valid = number(value, 0, 99, parsed);
-            if (valid) config.afterTouchModDepth = static_cast<std::uint8_t>(parsed);
-        } else if (equalIgnoreCase(key, "AfterTouchAmpRange")) {
-            valid = number(value, 0, 15, parsed);
-            if (valid) config.afterTouchAmpRange = static_cast<std::uint8_t>(parsed);
-        } else if (equalIgnoreCase(key, "PitchBendRange")) {
-            valid = number(value, 0, 12, parsed);
-            if (valid) config.pitchBendRange = static_cast<std::uint8_t>(parsed);
-        } else if (equalIgnoreCase(key, "LowerSustainEnabled")) {
-            valid = booleanValue(value, config.lowerSustainEnabled);
-        } else if (equalIgnoreCase(key, "UpperSustainEnabled")) {
-            valid = booleanValue(value, config.upperSustainEnabled);
         } else if (equalIgnoreCase(key, "OperationMemoryEnabled")) {
             valid = booleanValue(value, config.operationMemoryEnabled);
         } else if (equalIgnoreCase(key, "OperationMemorySlot")) {
