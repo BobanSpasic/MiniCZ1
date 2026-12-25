@@ -73,3 +73,9 @@ The Circle Pi 4 target initializes Circle's xHCI host controller when `USBMIDIEn
 ## Audio queue and render timing diagnostics
 
 The Pi 4 render loop uses Circle's actual queue size rather than a duplicated capacity constant. It monitors the queued-frame watermark, measures each DSP chunk against its real-time duration budget using Circle's 1 MHz clock, detects partial queue writes, and reports the first low-water/deadline/write fault. These are runtime diagnostics; only physical Pi 4 testing can establish whether a specific DAC, sample rate and `ChunkSize` setting remain underrun-free under sustained MIDI and panel activity.
+
+
+
+## MIDI 1.0 parser edge cases
+
+The host regression suite also exercises malformed and over-capacity SysEx recovery, realtime bytes interleaved with SysEx, running-status cancellation by System Common messages, and reserved status handling. Undefined System Common bytes F4/F5 cancel running status without being emitted as events; reserved realtime bytes F9/FD are ignored. An oversized SysEx is discarded through its terminating F7 and the parser resumes at the next valid status. These tests validate parser behavior only; they do not replace testing with physical DIN and USB MIDI interfaces.
