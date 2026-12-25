@@ -20,6 +20,7 @@ public:
     void setModulationWheel(std::uint8_t value) noexcept;
     void setMidiVolume(std::uint8_t value) noexcept;
     void setMidiExpression(std::uint8_t value) noexcept;
+    void setMasterVolume(std::uint8_t value) noexcept;
     void noteOn(std::uint8_t note, std::uint8_t velocity) noexcept;
     void noteOff(std::uint8_t note) noexcept;
     void allNotesOff() noexcept;
@@ -39,6 +40,7 @@ private:
     float modulationWheel_ = 0.0f;
     float midiVolume_ = 1.0f;
     float midiExpression_ = 1.0f;
+    float masterVolume_ = 1.0f;
 };
 
 } // namespace minicz
