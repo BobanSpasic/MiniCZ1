@@ -43,3 +43,8 @@ Do not describe these items as working until tests and evidence are committed.
 A lossless 144-byte `CZ1Tone` container and low-nibble-first codec are now present in `include/minicz/cz1_tone.h` and `src/engine/cz1_tone.cpp`. The codec is tested against the published 0xA4 -> 0x04 0x0A vector and additional examples.
 
 Kasploosh's bit-level CZ-1 investigation is recorded in [REFERENCE_ENGINE_ANALYSIS.md](REFERENCE_ENGINE_ANALYSIS.md). It documents SysEx-only raw waveform codes, independent window selection, hidden modulation codes, and the special modulation output bit. These are empirical observations; complete rendering and hardware verification remain outstanding.
+
+
+## HD44780 I2C panel and rotary encoder
+
+The Circle target can optionally initialize a HD44780 character LCD through Circle's `CHD44780Device` I2C driver and poll a quadrature rotary encoder plus active-low push button. Enable with `LCDEnabled=1`; configure `I2CDevice`, `LCDI2CAddress`, `LCDColumns`, `LCDRows`, `EncoderPinA`, `EncoderPinB` and `EncoderButtonPin` in `minicz1.ini`. Rotation moves between populated tone slots; the button advances to the next populated slot. The first two LCD rows show program number and tone name. Keep encoder pins distinct and do not use GPIO2/3 for encoder wiring when I2C bus 1 is selected. Physical display/backpack pinout, voltage and encoder direction/debounce still require validation on the actual build.
