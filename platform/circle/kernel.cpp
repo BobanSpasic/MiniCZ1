@@ -33,6 +33,7 @@ CKernel::CKernel()
   mPcm{} {
     mSynth.setSampleRate(static_cast<float>(mConfig.sampleRate));
     mSynth.setMasterVolume(mConfig.masterVolume);
+    mSynth.setAftertouchParameters(mConfig.afterTouchModDepth, mConfig.afterTouchAmpRange);
     mSynth.setChorusParameters(mConfig.chorusEnabled, mConfig.chorusRate,
                                mConfig.chorusDepth, mConfig.chorusMix);
     mChunkWords = mConfig.chunkSize;
@@ -267,6 +268,10 @@ void CKernel::midiEventHandler(void* context, const minicz::MidiEvent& event) no
                                         static_cast<unsigned>(event.data1 + 1u));
                 }
             }
+        } else if (kind == 0xD0u) {
+            self->mSynth.setChannelAftertouch(event.data1);
+        } else if (kind == 0xA0u) {
+            self->mSynth.setPolyAftertouch(event.data1, event.data2);
         } else if (kind == 0xE0u) {
             const std::uint16_t value = static_cast<std::uint16_t>(event.data1) |
                 (static_cast<std::uint16_t>(event.data2) << 7u);
@@ -285,6 +290,7 @@ void CKernel::midiEventHandler(void* context, const minicz::MidiEvent& event) no
             self->mSynth.setSustainPedal(false);
             self->mSynth.setPitchBend(0.0f);
             self->mSynth.setModulationWheel(0u);
+            self->mSynth.resetAftertouch();
             self->mSynth.setMidiVolume(127u);
             self->mSynth.setMidiExpression(127u);
         } else if (kind == 0xB0u && event.data1 == 123u) {
