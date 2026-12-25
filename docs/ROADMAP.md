@@ -42,7 +42,8 @@
 - [x] Add initial front-panel native tone editing for line mode/octave, detune, vibrato and all six eight-stage DCO/DCW/DCA envelope sets, preserving raw machine values and sustain/end markers.
 - [x] Add raw waveform/window selection for both lines, line-2 enable, modulation selector and special modulation-output control while preserving unrelated control-word bits.
 - [x] Add a 16-character printable-ASCII tone-name editor backed by the native tone name bytes.
-- [ ] Add verified human-value conversion tables and remaining native tone fields; validate panel navigation on physical hardware.
+- [x] Implement and exhaustively test the published DCO/DCW/DCA envelope rate/level human-to-machine and machine-to-human integer conversions, including extended DCA rate and DCO level ranges; expose human values in the panel editor.
+- [ ] Add verified conversion for remaining native tone fields; validate panel navigation on physical hardware.
 - [ ] Calibrate the CZ-1 portamento/glide time-unit-to-milliseconds curve and SOLO/legato behavior against hardware; native SysEx request/response transfer and physical round-trip validation remain.
 - [ ] Regression tests against documented reference vectors.
 
