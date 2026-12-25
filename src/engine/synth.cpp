@@ -8,11 +8,13 @@ namespace minicz {
 void Synth::setSampleRate(float sampleRate) noexcept {
     for (auto& voice : voices_) voice.setSampleRate(sampleRate);
     if (std::isfinite(sampleRate) && sampleRate > 1.0f) {
-        chorus_.sampleRate = sampleRate;
-        chorus_.left.fill(0.0f);
-        chorus_.right.fill(0.0f);
-        chorus_.writeIndex = 0u;
-        chorus_.phase = 0.0f;
+        for (auto* state : {&chorus_, &chorusTone2_}) {
+            state->sampleRate = sampleRate;
+            state->left.fill(0.0f);
+            state->right.fill(0.0f);
+            state->writeIndex = 0u;
+            state->phase = 0.0f;
+        }
     }
 }
 
@@ -204,11 +206,21 @@ void Synth::setMasterVolume(std::uint8_t value) noexcept {
 
 void Synth::setChorusParameters(bool enabled, std::uint8_t rate,
                                 std::uint8_t depth, std::uint8_t mix) noexcept {
-    chorus_.enabled = enabled;
-    chorus_.rateHz = 0.1f + (static_cast<float>(rate) / 127.0f) * 1.9f;
-    chorus_.depthSamples = (static_cast<float>(depth) / 127.0f) *
-                           (chorus_.sampleRate * 0.006f);
-    chorus_.mix = static_cast<float>(mix) / 254.0f;
+    const float rateHz = 0.1f + (static_cast<float>(rate) / 127.0f) * 1.9f;
+    const float mixAmount = static_cast<float>(mix) / 254.0f;
+    for (auto* state : {&chorus_, &chorusTone2_}) {
+        state->enabled = enabled;
+        state->rateHz = rateHz;
+        state->depthSamples = (static_cast<float>(depth) / 127.0f) *
+                              (state->sampleRate * 0.006f);
+        state->mix = mixAmount;
+    }
+}
+
+void Synth::setPerformanceChorus(bool tone1Enabled, bool tone2Enabled) noexcept {
+    performanceChorusConfigured_ = true;
+    tone1ChorusEnabled_ = tone1Enabled;
+    tone2ChorusEnabled_ = tone2Enabled;
 }
 
 void Synth::setSustainPedal(bool pressed) noexcept {
@@ -315,41 +327,70 @@ float Synth::process() noexcept {
 }
 
 void Synth::processStereo(float& left, float& right) noexcept {
-    const float dry = process();
     constexpr float twoPi = 6.2831853071795864769f;
     constexpr float baseDelayMs = 18.0f;
-    const float lfoLeft = std::sin(chorus_.phase);
-    const float lfoRight = std::sin(chorus_.phase + twoPi * 0.5f);
-    const float baseDelay = chorus_.sampleRate * (baseDelayMs / 1000.0f);
-    const float delayLeft = baseDelay + chorus_.depthSamples * lfoLeft;
-    const float delayRight = baseDelay + chorus_.depthSamples * lfoRight;
 
-    chorus_.left[chorus_.writeIndex] = dry;
-    chorus_.right[chorus_.writeIndex] = dry;
+    auto applyChorus = [](float dry, ChorusState& state, bool enabled,
+                          float& outLeft, float& outRight) noexcept {
+        const float lfoLeft = std::sin(state.phase);
+        const float lfoRight = std::sin(state.phase + twoPi * 0.5f);
+        const float baseDelay = state.sampleRate * (baseDelayMs / 1000.0f);
+        const float delayLeft = baseDelay + state.depthSamples * lfoLeft;
+        const float delayRight = baseDelay + state.depthSamples * lfoRight;
+        state.left[state.writeIndex] = dry;
+        state.right[state.writeIndex] = dry;
 
-    auto readDelay = [this](const std::array<float, ChorusState::BufferSize>& buffer,
-                            float delaySamples) noexcept {
-        float position = static_cast<float>(chorus_.writeIndex) - delaySamples;
-        while (position < 0.0f) position += static_cast<float>(ChorusState::BufferSize);
-        const auto index0 = static_cast<std::size_t>(position) &
-                            (ChorusState::BufferSize - 1u);
-        const auto index1 = (index0 + 1u) & (ChorusState::BufferSize - 1u);
-        const float fraction = position - static_cast<float>(static_cast<std::size_t>(position));
-        return buffer[index0] + (buffer[index1] - buffer[index0]) * fraction;
+        auto readDelay = [&state](const std::array<float, ChorusState::BufferSize>& buffer,
+                                  float delaySamples) noexcept {
+            float position = static_cast<float>(state.writeIndex) - delaySamples;
+            while (position < 0.0f) position += static_cast<float>(ChorusState::BufferSize);
+            const auto index0 = static_cast<std::size_t>(position) &
+                                (ChorusState::BufferSize - 1u);
+            const auto index1 = (index0 + 1u) & (ChorusState::BufferSize - 1u);
+            const float fraction = position -
+                static_cast<float>(static_cast<std::size_t>(position));
+            return buffer[index0] + (buffer[index1] - buffer[index0]) * fraction;
+        };
+
+        const float wetLeft = readDelay(state.left, delayLeft);
+        const float wetRight = readDelay(state.right, delayRight);
+        if (enabled) {
+            outLeft = dry * (1.0f - state.mix) + wetLeft * state.mix;
+            outRight = dry * (1.0f - state.mix) + wetRight * state.mix;
+        } else {
+            outLeft = outRight = dry;
+        }
+        state.writeIndex = (state.writeIndex + 1u) & (ChorusState::BufferSize - 1u);
+        state.phase += twoPi * state.rateHz / state.sampleRate;
+        if (state.phase >= twoPi) state.phase -= twoPi;
     };
 
-    const float wetLeft = readDelay(chorus_.left, delayLeft);
-    const float wetRight = readDelay(chorus_.right, delayRight);
-    if (chorus_.enabled) {
-        left = dry * (1.0f - chorus_.mix) + wetLeft * chorus_.mix;
-        right = dry * (1.0f - chorus_.mix) + wetRight * chorus_.mix;
-    } else {
-        left = right = dry;
+    if (performanceMode_ == CZ1PerformanceMode::Normal) {
+        const float dry = process();
+        applyChorus(dry, chorus_, chorus_.enabled, left, right);
+        return;
     }
 
-    chorus_.writeIndex = (chorus_.writeIndex + 1u) & (ChorusState::BufferSize - 1u);
-    chorus_.phase += twoPi * chorus_.rateHz / chorus_.sampleRate;
-    if (chorus_.phase >= twoPi) chorus_.phase -= twoPi;
+    float tone1 = 0.0f;
+    float tone2 = 0.0f;
+    for (std::size_t i = 0; i < VoiceCount / 2u; ++i)
+        tone1 += voices_[i].process();
+    for (std::size_t i = VoiceCount / 2u; i < VoiceCount; ++i)
+        tone2 += voices_[i].process();
+    const float gain = 0.25f * midiVolume_ * midiExpression_ * masterVolume_;
+    tone1 = std::clamp(tone1 * gain, -1.0f, 1.0f);
+    tone2 = std::clamp(tone2 * gain, -1.0f, 1.0f);
+
+    float left1 = 0.0f, right1 = 0.0f;
+    float left2 = 0.0f, right2 = 0.0f;
+    const bool chorus1 = performanceChorusConfigured_
+        ? tone1ChorusEnabled_ : chorus_.enabled;
+    const bool chorus2 = performanceChorusConfigured_
+        ? tone2ChorusEnabled_ : chorus_.enabled;
+    applyChorus(tone1, chorus_, chorus1, left1, right1);
+    applyChorus(tone2, chorusTone2_, chorus2, left2, right2);
+    left = std::clamp(left1 + left2, -1.0f, 1.0f);
+    right = std::clamp(right1 + right2, -1.0f, 1.0f);
 }
 
 std::size_t Synth::activeVoiceCount() const noexcept {
