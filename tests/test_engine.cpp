@@ -583,6 +583,25 @@ int main() {
         modWheelDifference += std::fabs(wheelOff[i] - wheelFull[i]);
     require(modWheelDifference > 0.01f,
             "MIDI modulation wheel increases native patch vibrato depth");
+    auto renderSynthModWheel = [&](bool enabled) {
+        minicz::Synth synth;
+        synth.setSampleRate(48000.0f);
+        synth.setTone(tone);
+        synth.setModulationWheel(127u);
+        synth.setModulationEnabled(enabled);
+        synth.noteOn(60u, 100u);
+        std::array<float, 1024> samples{};
+        for (auto& sample : samples) sample = synth.process();
+        return samples;
+    };
+    const auto enabledWheel = renderSynthModWheel(true);
+    const auto disabledWheel = renderSynthModWheel(false);
+    float enableDifference = 0.0f;
+    for (std::size_t i = 0; i < enabledWheel.size(); ++i)
+        enableDifference += std::fabs(enabledWheel[i] - disabledWheel[i]);
+    require(enableDifference > 0.01f,
+            "operation-memory modulation enable gates the modulation wheel");
+
 
     auto renderNativeModulation = [](std::uint8_t mode, bool mutePrevious = false) {
         minicz::CZ1Tone tone{};
