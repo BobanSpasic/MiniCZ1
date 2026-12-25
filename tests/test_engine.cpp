@@ -7,6 +7,7 @@
 #include "minicz/pd_oscillator.h"
 #include "minicz/voice.h"
 #include "minicz/synth.h"
+#include "minicz/operation_memory.h"
 
 #include <array>
 #include <cmath>
@@ -78,6 +79,70 @@ int main() {
     require(!minicz::CZ1EnvelopeValueCodec::machineToHumanLevel(
                 minicz::CZ1EnvelopeDomain::DCA, 28u, decodedHuman),
             "DCA level conversion identifies its unused machine-value gap");
+
+    // Native CZ-1 operation-memory payloads and the separate MiniCZ1 bank container.
+    for (std::uint8_t mode = 0u; mode < 3u; ++mode) {
+        minicz::CZ1OperationMemory operation{};
+        operation.raw[0] = mode;
+        operation.raw[1] = 50u; operation.raw[2] = 0u; operation.raw[3] = 50u;
+        operation.raw[4] = 0u; operation.raw[5] = 0u; operation.raw[6] = 3u;
+        operation.raw[7] = 50u; operation.raw[8] = 1u;
+        if (mode == 0u) {
+            operation.raw[9] = 0u; operation.raw[10] = 0u; operation.raw[11] = 60u;
+        } else if (mode == 1u) {
+            operation.raw[9] = 1u; operation.raw[10] = 1u;
+            operation.raw[11] = 0u; operation.raw[12] = 1u;
+            operation.raw[13] = 8u; operation.raw[14] = 12u;
+            operation.raw[15] = 0x11u; operation.raw[16] = 0x05u;
+        } else {
+            operation.raw[9] = 24u; operation.raw[10] = 2u;
+            operation.raw[11] = 36u; operation.raw[12] = 2u;
+            operation.raw[13] = 24u; operation.raw[14] = 0u;
+            operation.raw[15] = 1u; operation.raw[16] = 8u;
+            operation.raw[17] = 12u; operation.raw[18] = 0x81u;
+            operation.raw[19] = 0x82u;
+        }
+        require(operation.valid(), "native operation-memory fixture is valid for each mode");
+        std::array<std::uint8_t, minicz::CZ1OperationMemory::EncodedDataBytes> operationData{};
+        require(operation.encodeData(operationData.data(), operationData.size()),
+                "encode native operation-memory data as MIDI-safe nibbles");
+        minicz::CZ1OperationMemory decodedOperation{};
+        require(decodedOperation.decodeData(operationData.data(), operationData.size()) &&
+                decodedOperation.raw == operation.raw,
+                "operation-memory payload round-trips losslessly for all three modes");
+        auto malformedOperationData = operationData;
+        malformedOperationData[3] = 0x10u;
+        require(!decodedOperation.decodeData(malformedOperationData.data(), malformedOperationData.size()) &&
+                decodedOperation.raw == operation.raw,
+                "malformed operation-memory payload is rejected transactionally");
+    }
+
+    minicz::CZ1OperationMemoryBank operationBank{};
+    minicz::CZ1OperationMemory normalOperation{};
+    normalOperation.raw[0] = 0u; normalOperation.raw[1] = 50u;
+    normalOperation.raw[3] = 50u; normalOperation.raw[6] = 3u;
+    normalOperation.raw[7] = 50u; normalOperation.raw[8] = 1u;
+    normalOperation.raw[11] = 60u;
+    require(operationBank.set(0u, normalOperation) && operationBank.has(0u),
+            "operation-memory bank stores a valid slot");
+    operationBank.setSelectedSlot(0u);
+    std::array<std::uint8_t, minicz::CZ1OperationMemoryBank::SerializedSize> operationBankBytes{};
+    require(operationBank.encode(operationBankBytes.data(), operationBankBytes.size()),
+            "serialize CRC-protected operation-memory bank");
+    minicz::CZ1OperationMemoryBank restoredOperationBank{};
+    require(restoredOperationBank.decode(operationBankBytes.data(), operationBankBytes.size()) &&
+            restoredOperationBank.has(0u) && restoredOperationBank.selectedSlot() == 0u,
+            "restore operation-memory slot and selected-slot metadata");
+    minicz::CZ1OperationMemory restoredOperation{};
+    require(restoredOperationBank.get(0u, restoredOperation) &&
+            restoredOperation.raw == normalOperation.raw,
+            "restored operation-memory record is byte-exact");
+    auto corruptOperationBank = operationBankBytes;
+    corruptOperationBank[20] ^= 0x01u;
+    require(!restoredOperationBank.decode(corruptOperationBank.data(), corruptOperationBank.size()) &&
+            restoredOperationBank.get(0u, restoredOperation) &&
+            restoredOperation.raw == normalOperation.raw,
+            "CRC failure leaves the previously loaded operation-memory bank unchanged");
 
     // MIDI sustain pedal defers note release until CC64 is lifted.
     minicz::Synth sustainSynth;
