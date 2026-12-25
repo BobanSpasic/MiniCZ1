@@ -20,6 +20,7 @@ struct RuntimeConfig {
     std::uint8_t dacI2cAddress = 0;
     bool midiInputEnabled = true;
     bool sysexEnabled = true;
+    bool toneBankEnabled = true;
 };
 
 // Parse MiniDexed-style key=value files. Unknown keys are ignored so a
