@@ -45,15 +45,15 @@ MiniCZ1 maintains 64 program slots and persists them on the Circle target as `mi
 
 ## Native CZ modulation modes
 
-The 16-bit native wave-control word stores the modulation selector in bits 5..3. MiniCZ1 now interprets it using the uPD933 register model (MAME `src/devices/sound/upd933.cpp`) and cross-checks the audible Ring/Noise behavior against the CZ renderer in Ravel_FM1 (`firmware/app/rv_synth.c`):
+The 16-bit native wave-control word stores independent modulation controls in bits 5..2. MiniCZ1 follows the uPD933 register-write and render ordering in MAME `src/devices/sound/upd933.cpp`, cross-checked against the CZ renderer in Ravel_FM1 (`firmware/app/rv_synth.c`). Crucially, the modulation bits in the line-A waveform word configure the paired line-B voice; they are not effects applied to line A itself:
 
 | Raw selector | uPD933 behavior | MiniCZ1 status |
 |---:|---|---|
 | 0–1 | No pitch modulation; aliases | Implemented as normal two-line output |
-| 2 | Pitch modulation from the preceding line/voice sample | Implemented as line-1-derived pitch modulation; host-domain approximation |
-| 3 | Noise pitch modulation: 0 or +32 semitones, latched every 8 chip samples | Implemented with 40 kHz chip-clock accumulator |
-| 4–5 | Ring multiplication; selector 5 is an alias | Implemented as line-2 × line-1 |
-| 6 | Ring plus preceding-line pitch modulation | Implemented; pitch-source mapping is host-domain approximation |
-| 7 | Ring plus noise pitch modulation | Implemented |
+| 2 | Pitch modulation from preceding line sample | Applied to paired line B, latched every 8 chip samples; pitch scale is an approximation |
+| 3 | Noise pitch modulation: 0 or +32 semitones, latched every 8 chip samples | Applied to paired line B using 40 kHz chip-clock accumulator |
+| 4–5 | Ring enable; selector 5 is an alias | Multiplies paired line B by preceding line A; A remains in the pair sum unless output bit 2 is set |
+| 6 | Ring plus preceding-line pitch modulation | Both effects applied to paired line B; pitch scale is approximate |
+| 7 | Ring plus noise pitch modulation | Both effects applied to paired line B |
 
-The noise latch is advanced against the uPD933 40 kHz clock rather than once per host audio sample, so the cadence remains meaningful at both 44.1 and 48 kHz. The pseudo-random source is deterministic per note for repeatable host tests; the original chip's noise source is not assumed to share this seed sequence. Ring output is the product of the two post-envelope line signals. Exact analog gain staging, hardware noise statistics, and the alternate-line pitch-modulation scale still require comparison against a physical CZ-1. The special output bit (bit 2), multi-tone performance modes and chorus remain separate work.
+The noise latch is advanced against the uPD933's 40 kHz internal sample clock (4.48 MHz / 112 clocks), not the host audio sample rate, and updates every eight chip samples. The pseudo-random source is deterministic per note for repeatable host tests; the original chip's random sequence is not reproduced. Ring multiplies line B by line A and then contributes to the normal pair sum. Output bit 2 subtracts the preceding line from that sum, leaving line B alone, or only the ring product when ring is enabled. The line-B pitch modulation conversion is still an approximation of MAME's signed 7.9-semitone accumulator. Global chip-wide random sequencing, exact gain staging, and physical CZ-1 comparison remain outstanding.
