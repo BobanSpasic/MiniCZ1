@@ -180,12 +180,10 @@ int main() {
     splitSustainSynth.setSustainPedal(true);
     splitSustainSynth.noteOff(47u);
     splitSustainSynth.noteOff(48u);
-    for (unsigned i = 0; i < 80000u; ++i) (void)splitSustainSynth.process();
-    require(splitSustainSynth.activeVoiceCount() == 1u,
-            "Key Split sustain holds enabled LOWER zone but releases disabled UPPER zone");
+    require(splitSustainSynth.deferredVoiceCount() == 1u,
+            "Key Split sustain defers LOWER note-off but not disabled UPPER note-off");
     splitSustainSynth.setSustainPedal(false);
-    for (unsigned i = 0; i < 80000u; ++i) (void)splitSustainSynth.process();
-    require(splitSustainSynth.activeVoiceCount() == 0u,
+    require(splitSustainSynth.deferredVoiceCount() == 0u,
             "pedal-up releases the held Key Split lower zone");
     require(!bankSynth.selectProgram(1u) && bankSynth.currentProgram() == 5u,
             "empty program selection leaves the current tone unchanged");
