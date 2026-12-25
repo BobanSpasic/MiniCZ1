@@ -53,3 +53,8 @@ The Circle target can optionally initialize a HD44780 character LCD through Circ
 ## Repeatable audio comparison tooling
 
 The host build now produces `minicz_render`. It accepts one direct CZ 0x30 tone dump or a concatenated direct tone bank and renders a selected tone/note/velocity to stereo PCM16 WAV. This validates the same SysEx import path used by the project and provides repeatable recordings for DSP regression work. It is not an independent reference implementation: it uses MiniCZ1's own engine. See [AUDIO_COMPARISON.md](AUDIO_COMPARISON.md) for Pi 4 audio bring-up, MIDI playback, render commands and a controlled CZ-1 recording procedure.
+
+
+## PCM output conversion and runtime diagnostics
+
+The Circle audio path and host renderer share the portable `convertStereoToPcm16` converter. It provides deterministic signed PCM16 interleaving, optional L/R swap, hard full-scale limiting and replacement of NaN/Inf samples with silence. The Circle target records frame count, peak, clipped samples and non-finite samples, and reports the first clipping/non-finite fault in the system log. Host regression coverage is in `tests/test_audio_output.cpp`. These tests validate conversion behavior, not the electrical output level or DAC performance; those still require physical Pi 4 testing.
