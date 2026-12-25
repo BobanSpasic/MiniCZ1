@@ -62,3 +62,8 @@ The noise latch is advanced against the uPD933's 40 kHz internal sample clock (4
 ## Pitch-dependent DCW limit
 
 The phase-distortion renderer now applies the uPD933 pitch-dependent DCW ceiling from MAME's `update_pitch_step()`: `dcw_limit = 0x400 - min(0x400, pitch_step >> (PITCH_SHIFT - 2))`. Using the 40 kHz chip phase clock, this is approximately `1024 - frequency_hz * 0.2048`. Regression tests verify the clamp at 442 Hz and the zero-DCW boundary at 5 kHz. This is the digital phase-window limit; analog output filtering and high-note alias behavior still require hardware comparison.
+
+
+## CZ-1 operation-memory record layout
+
+The CZ-1 MIDI specification defines a 20-byte logical operation-memory record, transmitted as 4-bit MIDI data, with NORMAL, TONE MIX and KEY SPLIT layouts. The portable `CZ1OperationMemory` preserves those 20 bytes and validates the documented mode, bend range, aftertouch ranges, program-number fields, levels and split-point range. `CZ1OperationMemoryBank` wraps 64 records in MiniCZ1's own `MCZO` version-1 CRC-protected SD format; this wrapper is not a Casio wire format. Circle startup can capture the current INI configuration into an empty/selected slot or recall a selected stored slot. The native SEND/RECEIVE REQUEST 3 SysEx transfer, full effect-bit interpretation, cartridge-bank mapping and front-panel operation editor are still pending.
