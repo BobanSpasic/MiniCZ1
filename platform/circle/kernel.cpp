@@ -105,7 +105,7 @@ CStdlibApp::TShutdownMode CKernel::Run() {
                   static_cast<unsigned>(mConfig.sampleRate),
                   static_cast<unsigned>(mConfig.masterVolume));
 
-    if (mConfig.midiInputEnabled) {
+    if (mConfig.midiInputEnabled || mConfig.midiOutputEnabled) {
         mDINSerial = new CSerialDevice(0, FALSE, mConfig.dinUartDevice);
         mDINReady = mDINSerial->Initialize(mConfig.midiBaudRate, 8, 1,
                                            CSerialDevice::ParityNone);
@@ -113,8 +113,11 @@ CStdlibApp::TShutdownMode CKernel::Run() {
     mLogger.Write(GetKernelName(), mDINReady ? LogNotice : LogWarning,
                   "DIN MIDI UART%u: %s",
                   static_cast<unsigned>(mConfig.dinUartDevice),
-                  mDINReady ? "31250 baud active" :
-                      (mConfig.midiInputEnabled ? "unavailable" : "disabled"));
+                  mDINReady ? (mConfig.midiInputEnabled && mConfig.midiOutputEnabled
+                      ? "31250 baud RX/TX active"
+                      : mConfig.midiInputEnabled ? "31250 baud RX active" : "31250 baud TX active")
+                      : ((mConfig.midiInputEnabled || mConfig.midiOutputEnabled)
+                          ? "unavailable" : "disabled"));
 
     if (mConfig.usbMidiEnabled) {
         mUSBHost = new CUSBHCIDevice(&mInterrupt, CTimer::Get(), TRUE);
@@ -284,6 +287,58 @@ void CKernel::pollUSBMidiDevices() noexcept {
                           "USB MIDI device umidi%u disconnected", i + 1u);
         }
     }
+}
+
+bool CKernel::sendCurrentToneDump() noexcept {
+    if (!mConfig.sysexEnabled) {
+        mLogger.Write(GetKernelName(), LogWarning,
+                      "Tone SysEx transmit is disabled by SysExEnabled=0");
+        return false;
+    }
+    if (!mConfig.midiOutputEnabled && !mConfig.usbMidiEnabled) {
+        mLogger.Write(GetKernelName(), LogWarning,
+                      "No MIDI output transport is enabled");
+        return false;
+    }
+    minicz::CZ1Tone tone{};
+    if (!mSynth.copyCurrentTone(tone)) {
+        mLogger.Write(GetKernelName(), LogWarning,
+                      "No current tone is available to transmit");
+        return false;
+    }
+    std::array<std::uint8_t, 295u> frame{};
+    std::size_t written = 0u;
+    const std::uint8_t channel = mConfig.midiChannel == 0u
+        ? 0u : static_cast<std::uint8_t>(mConfig.midiChannel - 1u);
+    if (!minicz::CZ1SysEx::encodeToneDump(tone, channel,
+            minicz::CZ1SysExFormat::Native144, 0x30u,
+            frame.data(), frame.size(), written)) {
+        mLogger.Write(GetKernelName(), LogWarning,
+                      "Current tone could not be encoded as native CZ SysEx");
+        return false;
+    }
+
+    bool sent = false;
+    if (mConfig.midiOutputEnabled && mDINReady && mDINSerial != nullptr) {
+        const int count = mDINSerial->Write(frame.data(), written);
+        if (count == static_cast<int>(written)) sent = true;
+        else mLogger.Write(GetKernelName(), LogWarning,
+                           "DIN MIDI SysEx transmit failed (%d/%u bytes)",
+                           count, static_cast<unsigned>(written));
+    }
+    if (mConfig.usbMidiEnabled) {
+        for (unsigned i = 0; i < 4u; ++i) {
+            if (mUSBMidi[i] != nullptr &&
+                mUSBMidi[i]->SendPlainMIDI(0u, frame.data(),
+                                           static_cast<unsigned>(written))) {
+                sent = true;
+            }
+        }
+    }
+    mLogger.Write(GetKernelName(), sent ? LogNotice : LogWarning,
+                  sent ? "Sent native 144-byte tone SysEx on available MIDI output(s)"
+                       : "No ready MIDI output transport accepted the tone SysEx");
+    return sent;
 }
 
 void CKernel::midiEventHandler(void* context, const minicz::MidiEvent& event) noexcept {
@@ -896,9 +951,9 @@ void CKernel::updateDisplay() noexcept {
             "L2 WAVE 2 ENABLE", "L2 WINDOW", "TONE NAME CHAR", "TONE NAME VALUE",
             "EDIT LINE", "PITCH VELOCITY", "WAVE VELOCITY", "WAVE KEY FOLLOW",
             "AMP ATTENUATION", "AMP KEY FOLLOW", "AMP VELOCITY",
-            "COPY LINE 1 > 2", "COPY LINE 2 > 1"
+            "COPY LINE 1 > 2", "COPY LINE 2 > 1", "SEND TONE SYSEX"
         };
-        const unsigned page = mEditorPage < 61u ? mEditorPage : 0u;
+        const unsigned page = mEditorPage < 62u ? mEditorPage : 0u;
         if (mCurrentOperation.mode() == 2u && page == 10u)
             std::snprintf(label, sizeof(label), "LOWER PORTAMENTO");
         else if (mCurrentOperation.mode() == 2u && page == 11u)
@@ -1073,6 +1128,8 @@ void CKernel::updateDisplay() noexcept {
             std::snprintf(label, sizeof(label), "%02u/9", value);
         else if (page == 59u || page == 60u)
             std::snprintf(label, sizeof(label), "TURN TO COPY");
+        else if (page == 61u)
+            std::snprintf(label, sizeof(label), "PRESS TO SEND");
         else
             std::snprintf(label, sizeof(label), "%u", value);
         std::memcpy(line2, label, std::min<std::size_t>(std::strlen(label), columns));
@@ -1595,8 +1652,12 @@ void CKernel::pollControls() noexcept {
     if (!pressed && mButtonWasPressed && !mLongPressHandled &&
         now - mLastButtonTick >= 200000u) {
         if (mPerformanceEditMode) {
-            mEditorPage = static_cast<std::uint8_t>((mEditorPage + 1u) % 61u);
-            updateDisplay();
+            if (mEditorPage == 61u) {
+                sendCurrentToneDump();
+            } else {
+                mEditorPage = static_cast<std::uint8_t>((mEditorPage + 1u) % 62u);
+                updateDisplay();
+            }
         } else if (mVolumeEditMode) {
             mVolumeEditMode = false;
             updateDisplay();
@@ -1609,7 +1670,7 @@ void CKernel::pollControls() noexcept {
 }
 
 void CKernel::pollDINMidiInput() noexcept {
-    if (!mDINReady || mDINSerial == nullptr) return;
+    if (!mConfig.midiInputEnabled || !mDINReady || mDINSerial == nullptr) return;
     u8 bytes[64];
     for (;;) {
         const int count = mDINSerial->Read(bytes, sizeof(bytes));
