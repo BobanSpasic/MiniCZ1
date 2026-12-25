@@ -67,6 +67,7 @@ private:
     minicz::CZ1OperationMemory mCurrentOperation;
     bool mHasCurrentOperation;
     bool mPerformanceEditMode;
+    bool mToneEditSecondary = false;
     std::uint8_t mEditorPage;
     unsigned mChunkWords;
     int mEncoderState;
