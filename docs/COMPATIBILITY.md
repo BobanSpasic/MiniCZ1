@@ -25,7 +25,7 @@ This is a complete-frame parser only. It does not yet assemble byte streams, str
 
 ## MIDI controller subset
 
-The Circle DIN input currently handles note on/off, pitch bend (provisional +/-2-semitone range), CC1, CC7, CC11, CC64, CC120, CC121 and CC123. CC1 scales the patch-programmed native vibrato depth from its base value at wheel zero to twice that depth at wheel maximum; it does not invent a vibrato LFO when the patch has no programmed vibrato rate/depth. CC7 and CC11 independently attenuate the output. CC64 defers note-off independently for each active voice while pressed, then releases deferred notes on pedal-up. CC121 resets sustain, pitch bend, modulation wheel, volume and expression. This mapping is an implementation choice pending confirmation against the CZ-1 MIDI implementation chart and physical-device testing.
+The Circle DIN input currently handles note on/off, polyphonic key pressure (0xA0), channel pressure (0xD0), pitch bend (provisional +/-2-semitone range), CC1, CC7, CC11, CC64, CC120, CC121 and CC123. CC1 scales the patch-programmed native vibrato depth from its base value at wheel zero to twice that depth at wheel maximum; it does not invent a vibrato LFO when the patch has no programmed vibrato rate/depth. Channel and poly pressure update active voices; `AfterTouchModDepth` (0–99, default 50) adds pressure-scaled vibrato depth and `AfterTouchAmpRange` (0–15, default 0) increases amplitude by up to the configured range. The amplitude path is a proportional digital approximation and still needs physical CZ-1 calibration. CC7 and CC11 independently attenuate the output. CC64 defers note-off independently for each active voice while pressed, then releases deferred notes on pedal-up. CC121 resets sustain, pitch bend, modulation wheel, volume and expression. This mapping is an implementation choice pending confirmation against the CZ-1 MIDI implementation chart and physical-device testing.
 
 ## Initial compatibility target
 
@@ -33,7 +33,7 @@ The Circle DIN input currently handles note on/off, pitch bend (provisional +/-2
 2. CZ-1 identity and voice dump exchange.
 3. Single-voice editing and transfer.
 4. Bank management and bulk transfer.
-5. Performance modes and any CZ-1-specific controller behavior.
+5. Performance-mode extras (Tone 2 pitch, per-engine chorus/sustain) and physical validation of aftertouch.
 
 The current repository contains no fabricated CZ SysEx implementation. The implemented subset above is grounded in the Melodee CZ-1 format notes and its receive/import code; it still needs independent captures and hardware validation.
 
