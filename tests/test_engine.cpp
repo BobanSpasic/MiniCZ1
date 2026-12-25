@@ -118,7 +118,7 @@ int main() {
     require(encodedNativeSize == encodedNative.size() &&
             minicz::CZ1SysEx::parseToneDump(encodedNative.data(), encodedNativeSize).valid(),
             "native CZ-1 SysEx encoder output parses back");
-    std::array<std::uint8_t, 263> encodedDirect{};
+    std::array<std::uint8_t, 295> encodedDirect{};
     std::size_t encodedDirectSize = 0u;
     require(minicz::CZ1SysEx::encodeToneDump(validTone, 3u,
             minicz::CZ1SysExFormat::Native144, 0x30u,
