@@ -103,3 +103,24 @@ The Circle image reads `minidexed.ini` first as a base hardware configuration, t
 | `EncoderButtonPin` | `24` | Encoder push-button GPIO input, pulled up internally |
 
 Unknown keys are ignored, so a MiniDexed-derived hardware INI can retain unrelated display/button options. The INI is intentionally limited to platform, hardware, MIDI transport, storage and control-surface configuration. CZ-1 tone, performance and synthesis parameters—including chorus, Tone Mix/Key Split, levels, aftertouch, pitch bend, sustain, portamento and glide—are not INI settings. They belong to native tone/operation-memory data loaded from files or to the performance editor UI. The current operation-memory container stores native 20-byte records; native CZ-1 SysEx request/response transfer and human-scaled editing for the remaining tone fields are still unfinished. The HD44780/encoder now provides a 59-page combined performance/tone editor in addition to program navigation and master-volume adjustment; complete tone editing remains outstanding. The software chorus is a digital approximation and has not been calibrated against the CZ-1 analog circuit. Portamento/glide ramps use operation-memory values, but the 10 ms-per-step timing conversion remains provisional and SOLO/legato behavior is not implemented. Tone Mix/Key Split voice allocation and per-engine settings are read from operation-memory records; the tone editor exposes human-scaled envelope parameters and selected raw native tone fields; human-facing conversion for remaining fields is still outstanding.
+
+
+## Host tone-bank librarian
+
+The host build also provides `minicz_bank` for managing the MiniCZ1 64-slot bank file without changing the instrument's synthesis state:
+
+```sh
+# Inspect populated slots and tone names
+./build/minicz_bank list minicz1.bank
+
+# Import a concatenated Casio direct 0x30 SysEx tone bank
+./build/minicz_bank import-syx voices.syx minicz1.bank
+
+# Export populated slots in ascending order as native 144-byte tone dumps
+./build/minicz_bank export-syx minicz1.bank voices-export.syx 1 native
+
+# Export legacy 128-byte tone dumps instead
+./build/minicz_bank export-syx minicz1.bank voices-legacy.syx 1 legacy
+```
+
+The utility validates the complete input bank before writing. It currently handles direct 0x30 tone-bank dumps only; slot-addressed request/response transfers and operation-memory SysEx are intentionally not treated as tone-bank files. Sparse internal slots are packed in ascending order on SysEx export, because direct 0x30 frames do not carry a slot address.
