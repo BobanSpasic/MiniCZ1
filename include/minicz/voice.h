@@ -35,6 +35,8 @@ public:
     void setModulationWheel(float amount) noexcept;
     void noteOn(std::uint8_t note, float velocity) noexcept;
     void noteOff() noexcept;
+    void deferNoteOff() noexcept { sustainDeferred_ = true; }
+    void releaseSustain() noexcept;
     void kill() noexcept;
     float process() noexcept;
 
@@ -74,6 +76,7 @@ private:
     float pitchBendSemitones_ = 0.0f;
     float modulationWheel_ = 0.0f;
     bool active_ = false;
+    bool sustainDeferred_ = false;
 };
 
 } // namespace minicz
