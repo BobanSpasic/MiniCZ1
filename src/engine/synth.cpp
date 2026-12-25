@@ -168,6 +168,12 @@ void Synth::setPolyAftertouch(std::uint8_t note, std::uint8_t value) noexcept {
         if (voice.active() && voice.note() == note) voice.setAftertouch(amount);
 }
 
+void Synth::resetAftertouch() noexcept {
+    channelAftertouch_ = 0.0f;
+    polyAftertouch_.fill(0.0f);
+    for (auto& voice : voices_) voice.setAftertouch(0.0f);
+}
+
 void Synth::setMidiVolume(std::uint8_t value) noexcept {
     midiVolume_ = static_cast<float>(value) / 127.0f;
 }
