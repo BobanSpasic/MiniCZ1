@@ -22,7 +22,7 @@ The current codebase is an expanding prototype, not a complete CZ-1 implementati
 - Standalone uPD933-derived phase-transfer/window oscillator and native DCO/DCW/DCA envelope decoder/state machine.
 - Six native envelope states integrated into the voice renderer, with provisional/calibration-pending mappings for pitch, phase distortion and amplitude.
 - Native uPD933 paired-line modulation controls: ring multiplication, alternate-line pitch modulation, noise pitch modulation and subtract-previous output mode. Noise pitch is latched every eight 40 kHz chip samples. Normal, Tone Mix and Key Split performance routing now use separate sound-engine voice pools, native 1–15 tone levels and the CZ-1 1–60 split-key scale. Tone Mix is limited to four simultaneous notes. An optional configurable stereo chorus is available in the audio output path; it is a digital approximation, not a verified recreation of the CZ-1 analog circuit. Tone Mix pitch offset, per-engine chorus/sustain behavior, Operation Memory and DSP calibration remain incomplete.
-- Fixed-capacity 16-voice synth and MIDI byte-stream parser with note on/off, all-notes-off, panic, provisional +/-2-semitone pitch bend, CC1 modulation-wheel scaling of programmed native vibrato depth, channel/poly aftertouch with configurable modulation and amplitude depths, CC7 volume, CC11 expression and CC64 sustain pedal.
+- Fixed-capacity 16-voice synth and MIDI byte-stream parser with note on/off, all-notes-off, panic, configurable CZ-1 pitch bend (0–12 semitones, default ±3), CC1 modulation-wheel scaling of programmed native vibrato depth, channel/poly aftertouch with configurable modulation and amplitude depths, CC7 volume, CC11 expression and CC64 sustain pedal.
 - Circle Raspberry Pi 4 runtime with INI-configurable PWM/I2S output, sample rate, chunk size, DAC I2C address, master volume, DIN UART selection/baud, MIDI channel filtering, SysEx, optional HD44780 I2C display and rotary-encoder program navigation; direct tone-dump reception loads the tone into the selected program slot; the 64-slot bank and selected program are persisted to the SD card in a versioned, CRC-protected binary file with a backup copy.
 - Host CMake regression tests and a Circle Pi 4 cross-build workflow.
 
@@ -84,6 +84,7 @@ The Circle image reads `minidexed.ini` first as a base hardware configuration, t
 | `ChunkSize` | `256` | Interleaved stereo words per Circle audio DMA block (64–4096, even) |
 | `DACI2CAddress` | `0` | I2S DAC control address; 0 enables auto-detection / PCM5102A mode |
 | `MasterVolume` | `64` | Global output level, independent of MIDI CC7/CC11 |
+| `PitchBendRange` | `3` | MIDI pitch bend range in semitones, 0–12 (CZ-1 default ±3) |
 | `MIDIBaudRate` | `31250` | DIN MIDI UART baud rate |
 | `DINUARTDevice` | `0` | Circle UART device 0 or 1 |
 | `MIDIChannel` | `0` | 0 accepts all channels; 1–16 filters channel voice and tone SysEx |
