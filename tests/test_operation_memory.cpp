@@ -39,7 +39,7 @@ int main() {
     mix.raw[12] = 70u;
     mix.raw[13] = 15u;
     mix.raw[14] = 12u;
-    mix.raw[15] = 32u;
+    mix.raw[15] = 0x21u; // Fine-tune code for the documented 0..60 value table.
     mix.raw[16] = 0x11u;
     require(mix.valid(), "validate CZ-1 TONE MIX operation record");
     require(bank.set(7u, mix), "store TONE MIX operation memory");
@@ -58,7 +58,7 @@ int main() {
     split.raw[15] = 73u;
     split.raw[16] = 15u;
     split.raw[17] = 11u;
-    split.raw[18] = 1u;
+    split.raw[18] = 0x82u; // LOWER octave shift -2.
     split.raw[19] = 0x81u;
     require(split.valid(), "validate CZ-1 KEY SPLIT operation record");
     require(bank.set(63u, split), "store last operation-memory slot");
