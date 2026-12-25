@@ -126,6 +126,17 @@ bool parseRuntimeConfig(const char* data, std::size_t length,
             valid = booleanValue(value, config.sysexEnabled);
         } else if (equalIgnoreCase(key, "ToneBankEnabled")) {
             valid = booleanValue(value, config.toneBankEnabled);
+        } else if (equalIgnoreCase(key, "ChorusEnabled")) {
+            valid = booleanValue(value, config.chorusEnabled);
+        } else if (equalIgnoreCase(key, "ChorusRate")) {
+            valid = number(value, 0, 127, parsed);
+            if (valid) config.chorusRate = static_cast<std::uint8_t>(parsed);
+        } else if (equalIgnoreCase(key, "ChorusDepth")) {
+            valid = number(value, 0, 127, parsed);
+            if (valid) config.chorusDepth = static_cast<std::uint8_t>(parsed);
+        } else if (equalIgnoreCase(key, "ChorusMix")) {
+            valid = number(value, 0, 127, parsed);
+            if (valid) config.chorusMix = static_cast<std::uint8_t>(parsed);
         } else if (equalIgnoreCase(key, "LCDEnabled")) {
             valid = booleanValue(value, config.lcdEnabled);
         } else if (equalIgnoreCase(key, "I2CDevice")) {
