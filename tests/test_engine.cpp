@@ -8,6 +8,7 @@
 #include "minicz/voice.h"
 #include "minicz/synth.h"
 
+#include <array>
 #include <cmath>
 #include <cstdlib>
 #include <iostream>
@@ -231,6 +232,52 @@ int main() {
     nativeVoice.noteOff();
     for (unsigned i = 0; i < 256u; ++i) nativeVoice.process();
     require(!nativeVoice.active(), "native CZ DCA envelope ends the released voice");
+
+    // The native voice must consume the CZ waveform/window control word,
+    // not the generic prototype oscillator's waveform selector.
+    auto renderNativeWave = [](std::uint8_t waveCode) {
+        minicz::CZ1Tone tone{};
+        tone.raw[0] = 0u;
+        tone.raw[14] = static_cast<std::uint8_t>(waveCode << 5u);
+        tone.raw[54] = 1u; tone.raw[55] = 0x7Fu; tone.raw[56] = 0x80u;
+        tone.raw[37] = 1u; tone.raw[38] = 0x7Fu; tone.raw[39] = 0x80u;
+        tone.raw[20] = 1u; tone.raw[21] = 0x7Fu; tone.raw[22] = 0xFFu;
+        tone.raw[23] = 0x7Fu; tone.raw[24] = 0u;
+        minicz::Voice voice;
+        voice.setSampleRate(48000.0f);
+        voice.setTone(tone);
+        voice.noteOn(60u, 1.0f);
+        std::array<float, 256> samples{};
+        for (auto& sample : samples) sample = voice.process();
+        return samples;
+    };
+    const auto nativeSaw = renderNativeWave(0u);
+    const auto nativeSquare = renderNativeWave(1u);
+    float waveformDifference = 0.0f;
+    for (std::size_t i = 0; i < nativeSaw.size(); ++i)
+        waveformDifference += std::fabs(nativeSaw[i] - nativeSquare[i]);
+    require(waveformDifference > 0.01f,
+            "native voice renderer responds to the CZ waveform control word");
+
+    // LINE1+1' duplicates line-A patch parameters but retains two independent
+    // envelope/phase states; it must remain finite and audible.
+    auto doubledTone = minicz::CZ1Tone{};
+    doubledTone.raw[0] = 2u;
+    doubledTone.raw[54] = 1u; doubledTone.raw[55] = 0x7Fu; doubledTone.raw[56] = 0x80u;
+    doubledTone.raw[37] = 1u; doubledTone.raw[38] = 0x7Fu; doubledTone.raw[39] = 0x80u;
+    doubledTone.raw[20] = 1u; doubledTone.raw[21] = 0x7Fu; doubledTone.raw[22] = 0xFFu;
+    doubledTone.raw[23] = 0x7Fu; doubledTone.raw[24] = 0u;
+    minicz::Voice doubledVoice;
+    doubledVoice.setSampleRate(48000.0f);
+    doubledVoice.setTone(doubledTone);
+    doubledVoice.noteOn(60u, 1.0f);
+    float doubledEnergy = 0.0f;
+    for (unsigned i = 0; i < 512u; ++i) {
+        const float sample = doubledVoice.process();
+        require(std::isfinite(sample), "duplicated native line remains finite");
+        doubledEnergy += std::fabs(sample);
+    }
+    require(doubledEnergy > 0.01f, "LINE1+1' mode renders audible duplicated line");
 
     // MIDI byte stream: channel running status, real-time interleaving and SysEx.
     minicz::MidiParser midi;
