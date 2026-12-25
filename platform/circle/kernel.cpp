@@ -471,6 +471,8 @@ bool CKernel::captureOperationMemory(
         operation.raw[12] = static_cast<std::uint8_t>(63u + mConfig.performanceTone2);
         operation.raw[13] = mConfig.tone1Level;
         operation.raw[14] = mConfig.tone2Level;
+        operation.raw[15] = 1u; // Neutral Tone 2 fine-tune code (fine value 0).
+        operation.raw[16] = 0u; // Neutral Tone 2 octave/note offset.
     } else {
         if (mConfig.performanceTone2 < 1u || mConfig.performanceTone2 > 64u ||
             !mSynth.hasProgram(static_cast<std::uint8_t>(mConfig.performanceTone2 - 1u)))
@@ -535,6 +537,21 @@ bool CKernel::applyOperationMemory(
         mConfig.tone1Level = operation.raw[16];
         mConfig.tone2Level = operation.raw[17];
     }
+    float tone1PitchOffset = 0.0f;
+    float tone2PitchOffset = 0.0f;
+    if (mode == 1u) {
+        const std::uint8_t encoded = operation.raw[16];
+        const float magnitude = static_cast<float>(encoded & 0x3Fu);
+        tone2PitchOffset = (encoded & 0x40u) != 0u ? -magnitude : magnitude;
+    } else if (mode == 2u) {
+        const auto octaveOffset = [](std::uint8_t encoded) noexcept {
+            return encoded == 0x81u ? -12.0f :
+                   encoded == 0x82u ? -24.0f : 0.0f;
+        };
+        tone1PitchOffset = octaveOffset(operation.raw[18]);
+        tone2PitchOffset = octaveOffset(operation.raw[19]);
+    }
+    mSynth.setPerformancePitchOffsets(tone1PitchOffset, tone2PitchOffset);
     mSynth.setAftertouchParameters(mConfig.afterTouchModDepth,
                                    mConfig.afterTouchAmpRange);
     mSynth.setChorusParameters(mConfig.chorusEnabled, mConfig.chorusRate,
