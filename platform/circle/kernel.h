@@ -11,6 +11,7 @@
 #include "minicz/config.h"
 #include "minicz/midi_parser.h"
 #include "minicz/cz1_sysex.h"
+#include "minicz/cz1_vibrato.h"
 #include "minicz/synth.h"
 #include "minicz/operation_memory.h"
 
