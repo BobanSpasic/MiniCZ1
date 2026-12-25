@@ -240,7 +240,7 @@ int main() {
         tone.raw[0] = 0u;
         tone.raw[14] = static_cast<std::uint8_t>(waveCode << 5u);
         tone.raw[54] = 1u; tone.raw[55] = 0x7Fu; tone.raw[56] = 0x80u;
-        tone.raw[37] = 1u; tone.raw[38] = 0x7Fu; tone.raw[39] = 0x80u;
+        tone.raw[37] = 1u; tone.raw[38] = 0x7Fu; tone.raw[39] = 0xFFu; // Sustain near full DCW to expose wave-transfer differences.
         tone.raw[20] = 1u; tone.raw[21] = 0x7Fu; tone.raw[22] = 0xFFu;
         tone.raw[23] = 0x7Fu; tone.raw[24] = 0u;
         minicz::Voice voice;
