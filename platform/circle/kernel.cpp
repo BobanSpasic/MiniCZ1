@@ -227,7 +227,7 @@ void CKernel::midiEventHandler(void* context, const minicz::MidiEvent& event) no
              parsed.channel + 1u == self->mConfig.midiChannel)) {
             self->mReceivedTone = parsed.tone;
             self->mHasReceivedTone = true;
-            self->mSynth.storeProgramTone(self->mSynth.currentProgram(), parsed.tone);
+            self->mSynth.setTone(parsed.tone);
             self->mLogger.Write(self->GetKernelName(), LogNotice,
                                 "Received CZ tone into program %u (%s, MIDI channel %u)",
                                 static_cast<unsigned>(self->mSynth.currentProgram() + 1u),
