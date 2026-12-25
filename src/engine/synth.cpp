@@ -181,7 +181,12 @@ void Synth::setPitchEffectsByZone(bool portamentoLower, bool glideLower,
 
 void Synth::setModulationWheel(std::uint8_t value) noexcept {
     modulationWheel_ = static_cast<float>(value) / 127.0f;
-    for (auto& voice : voices_) voice.setModulationWheel(modulationWheel_);
+    for (auto& voice : voices_) voice.setModulationWheel(modulationEnabled_ ? modulationWheel_ : 0.0f);
+}
+
+void Synth::setModulationEnabled(bool enabled) noexcept {
+    modulationEnabled_ = enabled;
+    for (auto& voice : voices_) voice.setModulationWheel(modulationEnabled_ ? modulationWheel_ : 0.0f);
 }
 
 void Synth::setAftertouchParameters(std::uint8_t modulationDepth,
