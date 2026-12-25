@@ -881,6 +881,8 @@ void CKernel::adjustPerformanceParameter(int direction) noexcept {
             mHasCurrentOperation = false;
         }
         mOperationBank.setSelectedSlot(index);
+        if (mConfig.operationMemoryEnabled && !saveOperationMemory())
+            mLogger.Write(GetKernelName(), LogWarning, "Could not save selected operation-memory slot");
         updateDisplay();
         return;
     }
@@ -907,7 +909,17 @@ void CKernel::adjustPerformanceParameter(int direction) noexcept {
     case 9u: op[5] = static_cast<std::uint8_t>(op[5] ? 0u : 1u); break;
     case 10u: case 11u: {
         const std::uint8_t bit = mCurrentOperation.mode() == 0u ? (mEditorPage == 10u ? 0x08u : 0x10u) : (mEditorPage == 10u ? 0x10u : 0x20u);
-        op[9] ^= bit; if (mCurrentOperation.mode() == 2u) op[11] ^= bit;
+        const bool enabling = (op[9] & bit) == 0u;
+        op[9] ^= bit;
+        if (mCurrentOperation.mode() == 2u) op[11] ^= bit;
+        if (enabling) {
+            const std::uint8_t other = mEditorPage == 10u
+                ? (mCurrentOperation.mode() == 0u ? 0x10u : 0x20u)
+                : (mCurrentOperation.mode() == 0u ? 0x08u : 0x10u);
+            op[9] &= static_cast<std::uint8_t>(~other);
+            if (mCurrentOperation.mode() == 2u)
+                op[11] &= static_cast<std::uint8_t>(~other);
+        }
         break;
     }
     case 12u:
