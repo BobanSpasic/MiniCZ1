@@ -203,6 +203,11 @@ void Synth::setSustainPedal(bool pressed) noexcept {
     }
 }
 
+void Synth::setSplitSustainEnabled(bool lower, bool upper) noexcept {
+    lowerSustainEnabled_ = lower;
+    upperSustainEnabled_ = upper;
+}
+
 void Synth::noteOn(std::uint8_t note, std::uint8_t velocity) noexcept {
     if (velocity == 0u) {
         noteOff(note);
@@ -256,18 +261,23 @@ void Synth::noteOn(std::uint8_t note, std::uint8_t velocity) noexcept {
 }
 
 void Synth::noteOff(std::uint8_t note) noexcept {
-    for (auto& voice : voices_) {
-        if (voice.active() && voice.note() == note) {
-            if (sustainPedal_) voice.deferNoteOff();
-            else voice.noteOff();
-        }
+    for (std::size_t i = 0; i < voices_.size(); ++i) {
+        auto& voice = voices_[i];
+        if (!voice.active() || voice.note() != note) continue;
+        const bool splitZoneEnabled = performanceMode_ != CZ1PerformanceMode::KeySplit ||
+            (i < VoiceCount / 2u ? lowerSustainEnabled_ : upperSustainEnabled_);
+        if (sustainPedal_ && splitZoneEnabled) voice.deferNoteOff();
+        else voice.noteOff();
     }
 }
 
 void Synth::allNotesOff() noexcept {
-    for (auto& voice : voices_) {
+    for (std::size_t i = 0; i < voices_.size(); ++i) {
+        auto& voice = voices_[i];
         if (!voice.active()) continue;
-        if (sustainPedal_) voice.deferNoteOff();
+        const bool splitZoneEnabled = performanceMode_ != CZ1PerformanceMode::KeySplit ||
+            (i < VoiceCount / 2u ? lowerSustainEnabled_ : upperSustainEnabled_);
+        if (sustainPedal_ && splitZoneEnabled) voice.deferNoteOff();
         else voice.noteOff();
     }
 }
