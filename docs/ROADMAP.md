@@ -56,7 +56,7 @@
 - [x] Reproducible Circle Pi 4 cross-build and artifact upload in CI.
 - [x] Circle PWM stereo audio render loop and first Pi 4 cross-build/artifact.
 - [ ] Measure render deadlines and underruns on physical Pi 4 hardware.
-- [x] DIN MIDI UART note input and CZ tone-dump receive path (in-memory only).
+- [x] DIN MIDI UART note input and CZ tone-dump receive path (tones stored in selected SD-backed program slot).
 - [ ] USB MIDI host support, SysEx transmit and request/acknowledgement protocol.
 - [x] MiniDexed-style root `minicz1.ini` parser and Circle startup configuration (PWM sample rate, master volume, DIN UART/baud, MIDI channel, SysEx enable).
 - [x] SD tone-bank persistence with temporary-file promotion, backup recovery, CRC validation, selected-program persistence and `ToneBankEnabled` INI option.
