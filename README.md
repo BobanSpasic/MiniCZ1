@@ -10,7 +10,7 @@ Bare-metal Casio CZ-1 Phase Distortion synthesizer for Raspberry Pi 4, using Cir
 - Two independently shaped oscillator lines per voice, with native DCO/DCW/DCA envelope behavior.
 - CZ-1 performance modes: Normal, Tone Mix and Key Split.
 - 16-voice target polyphony, MIDI DIN/USB, and CZ-compatible SysEx.
-- Raspberry Pi 4 bare-metal runtime using Circle and MiniDexed-style SD-card deployment, INI configuration, PWM stereo audio and DIN MIDI.
+- Raspberry Pi 4 bare-metal runtime using Circle and MiniDexed-style SD-card deployment, INI configuration, PWM/I2S audio and DIN MIDI.
 - Hardware editor with HD44780 I2C as the first display target; SSD1306 and ST7789 planned.
 
 ## Current implementation
@@ -23,7 +23,7 @@ The current codebase is an expanding prototype, not a complete CZ-1 implementati
 - Six native envelope states integrated into the voice renderer, with provisional/calibration-pending mappings for pitch, phase distortion and amplitude.
 - Initial support for line modes, vibrato, detune, key follow, Noise-1 and Ring-1; other hidden modulation modes and hardware-accurate behavior remain incomplete.
 - Fixed-capacity 16-voice synth and MIDI byte-stream parser with note on/off, all-notes-off, panic, provisional +/-2-semitone pitch bend, CC1 modulation-wheel scaling of programmed native vibrato depth, CC7 volume and CC11 expression.
-- Circle Raspberry Pi 4 runtime with INI-configurable PWM/I2S sample rate, master volume, stereo channel swap, DIN UART selection/baud, MIDI channel filtering and SysEx enablement; direct tone-dump reception loads a successfully parsed tone into the synth's in-memory voice state.
+- Circle Raspberry Pi 4 runtime with INI-configurable PWM/I2S output, sample rate, chunk size, DAC I2C address, master volume, DIN UART selection/baud, MIDI channel filtering and SysEx enablement; direct tone-dump reception loads a successfully parsed tone into the synth's in-memory voice state.
 - Host CMake regression tests and a Circle Pi 4 cross-build workflow.
 
 ## Important limitations
@@ -91,4 +91,4 @@ The Circle image reads `minidexed.ini` first as a base hardware configuration, t
 | `MIDIInputEnabled` | `1` | Enable/disable DIN MIDI input |
 | `SysExEnabled` | `1` | Enable/disable CZ tone SysEx reception |
 
-Unknown keys are ignored, so a MiniDexed-derived hardware INI can retain unrelated display/button options. Display GPIO, I2S DAC selection and hardware override files are not wired up yet. Missing or invalid settings retain safe defaults. The file is read once during startup.
+Unknown keys are ignored, so a MiniDexed-derived hardware INI can retain unrelated display/button options. LCD/encoder GPIO, HDMI output and hardware-specific override files are not wired up yet. `ChannelsSwapped` is parsed, but the current mono renderer duplicates the same signal to both outputs, so swapping has no audible effect yet. Missing or invalid settings retain safe defaults. The file is read once during startup.
