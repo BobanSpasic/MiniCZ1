@@ -833,9 +833,10 @@ void CKernel::updateDisplay() noexcept {
             "MODULATION", "SPECIAL OUTPUT", "L2 WAVE 1", "L2 WAVE 2",
             "L2 WAVE 2 ENABLE", "L2 WINDOW", "TONE NAME CHAR", "TONE NAME VALUE",
             "EDIT LINE", "PITCH VELOCITY", "WAVE VELOCITY", "WAVE KEY FOLLOW",
-            "AMP ATTENUATION", "AMP KEY FOLLOW", "AMP VELOCITY"
+            "AMP ATTENUATION", "AMP KEY FOLLOW", "AMP VELOCITY",
+            "COPY LINE 1 > 2", "COPY LINE 2 > 1"
         };
-        const unsigned page = mEditorPage < 59u ? mEditorPage : 0u;
+        const unsigned page = mEditorPage < 61u ? mEditorPage : 0u;
         if (mCurrentOperation.mode() == 2u && page == 10u)
             std::snprintf(label, sizeof(label), "LOWER PORTAMENTO");
         else if (mCurrentOperation.mode() == 2u && page == 11u)
@@ -1276,7 +1277,8 @@ void CKernel::adjustPerformanceParameter(int direction) noexcept {
     case 34u: case 35u: case 36u: case 37u: case 38u: case 39u:
     case 40u: case 41u: case 42u: case 43u: case 44u: case 45u: case 46u:
     case 47u: case 48u: case 49u: case 50u: case 51u: case 52u:
-    case 53u: case 54u: case 55u: case 56u: case 57u: case 58u: {
+    case 53u: case 54u: case 55u: case 56u: case 57u: case 58u:
+    case 59u: case 60u: {
         minicz::CZ1Tone edited{};
         const std::uint8_t program = mToneEditSecondary
             ? static_cast<std::uint8_t>(mPerformance.performanceTone2 - 1u)
@@ -1457,6 +1459,12 @@ void CKernel::adjustPerformanceParameter(int direction) noexcept {
             }
             break;
         }
+        case 59u:
+            if (!minicz::copyCZ1ToneLine(edited, 0u, 1u)) return;
+            break;
+        case 60u:
+            if (!minicz::copyCZ1ToneLine(edited, 1u, 0u)) return;
+            break;
         default: return;
         }
         if (!edited.validNative()) {
@@ -1523,7 +1531,7 @@ void CKernel::pollControls() noexcept {
     if (!pressed && mButtonWasPressed && !mLongPressHandled &&
         now - mLastButtonTick >= 200000u) {
         if (mPerformanceEditMode) {
-            mEditorPage = static_cast<std::uint8_t>((mEditorPage + 1u) % 59u);
+            mEditorPage = static_cast<std::uint8_t>((mEditorPage + 1u) % 61u);
             updateDisplay();
         } else if (mVolumeEditMode) {
             mVolumeEditMode = false;
