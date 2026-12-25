@@ -41,3 +41,19 @@ The current repository contains no fabricated CZ SysEx implementation. The imple
 ## User tone bank storage
 
 MiniCZ1 maintains 64 program slots and persists them on the Circle target as `minicz1.bank` in the SD-card root. The version-2 (`MCZB`) format includes the selected program, a validity flag for each slot, all 144 raw bytes for each occupied slot, and a trailing CRC32. Version-1 banks remain readable and default the selected program to zero. Writes go through `minicz1.bank.tmp`; a valid previous primary is rotated to `minicz1.bank.bak`. Startup checks the primary first, then a CRC-valid temporary image left by an interrupted save, then the backup. The save path preserves a known-good backup when the primary is missing or corrupt. `ToneBankEnabled=0` disables automatic load/save. This is MiniCZ1's own storage format, not a Casio CZ-1 disk/bank image or a claim of CZ operation-memory compatibility.
+
+
+## Native CZ modulation modes
+
+The 16-bit native wave-control word stores the modulation selector in bits 5..3. MiniCZ1 now interprets it using the uPD933 register model (MAME `src/devices/sound/upd933.cpp`) and cross-checks the audible Ring/Noise behavior against the CZ renderer in Ravel_FM1 (`firmware/app/rv_synth.c`):
+
+| Raw selector | uPD933 behavior | MiniCZ1 status |
+|---:|---|---|
+| 0–1 | No pitch modulation; aliases | Implemented as normal two-line output |
+| 2 | Pitch modulation from the preceding line/voice sample | Implemented as line-1-derived pitch modulation; host-domain approximation |
+| 3 | Noise pitch modulation: 0 or +32 semitones, latched every 8 chip samples | Implemented with 40 kHz chip-clock accumulator |
+| 4–5 | Ring multiplication; selector 5 is an alias | Implemented as line-2 × line-1 |
+| 6 | Ring plus preceding-line pitch modulation | Implemented; pitch-source mapping is host-domain approximation |
+| 7 | Ring plus noise pitch modulation | Implemented |
+
+The noise latch is advanced against the uPD933 40 kHz clock rather than once per host audio sample, so the cadence remains meaningful at both 44.1 and 48 kHz. The pseudo-random source is deterministic per note for repeatable host tests; the original chip's noise source is not assumed to share this seed sequence. Ring output is the product of the two post-envelope line signals. Exact analog gain staging, hardware noise statistics, and the alternate-line pitch-modulation scale still require comparison against a physical CZ-1. The special output bit (bit 2), multi-tone performance modes and chorus remain separate work.
