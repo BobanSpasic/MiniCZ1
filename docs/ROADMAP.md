@@ -24,12 +24,13 @@
 - [x] Implement all eight window codes, including DoubleSaw aliases, independently of waveform selection.
 - [x] Preserve and render all 512 waveform1/waveform2/window combinations in host regression tests.
 - [ ] Classify redundant/reverse-equivalent results across the 512 combinations.
-- [ ] Complete hidden ring/noise modulation codes and special product-only output mode (Ring-1 product path and Noise-1 phase-rate perturbation now follow the Melodee reference; Noise-2 and Ring-2/3 remain unresolved).
+- [x] Implement paired-line uPD933 ring enable, alternate-line/noise pitch modulation and output-bit-2 subtract-previous behavior; host-domain pitch scaling and chip-global noise sequencing remain approximate.
 - [x] Integrate the uPD933 logarithmic DCA transfer table, attenuation/velocity sensitivity and key-follow rate scaling in the voice output path (hardware calibration remains).
 - [x] Implement native vibrato waveform selection, rate, delay and depth in the voice pitch path (control-clock interpolation and hardware calibration remain).
 - [x] Implement documented DCO detune and DCW key-follow; DCA key-follow scales envelope rate (hardware calibration remains).
 - [x] Integrate single-line, dual-line and duplicated-line voice modes with separate phase and envelope state; validate all native mode semantics against CZ-1.
-- [ ] Ring/noise modulation and CZ performance modes.
+- [x] Implement all uPD933 modulation control combinations (ring, alternate-line pitch, noise pitch and subtract-previous output) in the paired-line voice path.
+- [ ] CZ-1 multi-tone performance modes and physical validation of modulation levels.
 - [ ] Chorus and output conditioning.
 - [ ] Velocity, aftertouch, CZ operation memories and deeper controller mapping; the initial 64-slot user tone bank and CRC-protected SD persistence are implemented; full CZ operation-memory semantics remain pending.
 - [ ] Regression tests against documented reference vectors.
