@@ -20,26 +20,32 @@ CKernel::CKernel()
 }
 
 void CKernel::loadRuntimeConfig() noexcept {
-    FILE* file = std::fopen("minicz1.ini", "r");
-    if (file == nullptr) {
+    const char* files[] = {"minidexed.ini", "minicz1.ini"};
+    bool found = false;
+    for (const char* name : files) {
+        FILE* file = std::fopen(name, "r");
+        if (file == nullptr) continue;
+        found = true;
+        char contents[4096];
+        const std::size_t count = std::fread(contents, 1, sizeof(contents), file);
+        const bool complete = std::feof(file) != 0;
+        std::fclose(file);
+        if (!complete) {
+            mLogger.Write(GetKernelName(), LogWarning,
+                          "%s exceeds 4095 bytes; ignoring this file", name);
+            continue;
+        }
+        if (!minicz::parseRuntimeConfig(contents, count, mConfig)) {
+            mLogger.Write(GetKernelName(), LogWarning,
+                          "%s has invalid values; invalid entries ignored", name);
+        } else {
+            mLogger.Write(GetKernelName(), LogNotice,
+                          "Loaded runtime settings from %s", name);
+        }
+    }
+    if (!found) {
         mLogger.Write(GetKernelName(), LogNotice,
-                      "minicz1.ini not found; using built-in defaults");
-        return;
-    }
-
-    char contents[4096];
-    const std::size_t count = std::fread(contents, 1, sizeof(contents), file);
-    const bool complete = std::feof(file) != 0;
-    std::fclose(file);
-    if (!complete) {
-        mLogger.Write(GetKernelName(), LogWarning,
-                      "minicz1.ini exceeds 4095 bytes; defaults retained");
-        return;
-    }
-
-    if (!minicz::parseRuntimeConfig(contents, count, mConfig)) {
-        mLogger.Write(GetKernelName(), LogWarning,
-                      "minicz1.ini has invalid values; invalid entries ignored");
+                      "No INI file found; using built-in defaults");
     }
 
     if (mConfig.audioDevice != minicz::AudioDevice::Pwm) {
