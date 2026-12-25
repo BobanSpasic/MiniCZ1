@@ -19,7 +19,7 @@
 - [ ] Complete editor-value conversion, retaining raw machine values separately from 0–99 editor values.
 - [x] Decode DCO, DCW and DCA envelopes with native rate/target domains and sample-rate scaling.
 - [x] Integrate six native DCO/DCW/DCA envelope states into the voice path; native control domains currently drive the prototype oscillator and need renderer calibration.
-- [x] uPD933 phase transfer functions and independent phase-window behavior integrated into native voice lines; continuous fp32 phase, modulation and hardware calibration remain unfinished.
+- [x] uPD933 phase transfer functions and independent phase-window behavior integrated into native voice lines, including pitch-dependent DCW limiting; continuous fp32 phase, modulation timing and hardware calibration remain unfinished.
 - [x] Implement all eight raw waveform transfer codes, including Null, Resonance/Multi-Sine and Pulse2.
 - [x] Implement all eight window codes, including DoubleSaw aliases, independently of waveform selection.
 - [x] Preserve and render all 512 waveform1/waveform2/window combinations in host regression tests.
