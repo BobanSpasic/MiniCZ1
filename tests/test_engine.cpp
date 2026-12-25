@@ -94,6 +94,7 @@ int main() {
                     "CZ vibrato delay/rate/depth conversions round-trip every panel value");
         }
     }
+    std::uint16_t vibratoMachine = 0u;
     require(minicz::CZ1VibratoValueCodec::humanToMachine(
                 minicz::CZ1VibratoParameter::Rate, 50u, vibratoMachine) &&
             vibratoMachine == 0x09E0u,
