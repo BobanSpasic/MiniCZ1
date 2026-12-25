@@ -45,6 +45,7 @@ public:
     void setChorusParameters(bool enabled, std::uint8_t rate,
                              std::uint8_t depth, std::uint8_t mix) noexcept;
     void setSustainPedal(bool pressed) noexcept;
+    void setSplitSustainEnabled(bool lower, bool upper) noexcept;
     void noteOn(std::uint8_t note, std::uint8_t velocity) noexcept;
     void noteOff(std::uint8_t note) noexcept;
     void allNotesOff() noexcept;
@@ -81,6 +82,8 @@ private:
     float midiExpression_ = 1.0f;
     float masterVolume_ = 1.0f;
     bool sustainPedal_ = false;
+    bool lowerSustainEnabled_ = true;
+    bool upperSustainEnabled_ = true;
     struct ChorusState {
         static constexpr std::size_t BufferSize = 4096;
         std::array<float, BufferSize> left{};
