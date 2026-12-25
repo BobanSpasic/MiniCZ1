@@ -76,6 +76,10 @@ CZ1SysExResult CZ1SysEx::parseToneDump(const std::uint8_t* m,
         result.status = CZ1SysExStatus::InvalidNibble;
         return result;
     }
+    if (decodedBytes == CZ1Tone::Size && !result.tone.validNative()) {
+        result.status = CZ1SysExStatus::InvalidTone;
+        return result;
+    }
     if (decodedBytes == CZ1Tone::DataBytes) {
         for (std::size_t i = CZ1Tone::DataBytes; i < CZ1Tone::Size; ++i)
             result.tone.raw[i] = static_cast<std::uint8_t>(' ');
