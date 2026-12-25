@@ -8,6 +8,7 @@ CKernel::CKernel()
 : CStdlibAppStdio("MiniCZ1"),
   mSound(nullptr),
   mDINSerial(nullptr),
+  mI2CMaster(nullptr),
   mMidiParser(),
   mReceivedTone(),
   mDINReady(false),
@@ -78,10 +79,27 @@ CStdlibApp::TShutdownMode CKernel::Run() {
                       (mConfig.midiInputEnabled ? "unavailable" : "disabled"));
 
     if (mConfig.audioDevice == minicz::AudioDevice::I2S) {
-        // PCM5102A/PCM5122-compatible I2S DAC. The common PCM5102A boards
-        // do not require an I2C control interface.
+        // I2C bus 1 is the standard Pi 4 GPIO2/3 bus used by MiniDexed DACs.
+        mI2CMaster = new CI2CMaster(1);
+        if (!mI2CMaster->Initialize()) {
+            delete mI2CMaster;
+            mI2CMaster = nullptr;
+            mLogger.Write(GetKernelName(), LogWarning,
+                          "I2C bus 1 unavailable; I2S DAC auto-detection disabled");
+        }
+        if (mConfig.dacI2cAddress != 0u && mI2CMaster == nullptr) {
+            mLogger.Write(GetKernelName(), LogWarning,
+                          "Configured DACI2CAddress requires I2C; falling back to PWM");
+            mConfig.audioDevice = minicz::AudioDevice::Pwm;
+        }
+    }
+
+    if (mConfig.audioDevice == minicz::AudioDevice::I2S) {
+        // Circle probes PCM512x/WM8960 when I2C is available; address 0
+        // permits automatic detection and PCM5102A operation without control.
         mSound = new CI2SSoundBaseDevice(&mInterrupt, mConfig.sampleRate,
-                                         FramesPerBlock * 2u, FALSE, nullptr, 0);
+                                         FramesPerBlock * 2u, FALSE,
+                                         mI2CMaster, mConfig.dacI2cAddress);
     } else {
         mSound = new CPWMSoundBaseDevice(&mInterrupt, mConfig.sampleRate,
                                          FramesPerBlock * 2u);
@@ -92,6 +110,8 @@ CStdlibApp::TShutdownMode CKernel::Run() {
         mSound = nullptr;
         delete mDINSerial;
         mDINSerial = nullptr;
+        delete mI2CMaster;
+        mI2CMaster = nullptr;
         return ShutdownHalt;
     }
     mSound->SetWriteFormat(SoundFormatSigned16, 2);
@@ -142,6 +162,8 @@ CStdlibApp::TShutdownMode CKernel::Run() {
     mSound = nullptr;
     delete mDINSerial;
     mDINSerial = nullptr;
+    delete mI2CMaster;
+    mI2CMaster = nullptr;
     return ShutdownHalt;
 }
 
