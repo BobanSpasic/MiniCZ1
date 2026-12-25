@@ -73,6 +73,82 @@ CZ1SysExResult CZ1SysEx::parseToneDump(const std::uint8_t* m,
     return result;
 }
 
+CZ1OperationSysExResult CZ1SysEx::parseOperationMemoryDump(
+    const std::uint8_t* message, std::size_t size) noexcept {
+    CZ1OperationSysExResult result{};
+    if (message == nullptr) {
+        result.status = CZ1SysExStatus::NullInput;
+        return result;
+    }
+    constexpr std::size_t DataOffset = 6u;
+    constexpr std::size_t NibbleBytes = CZ1OperationMemory::Size * 2u;
+    constexpr std::size_t FrameSize = DataOffset + NibbleBytes + 1u;
+    if (size != FrameSize) {
+        result.status = CZ1SysExStatus::BadLength;
+        return result;
+    }
+    if (message[0] != 0xF0u || message[size - 1u] != 0xF7u) {
+        result.status = CZ1SysExStatus::BadFraming;
+        return result;
+    }
+    if (message[1] != 0x44u) {
+        result.status = CZ1SysExStatus::WrongManufacturer;
+        return result;
+    }
+    if (message[2] != 0u || message[3] != 0u ||
+        (message[4] & 0xF0u) != 0x70u) {
+        result.status = CZ1SysExStatus::WrongModel;
+        return result;
+    }
+    if (message[5] != 0x31u) {
+        result.status = CZ1SysExStatus::WrongCommand;
+        return result;
+    }
+    for (std::size_t i = 0; i < NibbleBytes; ++i) {
+        if (message[DataOffset + i] > 0x0Fu) {
+            result.status = CZ1SysExStatus::InvalidNibble;
+            return result;
+        }
+    }
+    if (!CZ1NibbleCodec::decode(message + DataOffset, NibbleBytes,
+                                result.operation.raw.data(),
+                                result.operation.raw.size())) {
+        result.status = CZ1SysExStatus::InvalidNibble;
+        return result;
+    }
+    if (!result.operation.valid()) {
+        result.status = CZ1SysExStatus::InvalidOperation;
+        return result;
+    }
+    result.channel = static_cast<std::uint8_t>(message[4] & 0x0Fu);
+    result.status = CZ1SysExStatus::Ok;
+    return result;
+}
+
+bool CZ1SysEx::encodeOperationMemoryDump(
+    const CZ1OperationMemory& operation, std::uint8_t channel,
+    std::uint8_t* output, std::size_t capacity,
+    std::size_t& written) noexcept {
+    written = 0u;
+    if (output == nullptr || channel > 15u || !operation.valid()) return false;
+    constexpr std::size_t DataOffset = 6u;
+    constexpr std::size_t NibbleBytes = CZ1OperationMemory::Size * 2u;
+    constexpr std::size_t FrameSize = DataOffset + NibbleBytes + 1u;
+    if (capacity < FrameSize) return false;
+    output[0] = 0xF0u;
+    output[1] = 0x44u;
+    output[2] = 0x00u;
+    output[3] = 0x00u;
+    output[4] = static_cast<std::uint8_t>(0x70u | channel);
+    output[5] = 0x31u;
+    if (!CZ1NibbleCodec::encode(operation.raw.data(), operation.raw.size(),
+                                output + DataOffset, capacity - DataOffset))
+        return false;
+    output[FrameSize - 1u] = 0xF7u;
+    written = FrameSize;
+    return true;
+}
+
 bool CZ1SysEx::encodeToneDump(const CZ1Tone& tone, std::uint8_t channel,
                               CZ1SysExFormat format, std::uint8_t command,
                               std::uint8_t* output, std::size_t capacity,
