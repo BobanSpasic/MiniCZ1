@@ -54,4 +54,10 @@ struct CZ1WaveConfig {
 // Decode the four MIDI-safe nibble bytes used for the two-byte wave control word.
 bool decodeCZ1WaveConfig(const std::uint8_t encoded[4], CZ1WaveConfig& out) noexcept;
 
+// Copy one native 57-byte oscillator line block to the other. The LINE 1
+// block also owns the global modulation/output bits, which are preserved when
+// LINE 2 is copied into it.
+bool copyCZ1ToneLine(CZ1Tone& tone, std::uint8_t sourceLine,
+                     std::uint8_t destinationLine) noexcept;
+
 } // namespace minicz
