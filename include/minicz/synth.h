@@ -29,12 +29,15 @@ public:
     void setMidiVolume(std::uint8_t value) noexcept;
     void setMidiExpression(std::uint8_t value) noexcept;
     void setMasterVolume(std::uint8_t value) noexcept;
+    void setChorusParameters(bool enabled, std::uint8_t rate,
+                             std::uint8_t depth, std::uint8_t mix) noexcept;
     void setSustainPedal(bool pressed) noexcept;
     void noteOn(std::uint8_t note, std::uint8_t velocity) noexcept;
     void noteOff(std::uint8_t note) noexcept;
     void allNotesOff() noexcept;
     void panic() noexcept;
     float process() noexcept;
+    void processStereo(float& left, float& right) noexcept;
 
     std::size_t activeVoiceCount() const noexcept;
 
@@ -53,6 +56,18 @@ private:
     float midiExpression_ = 1.0f;
     float masterVolume_ = 1.0f;
     bool sustainPedal_ = false;
+    struct ChorusState {
+        static constexpr std::size_t BufferSize = 4096;
+        std::array<float, BufferSize> left{};
+        std::array<float, BufferSize> right{};
+        float sampleRate = 48000.0f;
+        float phase = 0.0f;
+        float rateHz = 0.6f;
+        float depthSamples = 240.0f;
+        float mix = 0.35f;
+        std::size_t writeIndex = 0;
+        bool enabled = false;
+    } chorus_{};
 };
 
 } // namespace minicz
