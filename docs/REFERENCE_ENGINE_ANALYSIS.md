@@ -26,7 +26,8 @@ The inspected Melodee source makes several important architectural distinctions:
 4. **The oscillator is a phase-distortion model, not eight unrelated oscillator shapes.** The source evaluates native phase functions, phase windows and the carrier continuously. This is the key replacement for MiniCZ1's current analytical waveform approximations.
 5. **The amplitude path is nonlinear.** Melodee uses a logarithmic amplitude table/law rather than a linear gain mapping.
 6. **Rate and target decoding are parameter-specific.** The implementation decodes the native rate and level bytes per envelope type and applies key-follow, velocity response, detune and vibrato separately.
-7. **SysEx is a first-class compatibility requirement.** The Melodee notes describe native 144-byte tones, 128-byte legacy tone handling, and separate transfer commands. We must implement and test the Casio wire format independently rather than infer it from preset UI behavior.
+7. **Vibrato editor values are not raw machine values.** Melodee's `cz_panel.h` maps the three 0–99 panel values (delay, rate, depth) to distinct 16-bit machine fields; MiniCZ1 now ports this mapping in `CZ1VibratoValueCodec`, displays the stored panel byte, and updates the paired 16-bit field only when edited. Exhaustive 0–99 round-trip tests and the published RATE 50 (`0x09E0`) and DEPTH 99 (`0x0300`) vectors guard the mapping.
+8. **SysEx is a first-class compatibility requirement.** The Melodee notes describe native 144-byte tones, 128-byte legacy tone handling, and separate transfer commands. We must implement and test the Casio wire format independently rather than infer it from preset UI behavior.
 
 These findings are based on the source files and documentation listed below. They are a strong implementation reference, but they do not by themselves prove analog/audio parity with a physical CZ-1.
 
