@@ -1,5 +1,7 @@
 #include "minicz/cz1_sysex.h"
 
+#include <array>
+
 namespace minicz {
 
 CZ1SysExResult CZ1SysEx::parseToneDump(const std::uint8_t* m,
@@ -71,6 +73,53 @@ CZ1SysExResult CZ1SysEx::parseToneDump(const std::uint8_t* m,
     result.channel = static_cast<std::uint8_t>(m[4] & 0x0Fu);
     result.status = CZ1SysExStatus::Ok;
     return result;
+}
+
+
+bool CZ1SysEx::parseToneBank(const std::uint8_t* input, std::size_t length,
+                             CZ1Tone* tones, std::size_t capacity,
+                             std::size_t& count) noexcept {
+    count = 0u;
+    if (!input || !tones || length == 0u || capacity == 0u ||
+        capacity > MaxBankTones) return false;
+    std::array<CZ1Tone, MaxBankTones> staging{};
+    std::size_t offset = 0u;
+    std::size_t parsed = 0u;
+    while (offset < length) {
+        if (parsed >= capacity || input[offset] != 0xF0u) return false;
+        std::size_t end = offset + 1u;
+        while (end < length && input[end] != 0xF7u) ++end;
+        if (end >= length) return false;
+        const std::size_t frameLength = end - offset + 1u;
+        const CZ1SysExResult result = parseToneDump(input + offset, frameLength);
+        if (!result.valid()) return false;
+        staging[parsed++] = result.tone;
+        offset = end + 1u;
+    }
+    for (std::size_t i = 0; i < parsed; ++i) tones[i] = staging[i];
+    count = parsed;
+    return parsed != 0u;
+}
+
+bool CZ1SysEx::encodeToneBank(const CZ1Tone* tones, std::size_t count,
+                              std::uint8_t channel, CZ1SysExFormat format,
+                              std::uint8_t* output, std::size_t capacity,
+                              std::size_t& written) noexcept {
+    written = 0u;
+    if (!tones || !output || count == 0u || count > MaxBankTones) return false;
+    const std::size_t frameSize = format == CZ1SysExFormat::Native144 ? 295u :
+        format == CZ1SysExFormat::Legacy128 ? 263u : 0u;
+    if (frameSize == 0u || count > capacity / frameSize) return false;
+    for (std::size_t i = 0; i < count; ++i) {
+        std::size_t frameWritten = 0u;
+        if (!encodeToneDump(tones[i], channel, format, 0x30u,
+                            output + written, capacity - written, frameWritten)) {
+            written = 0u;
+            return false;
+        }
+        written += frameWritten;
+    }
+    return true;
 }
 
 bool CZ1SysEx::encodeToneDump(const CZ1Tone& tone, std::uint8_t channel,
