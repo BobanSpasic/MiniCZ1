@@ -269,6 +269,34 @@ int main() {
     require(czPd.process() >= -1.001f && czPd.process() <= 1.001f,
             "native CZ PD oscillator survives sample-rate change");
 
+    auto renderDcwLimit = [](float frequency, float dcw) {
+        minicz::CZ1PhaseDistortionOscillator oscillator;
+        oscillator.setSampleRate(48000.0f);
+        oscillator.setFrequency(frequency);
+        oscillator.setDcw(dcw);
+        minicz::CZ1WaveConfig control{};
+        control.line1 = minicz::CZ1Wave::Saw;
+        oscillator.setControl(control);
+        oscillator.reset();
+        std::array<float, 128> output{};
+        for (auto& sample : output) sample = oscillator.process();
+        return output;
+    };
+    const auto midPitchMaxDcw = renderDcwLimit(442.0f, 1023.0f);
+    const auto midPitchLimitedDcw = renderDcwLimit(442.0f, 933.0f);
+    float midPitchLimitError = 0.0f;
+    for (std::size_t i = 0; i < midPitchMaxDcw.size(); ++i)
+        midPitchLimitError += std::fabs(midPitchMaxDcw[i] - midPitchLimitedDcw[i]);
+    require(midPitchLimitError < 1.0e-6f,
+            "uPD933 pitch-dependent DCW limit clamps the 442 Hz phase window");
+    const auto highPitchMaxDcw = renderDcwLimit(5000.0f, 1023.0f);
+    const auto highPitchZeroDcw = renderDcwLimit(5000.0f, 0.0f);
+    float highPitchLimitError = 0.0f;
+    for (std::size_t i = 0; i < highPitchMaxDcw.size(); ++i)
+        highPitchLimitError += std::fabs(highPitchMaxDcw[i] - highPitchZeroDcw[i]);
+    require(highPitchLimitError < 1.0e-6f,
+            "uPD933 DCW limit reaches zero at the high-frequency boundary");
+
 
     // Native envelope byte layout and the separate DCO/DCW/DCA target domains.
     minicz::CZ1Tone envTone{};
