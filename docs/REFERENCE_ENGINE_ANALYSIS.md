@@ -29,7 +29,7 @@ The inspected Melodee source makes several important architectural distinctions:
 7. **Vibrato editor values are not raw machine values.** Melodee's `cz_panel.h` maps the three 0–99 panel values (delay, rate, depth) to distinct 16-bit machine fields; MiniCZ1 now ports this mapping in `CZ1VibratoValueCodec`, displays the stored panel byte, and updates the paired 16-bit field only when edited. Exhaustive 0–99 round-trip tests and the published RATE 50 (`0x09E0`) and DEPTH 99 (`0x0300`) vectors guard the mapping.
 8. **SysEx is a first-class compatibility requirement.** The Melodee notes describe native 144-byte tones, 128-byte legacy tone handling, and separate transfer commands. We must implement and test the Casio wire format independently rather than infer it from preset UI behavior.
 
-These findings are based on the source files and documentation listed below. They are a strong implementation reference, but they do not by themselves prove analog/audio parity with a physical CZ-1.
+These findings are based on the source files and documentation listed below. They are a strong implementation reference, but they do not by themselves prove analog/audio parity with a physical CZ-1. MiniCZ1 has also ported the native panel-value conversion for vibrato delay/rate/depth and the line-copy workflow from Melodee's CZ editor, with tests to ensure that the global modulation/output bits are not overwritten by a LINE 2 → LINE 1 copy.
 
 ### Native line and paired-wave routing
 
