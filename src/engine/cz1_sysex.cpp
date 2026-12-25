@@ -28,28 +28,43 @@ CZ1SysExResult CZ1SysEx::parseToneDump(const std::uint8_t* m,
         return result;
     }
 
-    // Casio's direct tone dump is command 0x30. The separate 0x10/0x11
-    // and 0x20/0x21 messages are request/transfer controls, not tone payloads.
-    // In particular, do not interpret a request's slot bytes as a tone body.
-    if (m[5] != 0x30u) {
+    std::size_t dataOffset = 0u;
+    std::size_t dataBytes = 0u;
+    if (m[5] == 0x30u) {
+        dataOffset = 6u;
+        if (size == 263u) {
+            result.format = CZ1SysExFormat::Legacy128;
+            dataBytes = 256u;
+        } else if (size == 295u) {
+            result.format = CZ1SysExFormat::Native144;
+            dataBytes = 288u;
+        } else {
+            result.status = CZ1SysExStatus::BadLength;
+            return result;
+        }
+    } else if (m[5] == 0x20u || m[5] == 0x21u) {
+        if (size < 8u || m[6] >= 64u) {
+            result.status = size < 8u ? CZ1SysExStatus::BadLength :
+                                        CZ1SysExStatus::BadFraming;
+            return result;
+        }
+        result.slot = m[6];
+        dataOffset = 7u;
+        if (m[5] == 0x20u && size == 264u) {
+            result.format = CZ1SysExFormat::Legacy128;
+            dataBytes = 256u;
+        } else if (m[5] == 0x21u && size == 296u) {
+            result.format = CZ1SysExFormat::Native144;
+            dataBytes = 288u;
+        } else {
+            result.status = CZ1SysExStatus::BadLength;
+            return result;
+        }
+    } else {
         result.status = CZ1SysExStatus::WrongCommand;
         return result;
     }
-    const std::size_t dataOffset = 6u;
-    std::size_t dataBytes = 0u;
-    if (size == 263u) {
-        result.format = CZ1SysExFormat::Legacy128;
-        dataBytes = 256u;
-    } else if (size == 295u) {
-        result.format = CZ1SysExFormat::Native144;
-        dataBytes = 288u;
-    } else {
-        result.status = CZ1SysExStatus::BadLength;
-        return result;
-    }
 
-    // Payload is bounded by the exact frame length above. Every wire byte
-    // must be a 4-bit value; the low nibble is transmitted first.
     for (std::size_t i = 0; i < dataBytes; ++i) {
         if (m[dataOffset + i] > 0x0Fu) {
             result.status = CZ1SysExStatus::InvalidNibble;
@@ -74,7 +89,6 @@ CZ1SysExResult CZ1SysEx::parseToneDump(const std::uint8_t* m,
     result.status = CZ1SysExStatus::Ok;
     return result;
 }
-
 
 bool CZ1SysEx::parseToneBank(const std::uint8_t* input, std::size_t length,
                              CZ1Tone* tones, std::size_t capacity,
@@ -119,6 +133,32 @@ bool CZ1SysEx::encodeToneBank(const CZ1Tone* tones, std::size_t count,
         }
         written += frameWritten;
     }
+    return true;
+}
+
+bool CZ1SysEx::encodeToneReceiveFrame(const CZ1Tone& tone, std::uint8_t channel,
+                                          std::uint8_t slot, CZ1SysExFormat format,
+                                          std::uint8_t* output, std::size_t capacity,
+                                          std::size_t& written) noexcept {
+    written = 0u;
+    if (!output || channel > 15u || slot >= 64u) return false;
+    if (format != CZ1SysExFormat::Legacy128 &&
+        format != CZ1SysExFormat::Native144) return false;
+    const bool native = format == CZ1SysExFormat::Native144;
+    if (native && !tone.validNative()) return false;
+    const std::size_t rawBytes = native ? CZ1Tone::Size : CZ1Tone::DataBytes;
+    const std::size_t dataBytes = rawBytes * 2u;
+    const std::size_t frameSize = 8u + dataBytes;
+    if (capacity < frameSize) return false;
+    output[0] = 0xF0u; output[1] = 0x44u;
+    output[2] = 0u; output[3] = 0u;
+    output[4] = static_cast<std::uint8_t>(0x70u | channel);
+    output[5] = native ? 0x21u : 0x20u;
+    output[6] = slot;
+    if (!CZ1NibbleCodec::encode(tone.raw.data(), rawBytes,
+                                output + 7u, capacity - 7u)) return false;
+    output[frameSize - 1u] = 0xF7u;
+    written = frameSize;
     return true;
 }
 
