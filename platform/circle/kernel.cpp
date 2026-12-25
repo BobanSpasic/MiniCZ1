@@ -26,6 +26,9 @@ CKernel::CKernel()
   mEncoderState(0),
   mEncoderAccumulator(0),
   mButtonWasPressed(false),
+  mLongPressHandled(false),
+  mVolumeEditMode(false),
+  mButtonDownTick(0),
   mLastButtonTick(0),
   mPcm{} {
     mSynth.setSampleRate(static_cast<float>(mConfig.sampleRate));
@@ -391,6 +394,9 @@ bool CKernel::initializeControlSurface() noexcept {
                                      mEncoderB.Read());
     mEncoderAccumulator = 0;
     mButtonWasPressed = false;
+    mLongPressHandled = false;
+    mVolumeEditMode = false;
+    mButtonDownTick = 0;
     mLastButtonTick = 0;
     updateDisplay();
     mLogger.Write(GetKernelName(), LogNotice,
@@ -414,19 +420,27 @@ void CKernel::updateDisplay() noexcept {
     line2[columns] = '\0';
 
     char label[41];
-    if (columns < 13u) {
-        std::snprintf(label, sizeof(label), "P%02u/%02u",
-                      static_cast<unsigned>(mSynth.currentProgram() + 1u), 64u);
+    if (mVolumeEditMode) {
+        std::snprintf(label, sizeof(label), "Master Volume");
+        std::memcpy(line1, label, std::min<std::size_t>(std::strlen(label), columns));
+        std::snprintf(label, sizeof(label), "%3u/128",
+                      static_cast<unsigned>(mConfig.masterVolume));
+        std::memcpy(line2, label, std::min<std::size_t>(std::strlen(label), columns));
     } else {
-        std::snprintf(label, sizeof(label), "Program %02u/%02u",
-                      static_cast<unsigned>(mSynth.currentProgram() + 1u), 64u);
+        if (columns < 13u) {
+            std::snprintf(label, sizeof(label), "P%02u/%02u",
+                          static_cast<unsigned>(mSynth.currentProgram() + 1u), 64u);
+        } else {
+            std::snprintf(label, sizeof(label), "Program %02u/%02u",
+                          static_cast<unsigned>(mSynth.currentProgram() + 1u), 64u);
+        }
+        std::memcpy(line1, label, std::min<std::size_t>(std::strlen(label), columns));
+        char toneName[17];
+        if (mSynth.currentToneName(toneName, sizeof(toneName)) && toneName[0] != '\0')
+            std::memcpy(line2, toneName, std::min<std::size_t>(std::strlen(toneName), columns));
+        else
+            std::memcpy(line2, "No tone loaded", 14u);
     }
-    std::memcpy(line1, label, std::min<std::size_t>(std::strlen(label), columns));
-    char toneName[17];
-    if (mSynth.currentToneName(toneName, sizeof(toneName)) && toneName[0] != '\0')
-        std::memcpy(line2, toneName, std::min<std::size_t>(std::strlen(toneName), columns));
-    else
-        std::memcpy(line2, "No tone loaded", 14u);
 
     const char clear[] = "\x1B[H\x1B[J";
     mLCD->Write(clear, sizeof(clear) - 1u);
@@ -452,6 +466,16 @@ void CKernel::stepProgram(int direction) noexcept {
     }
 }
 
+void CKernel::adjustMasterVolume(int direction) noexcept {
+    if (direction == 0) return;
+    const int next = static_cast<int>(mConfig.masterVolume) + direction;
+    const int bounded = next < 0 ? 0 : next > 128 ? 128 : next;
+    if (bounded == static_cast<int>(mConfig.masterVolume)) return;
+    mConfig.masterVolume = static_cast<std::uint8_t>(bounded);
+    mSynth.setMasterVolume(mConfig.masterVolume);
+    updateDisplay();
+}
+
 void CKernel::pollControls() noexcept {
     if (mLCD == nullptr) return;
     static const int8_t transitions[16] = {
@@ -466,17 +490,35 @@ void CKernel::pollControls() noexcept {
     mEncoderAccumulator += transitions[index];
     mEncoderState = state;
     if (mEncoderAccumulator >= 4) {
-        stepProgram(1);
+        if (mVolumeEditMode) adjustMasterVolume(1);
+        else stepProgram(1);
         mEncoderAccumulator = 0;
     } else if (mEncoderAccumulator <= -4) {
-        stepProgram(-1);
+        if (mVolumeEditMode) adjustMasterVolume(-1);
+        else stepProgram(-1);
         mEncoderAccumulator = 0;
     }
 
     const bool pressed = mEncoderButton.Read() == LOW;
     const u64 now = CTimer::GetClockTicks64();
-    if (pressed && !mButtonWasPressed && now - mLastButtonTick >= 200000u) {
-        stepProgram(1);
+    if (pressed && !mButtonWasPressed) {
+        mButtonDownTick = now;
+        mLongPressHandled = false;
+    }
+    if (pressed && !mLongPressHandled &&
+        now - mButtonDownTick >= 750000u) {
+        mVolumeEditMode = !mVolumeEditMode;
+        mLongPressHandled = true;
+        updateDisplay();
+    }
+    if (!pressed && mButtonWasPressed && !mLongPressHandled &&
+        now - mLastButtonTick >= 200000u) {
+        if (mVolumeEditMode) {
+            mVolumeEditMode = false;
+            updateDisplay();
+        } else {
+            stepProgram(1);
+        }
         mLastButtonTick = now;
     }
     mButtonWasPressed = pressed;
