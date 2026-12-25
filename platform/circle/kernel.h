@@ -103,4 +103,5 @@ private:
     bool mAudioNonFiniteWarningIssued = false;
     bool mAudioQueueWarningIssued = false;
     bool mAudioDeadlineWarningIssued = false;
+    bool mAudioWriteWarningIssued = false;
 };
