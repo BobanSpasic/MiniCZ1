@@ -70,6 +70,15 @@ int main() {
     invalid = mix;
     invalid.raw[14] = 0u;
     require(!bank.set(11u, invalid), "reject zero Tone Mix level");
+    invalid = mix;
+    invalid.raw[15] = 0x20u;
+    require(!invalid.valid(), "reject malformed Tone 2 fine-tune nibble encoding");
+    invalid = mix;
+    invalid.raw[16] = 0x30u;
+    require(!invalid.valid(), "reject Tone 2 coarse pitch outside documented 0..47 range");
+    invalid = split;
+    invalid.raw[18] = 0x80u;
+    require(!invalid.valid(), "reject unsupported Key Split lower octave code");
     require(!bank.set(64u, normal), "reject operation slot outside 64-slot bank");
 
     bank.setSelectedSlot(63u);
