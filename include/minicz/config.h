@@ -19,6 +19,7 @@ struct RuntimeConfig {
     bool channelsSwapped = false;
     std::uint8_t dacI2cAddress = 0;
     bool midiInputEnabled = true;
+    bool usbMidiEnabled = true;
     bool sysexEnabled = true;
     bool toneBankEnabled = true;
     bool operationMemoryEnabled = true;
