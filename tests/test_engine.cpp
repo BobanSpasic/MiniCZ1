@@ -143,8 +143,8 @@ int main() {
     require(restoredBankSynth.importToneBank(savedBank.data(), savedBank.size()),
             "synth imports its program bank");
     require(restoredBankSynth.hasProgram(0u) && restoredBankSynth.hasProgram(5u) &&
-            restoredBankSynth.currentProgram() == 0u,
-            "synth restores tone slots and selects the first populated program");
+            restoredBankSynth.currentProgram() == 5u,
+            "synth restores tone slots and previously selected program");
     require(restoredBankSynth.selectProgram(5u),
             "restored synth can select another saved tone");
 
