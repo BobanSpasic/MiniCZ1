@@ -1,0 +1,43 @@
+#include "minicz/config.h"
+
+#include <cassert>
+#include <cstring>
+
+int main() {
+    minicz::RuntimeConfig config;
+    const char ini[] =
+        "# MiniDexed-compatible root INI\n"
+        "SoundDevice=i2s\n"
+        "SampleRate=44100\n"
+        "MIDIBaudRate=31250\n"
+        "DINUARTDevice=1\n"
+        "MIDIChannel=5\n"
+        "MasterVolume=96\n"
+        "MIDIInputEnabled=0\n"
+        "SysExEnabled=yes\n"
+        "LCDEnabled=1\n"
+        "[Display]\n"
+        "LCDColumns=16\n";
+    assert(minicz::parseRuntimeConfig(ini, std::strlen(ini), config));
+    assert(config.audioDevice == minicz::AudioDevice::I2S);
+    assert(config.sampleRate == 44100);
+    assert(config.midiBaudRate == 31250);
+    assert(config.dinUartDevice == 1);
+    assert(config.midiChannel == 5);
+    assert(config.masterVolume == 96);
+    assert(!config.midiInputEnabled);
+    assert(config.sysexEnabled);
+
+    const char invalid[] = "MIDIChannel=17\nMasterVolume=200\nSampleRate=22050\n";
+    assert(!minicz::parseRuntimeConfig(invalid, std::strlen(invalid), config));
+    assert(config.midiChannel == 5);
+    assert(config.masterVolume == 96);
+    assert(config.sampleRate == 44100);
+
+    minicz::RuntimeConfig defaults;
+    assert(defaults.audioDevice == minicz::AudioDevice::Pwm);
+    assert(defaults.sampleRate == 48000);
+    assert(defaults.midiChannel == 0);
+    assert(defaults.masterVolume == 127);
+    return 0;
+}
