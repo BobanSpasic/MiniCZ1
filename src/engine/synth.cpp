@@ -68,6 +68,9 @@ bool Synth::setSecondaryTone(const CZ1Tone& tone) noexcept {
 bool Synth::setPerformance(CZ1PerformanceMode mode, std::uint8_t splitPoint,
                            std::uint8_t level1, std::uint8_t level2,
                            bool tone1Enabled, bool tone2Enabled) noexcept {
+    if (mode != CZ1PerformanceMode::Normal &&
+        mode != CZ1PerformanceMode::ToneMix &&
+        mode != CZ1PerformanceMode::KeySplit) return false;
     if (mode != CZ1PerformanceMode::Normal && !hasSecondaryTone_) return false;
     if (level1 < 1u || level1 > 15u || level2 < 1u || level2 > 15u)
         return false;
