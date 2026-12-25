@@ -14,6 +14,17 @@ void Synth::setVoiceParameters(const VoiceParameters& parameters) noexcept {
     for (auto& voice : voices_) voice.setParameters(parameters_);
 }
 
+void Synth::setTone(const CZ1Tone& tone) noexcept {
+    tone_ = tone;
+    hasTone_ = true;
+    for (auto& voice : voices_) voice.setTone(tone_);
+}
+
+void Synth::clearTone() noexcept {
+    hasTone_ = false;
+    for (auto& voice : voices_) voice.clearTone();
+}
+
 void Synth::noteOn(std::uint8_t note, std::uint8_t velocity) noexcept {
     if (velocity == 0) {
         noteOff(note);
@@ -36,6 +47,7 @@ void Synth::noteOn(std::uint8_t note, std::uint8_t velocity) noexcept {
     }
 
     voices_[selected].setParameters(parameters_);
+    if (hasTone_) voices_[selected].setTone(tone_);
     voices_[selected].noteOn(note, static_cast<float>(velocity) / 127.0f);
     age_[selected] = ++ageCounter_;
 }
@@ -58,8 +70,6 @@ void Synth::panic() noexcept {
 float Synth::process() noexcept {
     float mix = 0.0f;
     for (auto& voice : voices_) mix += voice.process();
-    // Conservative fixed headroom for dense chords; final limiter belongs
-    // in the platform output stage and must be tested at hardware sample rate.
     return std::clamp(mix * 0.25f, -1.0f, 1.0f);
 }
 
