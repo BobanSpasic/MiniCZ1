@@ -48,9 +48,9 @@ void CKernel::loadRuntimeConfig() noexcept {
                       "No INI file found; using built-in defaults");
     }
 
-    if (mConfig.audioDevice != minicz::AudioDevice::Pwm) {
+    if (mConfig.audioDevice == minicz::AudioDevice::HDMI) {
         mLogger.Write(GetKernelName(), LogWarning,
-                      "Configured audio backend is not implemented; using PWM");
+                      "HDMI audio is not available in this Circle target; using PWM");
         mConfig.audioDevice = minicz::AudioDevice::Pwm;
     }
     mSynth.setSampleRate(static_cast<float>(mConfig.sampleRate));
@@ -61,7 +61,8 @@ CStdlibApp::TShutdownMode CKernel::Run() {
     mLogger.Write(GetKernelName(), LogNotice, "MiniCZ1 Circle Pi 4 firmware starting");
     loadRuntimeConfig();
     mLogger.Write(GetKernelName(), LogNotice,
-                  "Audio: PWM %u Hz, master volume %u/127",
+                  "Audio: %s at %u Hz, master volume %u/128",
+                  mConfig.audioDevice == minicz::AudioDevice::I2S ? "I2S" : "PWM",
                   static_cast<unsigned>(mConfig.sampleRate),
                   static_cast<unsigned>(mConfig.masterVolume));
 
@@ -76,8 +77,15 @@ CStdlibApp::TShutdownMode CKernel::Run() {
                   mDINReady ? "31250 baud active" :
                       (mConfig.midiInputEnabled ? "unavailable" : "disabled"));
 
-    mSound = new CPWMSoundBaseDevice(&mInterrupt, mConfig.sampleRate,
-                                     FramesPerBlock * 2u);
+    if (mConfig.audioDevice == minicz::AudioDevice::I2S) {
+        // PCM5102A/PCM5122-compatible I2S DAC. The common PCM5102A boards
+        // do not require an I2C control interface.
+        mSound = new CI2SSoundBaseDevice(&mInterrupt, mConfig.sampleRate,
+                                         FramesPerBlock * 2u, FALSE, nullptr, 0);
+    } else {
+        mSound = new CPWMSoundBaseDevice(&mInterrupt, mConfig.sampleRate,
+                                         FramesPerBlock * 2u);
+    }
     if (!mSound->AllocateQueueFrames(QueueFrames)) {
         mLogger.Write(GetKernelName(), LogPanic, "Cannot allocate PWM audio queue");
         delete mSound;
@@ -95,8 +103,9 @@ CStdlibApp::TShutdownMode CKernel::Run() {
                 ? (sample < -1.0f ? -1.0f : sample > 1.0f ? 1.0f : sample)
                 : 0.0f;
             const int16_t pcm = static_cast<int16_t>(bounded * 32767.0f);
-            mPcm[2u * i] = pcm;
-            mPcm[2u * i + 1u] = pcm;
+            const unsigned left = mConfig.channelsSwapped ? 1u : 0u;
+            mPcm[2u * i + left] = pcm;
+            mPcm[2u * i + (left ^ 1u)] = pcm;
         }
         if (mSound->Write(mPcm, sizeof(mPcm)) != static_cast<int>(sizeof(mPcm)))
             break;
@@ -120,8 +129,9 @@ CStdlibApp::TShutdownMode CKernel::Run() {
                     ? (sample < -1.0f ? -1.0f : sample > 1.0f ? 1.0f : sample)
                     : 0.0f;
                 const int16_t pcm = static_cast<int16_t>(bounded * 32767.0f);
-                mPcm[2u * i] = pcm;
-                mPcm[2u * i + 1u] = pcm;
+                const unsigned left = mConfig.channelsSwapped ? 1u : 0u;
+                mPcm[2u * i + left] = pcm;
+                mPcm[2u * i + (left ^ 1u)] = pcm;
             }
             if (mSound->Write(mPcm, sizeof(mPcm)) != static_cast<int>(sizeof(mPcm)))
                 break;
