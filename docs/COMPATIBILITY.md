@@ -57,3 +57,8 @@ The 16-bit native wave-control word stores independent modulation controls in bi
 | 7 | Ring plus noise pitch modulation | Both effects applied to paired line B |
 
 The noise latch is advanced against the uPD933's 40 kHz internal sample clock (4.48 MHz / 112 clocks), not the host audio sample rate, and updates every eight chip samples. The pseudo-random source is deterministic per note for repeatable host tests; the original chip's random sequence is not reproduced. Ring multiplies line B by line A and then contributes to the normal pair sum. Output bit 2 subtracts the preceding line from that sum, leaving line B alone, or only the ring product when ring is enabled. The line-B pitch modulation conversion is still an approximation of MAME's signed 7.9-semitone accumulator. Global chip-wide random sequencing, exact gain staging, and physical CZ-1 comparison remain outstanding.
+
+
+## Pitch-dependent DCW limit
+
+The phase-distortion renderer now applies the uPD933 pitch-dependent DCW ceiling from MAME's `update_pitch_step()`: `dcw_limit = 0x400 - min(0x400, pitch_step >> (PITCH_SHIFT - 2))`. Using the 40 kHz chip phase clock, this is approximately `1024 - frequency_hz * 0.2048`. Regression tests verify the clamp at 442 Hz and the zero-DCW boundary at 5 kHz. This is the digital phase-window limit; analog output filtering and high-note alias behavior still require hardware comparison.
