@@ -757,7 +757,46 @@ void CKernel::updateDisplay() noexcept {
     line2[columns] = '\0';
 
     char label[41];
-    if (mVolumeEditMode) {
+    if (mPerformanceEditMode) {
+        static const char* pages[] = {
+            "MASTER VOLUME", "OP MEMORY SLOT", "BEND RANGE", "AFTERTOUCH MOD",
+            "AFTERTOUCH AMP", "PORTAMENTO TIME", "PORTAMENTO SWEEP",
+            "GLIDE TIME", "GLIDE NOTE", "MODULATION", "PORTAMENTO", "GLIDE", "CHORUS"
+        };
+        const unsigned page = mEditorPage < 13u ? mEditorPage : 0u;
+        std::snprintf(label, sizeof(label), "%s", pages[page]);
+        std::memcpy(line1, label, std::min<std::size_t>(std::strlen(label), columns));
+        unsigned value = 0u;
+        if (page == 0u) value = mConfig.masterVolume;
+        else if (page == 1u) value = mConfig.operationMemorySlot;
+        else if (mHasCurrentOperation) {
+            switch (page) {
+            case 2u: value = mCurrentOperation.raw[6]; break;
+            case 3u: value = mCurrentOperation.raw[7]; break;
+            case 4u: value = mCurrentOperation.raw[8]; break;
+            case 5u: value = mCurrentOperation.raw[1]; break;
+            case 6u: value = mCurrentOperation.raw[2]; break;
+            case 7u: value = mCurrentOperation.raw[3]; break;
+            case 8u: value = mCurrentOperation.raw[4] & 0x3Fu; break;
+            case 9u: value = mCurrentOperation.raw[5]; break;
+            case 10u: value = mCurrentOperation.raw[9]; break;
+            case 11u: value = mCurrentOperation.raw[9]; break;
+            case 12u: value = mPerformance.chorusEnabled ? 1u : 0u; break;
+            default: break;
+            }
+        }
+        if (page == 8u && mHasCurrentOperation && (mCurrentOperation.raw[4] & 0x40u))
+            std::snprintf(label, sizeof(label), "-%u", value);
+        else if (page == 1u)
+            std::snprintf(label, sizeof(label), "%02u/64", value);
+        else if (page == 0u)
+            std::snprintf(label, sizeof(label), "%03u/128", value);
+        else if (page == 6u || page == 9u || page == 10u || page == 11u || page == 12u)
+            std::snprintf(label, sizeof(label), "%s", value ? "ON" : "OFF");
+        else
+            std::snprintf(label, sizeof(label), "%u", value);
+        std::memcpy(line2, label, std::min<std::size_t>(std::strlen(label), columns));
+    } else if (mVolumeEditMode) {
         std::snprintf(label, sizeof(label), "Master Volume");
         std::memcpy(line1, label, std::min<std::size_t>(std::strlen(label), columns));
         std::snprintf(label, sizeof(label), "%3u/128",
@@ -890,11 +929,13 @@ void CKernel::pollControls() noexcept {
     mEncoderAccumulator += transitions[index];
     mEncoderState = state;
     if (mEncoderAccumulator >= 4) {
-        if (mVolumeEditMode) adjustMasterVolume(1);
+        if (mPerformanceEditMode) adjustPerformanceParameter(1);
+        else if (mVolumeEditMode) adjustMasterVolume(1);
         else stepProgram(1);
         mEncoderAccumulator = 0;
     } else if (mEncoderAccumulator <= -4) {
-        if (mVolumeEditMode) adjustMasterVolume(-1);
+        if (mPerformanceEditMode) adjustPerformanceParameter(-1);
+        else if (mVolumeEditMode) adjustMasterVolume(-1);
         else stepProgram(-1);
         mEncoderAccumulator = 0;
     }
@@ -907,13 +948,17 @@ void CKernel::pollControls() noexcept {
     }
     if (pressed && !mLongPressHandled &&
         now - mButtonDownTick >= 750000u) {
-        mVolumeEditMode = !mVolumeEditMode;
+        if (mPerformanceEditMode) mPerformanceEditMode = false;
+        else { mPerformanceEditMode = true; mEditorPage = 0u; }
         mLongPressHandled = true;
         updateDisplay();
     }
     if (!pressed && mButtonWasPressed && !mLongPressHandled &&
         now - mLastButtonTick >= 200000u) {
-        if (mVolumeEditMode) {
+        if (mPerformanceEditMode) {
+            mEditorPage = static_cast<std::uint8_t>((mEditorPage + 1u) % 13u);
+            updateDisplay();
+        } else if (mVolumeEditMode) {
             mVolumeEditMode = false;
             updateDisplay();
         } else {
