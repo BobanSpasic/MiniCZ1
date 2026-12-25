@@ -63,3 +63,8 @@ The Circle audio path and host renderer share the portable `convertStereoToPcm16
 ## USB MIDI host input
 
 The Circle Pi 4 target initializes Circle's xHCI host controller when `USBMIDIEnabled=1` (default). It discovers up to four USB Audio Class MIDI 1.0 devices (`umidi1` through `umidi4`), registers packet handlers, polls plug-and-play changes in the main task loop, and maintains an independent MIDI byte parser for each device. MIDI cable 0 is routed through the same event handler as DIN input. Connect USB MIDI devices before boot or hot-plug them after startup. This is a build-level implementation; actual adapter/controller interoperability still requires Pi 4 testing.
+
+
+## MIDI output and manual tone export
+
+`MIDIOutputEnabled=1` enables the DIN UART transmitter at 31,250 baud. `USBMIDIEnabled=1` enables Circle USB MIDI host input/output. In the front-panel performance/tone editor, cycle to page 61 (`SEND TONE SYSEX`) and press the encoder button to transmit the currently selected/edited tone as a native 144-byte direct 0x30 dump. The action sends to the configured DIN output and every discovered USB MIDI device on cable 0. This is a direct tone dump, not the CZ request/acknowledgement protocol; connect the correct MIDI output wiring and verify the target device's receive behavior before relying on it.
