@@ -14,6 +14,8 @@ public:
 
     void setSampleRate(float sampleRate) noexcept;
     void setVoiceParameters(const VoiceParameters& parameters) noexcept;
+    void setTone(const CZ1Tone& tone) noexcept;
+    void clearTone() noexcept;
     void noteOn(std::uint8_t note, std::uint8_t velocity) noexcept;
     void noteOff(std::uint8_t note) noexcept;
     void allNotesOff() noexcept;
@@ -26,6 +28,8 @@ private:
     std::array<Voice, VoiceCount> voices_{};
     std::array<std::uint32_t, VoiceCount> age_{};
     VoiceParameters parameters_{};
+    CZ1Tone tone_{};
+    bool hasTone_ = false;
     std::uint32_t ageCounter_ = 0;
 };
 
