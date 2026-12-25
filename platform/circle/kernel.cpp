@@ -88,7 +88,10 @@ void CKernel::loadRuntimeConfig() noexcept {
 CStdlibApp::TShutdownMode CKernel::Run() {
     mLogger.Write(GetKernelName(), LogNotice, "MiniCZ1 Circle Pi 4 firmware starting");
     loadRuntimeConfig();
-    if (mConfig.toneBankEnabled) loadToneBank();
+    if (mConfig.toneBankEnabled) {
+        loadToneBank();
+        loadToneSysExBank();
+    }
     loadOperationMemory();
     mLogger.Write(GetKernelName(), LogNotice,
                   "Audio: %s at %u Hz, master volume %u/128",
@@ -360,6 +363,47 @@ void CKernel::loadToneBank() noexcept {
     }
     mLogger.Write(GetKernelName(), LogNotice,
                   "No valid tone bank found; waiting for incoming CZ tone dumps");
+}
+
+
+void CKernel::loadToneSysExBank() noexcept {
+    // 64 native 144-byte frames are the largest supported concatenated bank.
+    static std::array<std::uint8_t, 64u * 295u> bytes{};
+    static std::array<minicz::CZ1Tone, 64u> tones{};
+    FILE* file = std::fopen("minicz1.syx", "rb");
+    if (file == nullptr) return;
+    const std::size_t count = std::fread(bytes.data(), 1u, bytes.size(), file);
+    const bool complete = std::feof(file) != 0 && std::fgetc(file) == EOF;
+    std::fclose(file);
+    if (!complete) {
+        mLogger.Write(GetKernelName(), LogWarning,
+                      "minicz1.syx exceeds the 64-tone import limit or could not be read completely");
+        return;
+    }
+    std::size_t toneCount = 0u;
+    if (!minicz::CZ1SysEx::parseToneBank(bytes.data(), count, tones.data(),
+                                         tones.size(), toneCount)) {
+        mLogger.Write(GetKernelName(), LogWarning,
+                      "minicz1.syx is not a valid concatenated Casio CZ tone bank");
+        return;
+    }
+    for (std::size_t i = 0; i < toneCount; ++i) {
+        if (!mSynth.storeProgramTone(static_cast<std::uint8_t>(i), tones[i])) {
+            mLogger.Write(GetKernelName(), LogWarning,
+                          "Could not import tone %u from minicz1.syx",
+                          static_cast<unsigned>(i + 1u));
+            return;
+        }
+    }
+    if (toneCount != 0u) mSynth.selectProgram(0u);
+    if (!saveToneBank()) {
+        mLogger.Write(GetKernelName(), LogWarning,
+                      "Imported minicz1.syx but could not persist minicz1.bank");
+        return;
+    }
+    mLogger.Write(GetKernelName(), LogNotice,
+                  "Imported %u CZ tones from minicz1.syx",
+                  static_cast<unsigned>(toneCount));
 }
 
 bool CKernel::saveToneBank() noexcept {
