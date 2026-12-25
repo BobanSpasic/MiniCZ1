@@ -63,7 +63,8 @@
 - [ ] Physical SD-card write/power-loss validation and hardware-specific display/audio override integration.
 - [x] I2S audio output through Circle with optional I2C DAC detection; PCM5102A operation without I2C control.
 - [ ] HDMI audio backend.
-- [ ] HD44780 I2C panel first; SSD1306 and ST7789 follow.
+- [x] Initial HD44780 I2C status display and rotary encoder program navigation, configurable through the MiniDexed-style INI.
+- [ ] Full tone editing menus, SSD1306/ST7789 support and physical panel validation.
 - [ ] Physical boot, audio timing, MIDI and storage validation.
 
 ## Milestone 4 — release quality
