@@ -100,7 +100,8 @@ CStdlibApp::TShutdownMode CKernel::Run() {
             delete mI2CMaster;
             mI2CMaster = nullptr;
             mLogger.Write(GetKernelName(), LogWarning,
-                          "I2C bus 1 unavailable; I2S DAC auto-detection disabled");
+                          "I2C controller %u unavailable; LCD/DAC control disabled",
+                          static_cast<unsigned>(mConfig.i2cDevice));
         }
         if (mConfig.dacI2cAddress != 0u && mI2CMaster == nullptr) {
             mLogger.Write(GetKernelName(), LogWarning,
