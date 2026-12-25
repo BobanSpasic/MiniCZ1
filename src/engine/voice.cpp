@@ -209,6 +209,9 @@ void Voice::setAftertouchParameters(std::uint8_t modulationDepth,
 
 void Voice::noteOn(std::uint8_t note, float velocity) noexcept {
     sustainDeferred_ = false;
+    pitchTransitionSemitones_ = 0.0f;
+    pitchTransitionStep_ = 0.0f;
+    pitchTransitionSamples_ = 0u;
     note_ = note;
     velocity_ = std::clamp(velocity, 0.0f, 1.0f);
     const float baseHz = midiNoteToHz(note_);
