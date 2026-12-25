@@ -71,6 +71,7 @@ private:
     std::uint8_t mToneEditEnvelope = 0;
     std::uint8_t mToneEditStage = 0;
     std::uint8_t mToneNameIndex = 0;
+    std::uint8_t mToneEditLine = 0;
     std::uint8_t mEditorPage;
     unsigned mChunkWords;
     int mEncoderState;
