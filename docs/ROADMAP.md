@@ -40,7 +40,8 @@
 - [x] Apply operation-memory portamento time/sweep and glide note/time as sample-accurate per-voice pitch ramps; decode native NORMAL/TONE MIX/KEY SPLIT effect flags, including independent Key Split lower/upper enables.
 - [x] Add a 24-page HD44780/encoder performance editor for operation-memory slot, Normal/Tone Mix/Key Split mode, secondary-tone assignment, Tone Mix/Key Split levels, split point, Tone Mix fine/coarse pitch offsets, Key Split octave shifts, bend range, aftertouch, independent lower/upper Key Split portamento/glide, modulation enable and chorus; edits apply live and persist to the selected operation slot.
 - [x] Add initial front-panel native tone editing for line mode/octave, detune, vibrato and all six eight-stage DCO/DCW/DCA envelope sets, preserving raw machine values and sustain/end markers.
-- [ ] Add verified human-value conversion tables, waveform/window/modulation editing, tone naming and remaining native tone fields; validate panel navigation on physical hardware.
+- [x] Add raw waveform/window selection for both lines, line-2 enable, modulation selector and special modulation-output control while preserving unrelated control-word bits.
+- [ ] Add verified human-value conversion tables, tone naming and remaining native tone fields; validate panel navigation on physical hardware.
 - [ ] Calibrate the CZ-1 portamento/glide time-unit-to-milliseconds curve and SOLO/legato behavior against hardware; native SysEx request/response transfer and physical round-trip validation remain.
 - [ ] Regression tests against documented reference vectors.
 
