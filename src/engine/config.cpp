@@ -137,6 +137,27 @@ bool parseRuntimeConfig(const char* data, std::size_t length,
         } else if (equalIgnoreCase(key, "ChorusMix")) {
             valid = number(value, 0, 127, parsed);
             if (valid) config.chorusMix = static_cast<std::uint8_t>(parsed);
+        } else if (equalIgnoreCase(key, "PerformanceMode")) {
+            if (equalIgnoreCase(value, "normal")) config.performanceMode = 0u;
+            else if (equalIgnoreCase(value, "tonemix") || equalIgnoreCase(value, "tone_mix")) config.performanceMode = 1u;
+            else if (equalIgnoreCase(value, "keysplit") || equalIgnoreCase(value, "key_split")) config.performanceMode = 2u;
+            else valid = false;
+        } else if (equalIgnoreCase(key, "PerformanceTone2")) {
+            valid = number(value, 1, 64, parsed);
+            if (valid) config.performanceTone2 = static_cast<std::uint8_t>(parsed);
+        } else if (equalIgnoreCase(key, "SplitPoint")) {
+            valid = number(value, 1, 127, parsed);
+            if (valid) config.splitPoint = static_cast<std::uint8_t>(parsed);
+        } else if (equalIgnoreCase(key, "Tone1Level")) {
+            valid = number(value, 1, 15, parsed);
+            if (valid) config.tone1Level = static_cast<std::uint8_t>(parsed);
+        } else if (equalIgnoreCase(key, "Tone2Level")) {
+            valid = number(value, 1, 15, parsed);
+            if (valid) config.tone2Level = static_cast<std::uint8_t>(parsed);
+        } else if (equalIgnoreCase(key, "Tone1Enabled")) {
+            valid = booleanValue(value, config.tone1Enabled);
+        } else if (equalIgnoreCase(key, "Tone2Enabled")) {
+            valid = booleanValue(value, config.tone2Enabled);
         } else if (equalIgnoreCase(key, "LCDEnabled")) {
             valid = booleanValue(value, config.lcdEnabled);
         } else if (equalIgnoreCase(key, "I2CDevice")) {
