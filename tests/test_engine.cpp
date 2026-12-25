@@ -271,6 +271,33 @@ int main() {
     require(waveformDifference > 0.01f,
             "native voice renderer responds to the CZ waveform control word");
 
+    auto renderVibrato = [](bool enabled) {
+        minicz::CZ1Tone tone{};
+        tone.raw[0] = 0u;
+        tone.raw[4] = enabled ? 0x04u : 0u; // Saw vibrato, or off.
+        tone.raw[9] = 0x00u;
+        tone.raw[10] = 0x20u;               // Native vibrato rate.
+        tone.raw[13] = enabled ? 0x01u : 0u; // Small nonzero depth.
+        tone.raw[54] = 1u; tone.raw[55] = 0x7Fu; tone.raw[56] = 0x80u;
+        tone.raw[37] = 1u; tone.raw[38] = 0x7Fu; tone.raw[39] = 0xFFu;
+        tone.raw[20] = 1u; tone.raw[21] = 0x7Fu; tone.raw[22] = 0xFFu;
+        tone.raw[23] = 0x7Fu; tone.raw[24] = 0u;
+        minicz::Voice voice;
+        voice.setSampleRate(48000.0f);
+        voice.setTone(tone);
+        voice.noteOn(60u, 1.0f);
+        std::array<float, 1024> samples{};
+        for (auto& sample : samples) sample = voice.process();
+        return samples;
+    };
+    const auto noVibrato = renderVibrato(false);
+    const auto withVibrato = renderVibrato(true);
+    float vibratoDifference = 0.0f;
+    for (std::size_t i = 0; i < noVibrato.size(); ++i)
+        vibratoDifference += std::fabs(noVibrato[i] - withVibrato[i]);
+    require(vibratoDifference > 0.01f,
+            "native CZ vibrato rate and depth alter the rendered pitch");
+
     // LINE1+1' duplicates line-A patch parameters but retains two independent
     // envelope/phase states; it must remain finite and audible.
     auto doubledTone = minicz::CZ1Tone{};
