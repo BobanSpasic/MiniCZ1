@@ -7,7 +7,7 @@
 - [x] Fixed-capacity 16-voice allocation and deterministic oldest-voice stealing.
 - [x] Initial host CI run #20 passed.
 - [x] Analyze Melodee/VintageS native CZ engine and document reference architecture.
-- [x] Implement native uPD933 Ring-1/Ring-3 and Noise-1/Noise-2 selector paths, including 40 kHz / 8-chip-sample noise pitch latching.
+- [x] Implement uPD933 paired-line ring multiplication, alternate-line/noise pitch modulation and subtract-previous output routing, with 40 kHz / 8-chip-sample noise pitch latching.
 - [x] Implement alternate-line pitch-modulation selector paths from the MAME uPD933 register model (host-domain scaling remains provisional).
 - [ ] Complete hardware-calibrated native CZ/uPD933 behavior, special output mode, chorus and performance modes.
 
