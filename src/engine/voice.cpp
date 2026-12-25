@@ -75,10 +75,12 @@ void Voice::configureNativeEnvelopes() noexcept {
     constexpr CZ1EnvelopeDomain domains[3] = {
         CZ1EnvelopeDomain::DCO, CZ1EnvelopeDomain::DCW, CZ1EnvelopeDomain::DCA
     };
+    const bool duplicateLineA = (nativeTone_.raw[0] & 0x03u) == 2u;
     for (std::uint8_t line = 0; line < 2u; ++line) {
+        const std::uint8_t sourceLine = duplicateLineA ? 0u : line;
         for (std::uint8_t domain = 0; domain < 3u; ++domain) {
             CZ1EnvelopeDefinition definition{};
-            if (CZ1EnvelopeDefinition::decode(nativeTone_, line, domains[domain],
+            if (CZ1EnvelopeDefinition::decode(nativeTone_, sourceLine, domains[domain],
                                                sampleRate_, definition)) {
                 nativeEnvelopes_[line * 3u + domain].setDefinition(definition);
             }
@@ -190,7 +192,7 @@ float Voice::process() noexcept {
             if ((line == 0u && !useA) || (line == 1u && !useB)) continue;
             const std::uint8_t sourceLine = duplicateLineA ? 0u : line;
             const std::size_t offset = sourceLine == 0u ? 0u : 57u;
-            const std::size_t envIndex = static_cast<std::size_t>(sourceLine) * 3u;
+            const std::size_t envIndex = static_cast<std::size_t>(line) * 3u;
             const float pitchEnv = nativeEnvelopes_[envIndex].process();
             const float dcwEnv = nativeEnvelopes_[envIndex + 1u].process();
             const float dcaEnv = nativeEnvelopes_[envIndex + 2u].process();
@@ -248,8 +250,8 @@ float Voice::process() noexcept {
             mixed = useA ? lineOut[0] : useB ? lineOut[1] : 0.0f;
         }
 
-        const bool aDone = !useA || !nativeEnvelopes_[(duplicateLineA ? 0u : 0u) + 2u].active();
-        const bool bDone = !useB || !nativeEnvelopes_[(duplicateLineA ? 2u : 5u)].active();
+        const bool aDone = !useA || !nativeEnvelopes_[2].active();
+        const bool bDone = !useB || !nativeEnvelopes_[5].active();
         if (aDone && bDone) active_ = false;
         return std::clamp(mixed * parameters_.masterLevel, -1.0f, 1.0f);
     }
