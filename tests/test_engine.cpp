@@ -201,6 +201,37 @@ int main() {
             "DCA machine level maps to amplitude domain");
 
 
+    // A parsed native tone now drives the six independent CZ envelope states
+    // in the actual voice path (DCO pitch, DCW phase-warp control, DCA level).
+    minicz::CZ1Tone playableTone{};
+    playableTone.raw[0] = 0u; // Line A only.
+    playableTone.raw[54] = 1u; // Line A DCO END.
+    playableTone.raw[55] = 0x7Fu;
+    playableTone.raw[56] = 0x80u; // Hold zero pitch offset.
+    playableTone.raw[37] = 1u; // Line A DCW END.
+    playableTone.raw[38] = 0x7Fu;
+    playableTone.raw[39] = 0x80u; // Hold zero DCW.
+    playableTone.raw[20] = 1u; // Line A DCA END.
+    playableTone.raw[21] = 0x7Fu;
+    playableTone.raw[22] = 0xFFu; // Sustain at full native DCA level.
+    playableTone.raw[23] = 0x7Fu;
+    playableTone.raw[24] = 0u; // Release to silence.
+    minicz::Voice nativeVoice;
+    nativeVoice.setSampleRate(48000.0f);
+    require(nativeVoice.setTone(playableTone) && nativeVoice.hasTone(),
+            "voice accepts a native CZ tone");
+    nativeVoice.noteOn(60u, 1.0f);
+    bool nativeVoiceAudible = false;
+    for (unsigned i = 0; i < 2048u; ++i) {
+        const float sample = nativeVoice.process();
+        require(std::isfinite(sample), "native-envelope voice output remains finite");
+        nativeVoiceAudible = nativeVoiceAudible || std::fabs(sample) > 1.0e-6f;
+    }
+    require(nativeVoiceAudible, "native CZ DCA envelope reaches audible voice output");
+    nativeVoice.noteOff();
+    for (unsigned i = 0; i < 256u; ++i) nativeVoice.process();
+    require(!nativeVoice.active(), "native CZ DCA envelope ends the released voice");
+
     // MIDI byte stream: channel running status, real-time interleaving and SysEx.
     minicz::MidiParser midi;
     MidiCapture midiCapture{};
