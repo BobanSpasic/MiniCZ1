@@ -45,7 +45,7 @@ void Synth::setMidiExpression(std::uint8_t value) noexcept {
 }
 
 void Synth::setMasterVolume(std::uint8_t value) noexcept {
-    masterVolume_ = static_cast<float>(value) / 127.0f;
+    masterVolume_ = static_cast<float>(value) / 128.0f;
 }
 
 void Synth::noteOn(std::uint8_t note, std::uint8_t velocity) noexcept {
