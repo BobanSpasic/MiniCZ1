@@ -1,6 +1,7 @@
 #pragma once
 
 #include "minicz/voice.h"
+#include "minicz/tone_bank.h"
 
 #include <array>
 #include <cstddef>
@@ -19,6 +20,8 @@ public:
     bool selectProgram(std::uint8_t program) noexcept;
     std::uint8_t currentProgram() const noexcept { return currentProgram_; }
     bool hasProgram(std::uint8_t program) const noexcept;
+    bool exportToneBank(std::uint8_t* output, std::size_t capacity) const noexcept;
+    bool importToneBank(const std::uint8_t* input, std::size_t length) noexcept;
     void clearTone() noexcept;
     void setPitchBend(float semitones) noexcept;
     void setModulationWheel(std::uint8_t value) noexcept;
@@ -40,8 +43,7 @@ private:
     VoiceParameters parameters_{};
     CZ1Tone tone_{};
     bool hasTone_ = false;
-    std::array<CZ1Tone, 64> programTones_{};
-    std::array<bool, 64> programValid_{};
+    CZ1ToneBank programBank_{};
     std::uint8_t currentProgram_ = 0;
     std::uint32_t ageCounter_ = 0;
     float pitchBendSemitones_ = 0.0f;
