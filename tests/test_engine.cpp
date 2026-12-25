@@ -383,6 +383,24 @@ int main() {
     require(ringDifference > 0.01f,
             "native CZ Ring-1 modulation selects the line-product output");
 
+    // MIDI pitch bend is applied to active voices and inherited by newly allocated voices.
+    auto renderPitchBend = [](float bend) {
+        minicz::Voice bendVoice;
+        bendVoice.setSampleRate(48000.0f);
+        bendVoice.setPitchBend(bend);
+        bendVoice.noteOn(60u, 1.0f);
+        std::array<float, 256> samples{};
+        for (auto& sample : samples) sample = bendVoice.process();
+        return samples;
+    };
+    const auto centeredPitch = renderPitchBend(0.0f);
+    const auto bentPitch = renderPitchBend(2.0f);
+    float pitchBendDifference = 0.0f;
+    for (std::size_t i = 0; i < centeredPitch.size(); ++i)
+        pitchBendDifference += std::fabs(centeredPitch[i] - bentPitch[i]);
+    require(pitchBendDifference > 0.01f,
+            "MIDI pitch bend changes active voice pitch");
+
     // LINE1+1' duplicates line-A patch parameters but retains two independent
     // envelope/phase states; it must remain finite and audible.
     auto doubledTone = minicz::CZ1Tone{};
