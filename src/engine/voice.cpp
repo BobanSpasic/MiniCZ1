@@ -206,6 +206,12 @@ void Voice::setAftertouchParameters(std::uint8_t modulationDepth,
 }
 
 void Voice::noteOn(std::uint8_t note, float velocity) noexcept {
+    // Melodee's native CZ voice preserves the per-line DC-removal state when
+    // a voice is retriggered/reused. Resetting it to zero creates an avoidable
+    // discontinuity at the next oscillator attack.
+    const bool wasActive = active_;
+    const float previousDcA = nativeDcA_;
+    const float previousDcB = nativeDcB_;
     sustainDeferred_ = false;
     pitchTransitionSemitones_ = 0.0f;
     pitchTransitionStep_ = 0.0f;
@@ -223,7 +229,8 @@ void Voice::noteOn(std::uint8_t note, float velocity) noexcept {
     oscillatorB_.reset();
     nativeOscillatorA_.reset();
     nativeOscillatorB_.reset();
-    nativeDcA_ = nativeDcB_ = 0.0f;
+    nativeDcA_ = wasActive ? previousDcA : 0.0f;
+    nativeDcB_ = wasActive ? previousDcB : 0.0f;
     noiseState_ = 0x6D2B79F5u ^ (static_cast<std::uint32_t>(note_) << 16u);
     noisePitchSemitones_ = 0.0f;
     otherLinePitchSemitones_ = 0.0f;
