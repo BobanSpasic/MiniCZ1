@@ -48,3 +48,8 @@ The script uses the pinned Circle stdlib revision and the Pi 4 build options tes
 ## MiniDexed-style INI configuration
 
 The runtime loads `minidexed.ini` first when present, then applies `minicz1.ini` as a project-specific override. Copy the repository-root `minicz1.ini` to the root of the FAT SD card; an existing MiniDexed INI can be reused as the base hardware file. Supported keys are `SoundDevice`, `SampleRate`, `ChunkSize`, `DACI2CAddress`, `ChannelsSwapped`, `MasterVolume`, `MIDIBaudRate`, `DINUARTDevice`, `MIDIInputEnabled`, `MIDIChannel` and `SysExEnabled`. Unknown MiniDexed keys are ignored. PWM and I2S are implemented; HDMI currently logs a warning and safely falls back to PWM. LCD/encoder and hardware override settings are not yet connected. `ChannelsSwapped` is parsed, but has no audible effect while the renderer is mono.
+
+
+## Persistent tone bank
+
+With `ToneBankEnabled=1` (the default), a valid incoming CZ tone dump is stored in the currently selected one of 64 program slots and saved to `minicz1.bank` in the SD-card root. The file is MiniCZ1's own versioned `MCZB` format with 144 raw bytes per occupied slot, a validity map and CRC32. A temporary file is promoted to the primary file while the previous primary is kept as `minicz1.bank.bak`; startup validates the primary and falls back to the backup. Set `ToneBankEnabled=0` in `minicz1.ini` to disable automatic persistence. This storage format is not a Casio disk image and has not yet been power-loss tested on physical SD hardware.
