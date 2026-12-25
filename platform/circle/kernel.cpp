@@ -279,7 +279,7 @@ void CKernel::midiEventHandler(void* context, const minicz::MidiEvent& event) no
             const std::uint16_t value = static_cast<std::uint16_t>(event.data1) |
                 (static_cast<std::uint16_t>(event.data2) << 7u);
             const float bend = (static_cast<float>(value) - 8192.0f) *
-                (2.0f / 8192.0f);
+                (static_cast<float>(self->mConfig.pitchBendRange) / 8192.0f);
             self->mSynth.setPitchBend(bend);
         } else if (kind == 0xB0u && event.data1 == 1u) {
             self->mSynth.setModulationWheel(event.data2);
