@@ -18,6 +18,7 @@ int main() {
         "DACI2CAddress=0x27\n"
         "MIDIInputEnabled=0\n"
         "SysExEnabled=yes\n"
+        "ToneBankEnabled=0\n"
         "LCDEnabled=1\n"
         "[Display]\n"
         "LCDColumns=16\n";
@@ -33,6 +34,7 @@ int main() {
     assert(config.dacI2cAddress == 0x27);
     assert(!config.midiInputEnabled);
     assert(config.sysexEnabled);
+    assert(!config.toneBankEnabled);
 
     const char invalid[] = "MIDIChannel=17\nMasterVolume=200\nSampleRate=22050\n";
     assert(!minicz::parseRuntimeConfig(invalid, std::strlen(invalid), config));
@@ -51,6 +53,7 @@ int main() {
     assert(defaults.chunkSize == 256);
     assert(defaults.midiChannel == 0);
     assert(defaults.masterVolume == 64);
+    assert(defaults.toneBankEnabled);
     assert(!defaults.channelsSwapped);
     assert(defaults.dacI2cAddress == 0);
     return 0;
