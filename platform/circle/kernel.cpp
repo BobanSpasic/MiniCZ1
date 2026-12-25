@@ -12,6 +12,9 @@ CKernel::CKernel()
 : CStdlibAppStdio("MiniCZ1"),
   mSound(nullptr),
   mDINSerial(nullptr),
+  mUSBHost(nullptr),
+  mUSBMidi{},
+  mUSBMidiInputs{},
   mI2CMaster(nullptr),
   mLCD(nullptr),
   mEncoderA(),
@@ -113,6 +116,20 @@ CStdlibApp::TShutdownMode CKernel::Run() {
                   mDINReady ? "31250 baud active" :
                       (mConfig.midiInputEnabled ? "unavailable" : "disabled"));
 
+    if (mConfig.usbMidiEnabled) {
+        mUSBHost = new CUSBHCIDevice(&mInterrupt, CTimer::Get(), TRUE);
+        if (mUSBHost == nullptr || !mUSBHost->Initialize(FALSE)) {
+            mLogger.Write(GetKernelName(), LogWarning,
+                          "USB MIDI host initialization failed; USB MIDI disabled");
+            delete mUSBHost;
+            mUSBHost = nullptr;
+        } else {
+            mLogger.Write(GetKernelName(), LogNotice,
+                          "USB MIDI host initialized; connect class-compliant MIDI devices");
+            pollUSBMidiDevices();
+        }
+    }
+
     if (mConfig.audioDevice == minicz::AudioDevice::I2S || mConfig.lcdEnabled) {
         // Bus 1 is the standard Pi 4 GPIO2/3 bus; other buses are configurable.
         mI2CMaster = new CI2CMaster(mConfig.i2cDevice);
@@ -146,6 +163,8 @@ CStdlibApp::TShutdownMode CKernel::Run() {
         mLogger.Write(GetKernelName(), LogPanic, "Cannot allocate audio queue");
         delete mSound;
         mSound = nullptr;
+        delete mUSBHost;
+        mUSBHost = nullptr;
         delete mDINSerial;
         mDINSerial = nullptr;
         delete mLCD;
@@ -194,6 +213,7 @@ CStdlibApp::TShutdownMode CKernel::Run() {
                   mConfig.audioDevice == minicz::AudioDevice::I2S ? "I2S" : "PWM");
     while (mSound->IsActive()) {
         pollDINMidiInput();
+        pollUSBMidiDevices();
         pollControls();
         while (mSound->GetQueueFramesAvail() + (mChunkWords / 2u) <= (mChunkWords * 2u)) {
             for (unsigned i = 0; i < (mChunkWords / 2u); ++i) {
@@ -221,6 +241,8 @@ CStdlibApp::TShutdownMode CKernel::Run() {
     mSound->Cancel();
     delete mSound;
     mSound = nullptr;
+    delete mUSBHost;
+    mUSBHost = nullptr;
     delete mDINSerial;
     mDINSerial = nullptr;
     delete mLCD;
@@ -228,6 +250,40 @@ CStdlibApp::TShutdownMode CKernel::Run() {
     delete mI2CMaster;
     mI2CMaster = nullptr;
     return ShutdownHalt;
+}
+
+void CKernel::usbMidiPacketHandler(unsigned cable, u8* packet, unsigned length,
+                                      unsigned device, void* context) noexcept {
+    (void) device;
+    if (cable != 0u || packet == nullptr || context == nullptr) return;
+    USBMidiInputContext* input = static_cast<USBMidiInputContext*>(context);
+    if (input->owner == nullptr) return;
+    for (unsigned i = 0; i < length; ++i)
+        input->parser.feedByte(packet[i], midiEventHandler, input->owner);
+}
+
+void CKernel::pollUSBMidiDevices() noexcept {
+    if (mUSBHost == nullptr) return;
+    if (!mUSBHost->UpdatePlugAndPlay()) return;
+    CDeviceNameService* names = CDeviceNameService::Get();
+    if (names == nullptr) return;
+    for (unsigned i = 0; i < 4u; ++i) {
+        CDevice* device = names->GetDevice("umidi", i + 1u, FALSE);
+        CUSBMIDIDevice* midi = static_cast<CUSBMIDIDevice*>(device);
+        if (midi == mUSBMidi[i]) continue;
+        mUSBMidi[i] = midi;
+        mUSBMidiInputs[i].owner = this;
+        mUSBMidiInputs[i].parser.reset();
+        if (midi != nullptr) {
+            midi->RegisterPacketHandler(usbMidiPacketHandler, &mUSBMidiInputs[i]);
+            mLogger.Write(GetKernelName(), LogNotice,
+                          "USB MIDI device umidi%u connected (MIDI cable 0 enabled)",
+                          i + 1u);
+        } else {
+            mLogger.Write(GetKernelName(), LogNotice,
+                          "USB MIDI device umidi%u disconnected", i + 1u);
+        }
+    }
 }
 
 void CKernel::midiEventHandler(void* context, const minicz::MidiEvent& event) noexcept {
