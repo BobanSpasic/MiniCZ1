@@ -341,4 +341,10 @@ std::size_t Synth::activeVoiceCount() const noexcept {
         [](const Voice& voice) { return voice.active(); }));
 }
 
+std::size_t Synth::deferredVoiceCount() const noexcept {
+    return static_cast<std::size_t>(std::count_if(
+        voices_.begin(), voices_.end(),
+        [](const Voice& voice) { return voice.active() && voice.sustainDeferred(); }));
+}
+
 } // namespace minicz
