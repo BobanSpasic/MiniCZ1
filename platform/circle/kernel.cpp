@@ -33,9 +33,9 @@ CKernel::CKernel()
   mPcm{} {
     mSynth.setSampleRate(static_cast<float>(mConfig.sampleRate));
     mSynth.setMasterVolume(mConfig.masterVolume);
-    mSynth.setAftertouchParameters(mConfig.afterTouchModDepth, mConfig.afterTouchAmpRange);
-    mSynth.setChorusParameters(mConfig.chorusEnabled, mConfig.chorusRate,
-                               mConfig.chorusDepth, mConfig.chorusMix);
+    mSynth.setAftertouchParameters(mPerformance.afterTouchModDepth, mPerformance.afterTouchAmpRange);
+    mSynth.setChorusParameters(mPerformance.chorusEnabled, mPerformance.chorusRate,
+                               mPerformance.chorusDepth, mPerformance.chorusMix);
     mChunkWords = mConfig.chunkSize;
 }
 
@@ -75,9 +75,9 @@ void CKernel::loadRuntimeConfig() noexcept {
     }
     mSynth.setSampleRate(static_cast<float>(mConfig.sampleRate));
     mSynth.setMasterVolume(mConfig.masterVolume);
-    mSynth.setAftertouchParameters(mConfig.afterTouchModDepth, mConfig.afterTouchAmpRange);
-    mSynth.setChorusParameters(mConfig.chorusEnabled, mConfig.chorusRate,
-                               mConfig.chorusDepth, mConfig.chorusMix);
+    mSynth.setAftertouchParameters(mPerformance.afterTouchModDepth, mPerformance.afterTouchAmpRange);
+    mSynth.setChorusParameters(mPerformance.chorusEnabled, mPerformance.chorusRate,
+                               mPerformance.chorusDepth, mPerformance.chorusMix);
     mChunkWords = mConfig.chunkSize;
 }
 
@@ -86,35 +86,6 @@ CStdlibApp::TShutdownMode CKernel::Run() {
     loadRuntimeConfig();
     if (mConfig.toneBankEnabled) loadToneBank();
     loadOperationMemory();
-    minicz::CZ1PerformanceMode performance = minicz::CZ1PerformanceMode::Normal;
-    if (mConfig.performanceMode == 1u)
-        performance = minicz::CZ1PerformanceMode::ToneMix;
-    else if (mConfig.performanceMode == 2u)
-        performance = minicz::CZ1PerformanceMode::KeySplit;
-    bool performanceReady = true;
-    if (performance != minicz::CZ1PerformanceMode::Normal) {
-        minicz::CZ1Tone secondary{};
-        performanceReady = mSynth.copyProgramTone(
-            static_cast<std::uint8_t>(mConfig.performanceTone2 - 1u), secondary) &&
-            mSynth.setSecondaryTone(secondary);
-    }
-    if (!performanceReady ||
-        !mSynth.setPerformance(performance, mConfig.splitPoint,
-                               mConfig.tone1Level, mConfig.tone2Level,
-                               mConfig.tone1Enabled, mConfig.tone2Enabled)) {
-        mLogger.Write(GetKernelName(), LogWarning,
-                      "Requested performance mode unavailable; using NORMAL");
-        mSynth.setPerformance(minicz::CZ1PerformanceMode::Normal, mConfig.splitPoint,
-                              mConfig.tone1Level, mConfig.tone2Level, true, false);
-    } else {
-        mLogger.Write(GetKernelName(), LogNotice,
-                      "Performance mode %s, tone 2 program %u",
-                      performance == minicz::CZ1PerformanceMode::ToneMix ? "TONE MIX" :
-                      performance == minicz::CZ1PerformanceMode::KeySplit ? "KEY SPLIT" : "NORMAL",
-                      static_cast<unsigned>(mConfig.performanceTone2));
-    }
-    mSynth.setSplitSustainEnabled(mConfig.lowerSustainEnabled,
-                                  mConfig.upperSustainEnabled);
     mLogger.Write(GetKernelName(), LogNotice,
                   "Audio: %s at %u Hz, master volume %u/128",
                   mConfig.audioDevice == minicz::AudioDevice::I2S ? "I2S" : "PWM",
@@ -282,12 +253,12 @@ void CKernel::midiEventHandler(void* context, const minicz::MidiEvent& event) no
                         : operation.mode() == 2u
                             ? minicz::CZ1PerformanceMode::KeySplit
                             : minicz::CZ1PerformanceMode::Normal;
-                    if (self->mSynth.setPerformance(mode, self->mConfig.splitPoint,
-                            self->mConfig.tone1Level, self->mConfig.tone2Level,
-                            self->mConfig.tone1Enabled, self->mConfig.tone2Enabled)) {
+                    if (self->mSynth.setPerformance(mode, self->mPerformance.splitPoint,
+                            self->mPerformance.tone1Level, self->mPerformance.tone2Level,
+                            self->mPerformance.tone1Enabled, self->mPerformance.tone2Enabled)) {
                         self->mSynth.setSplitSustainEnabled(
-                            self->mConfig.lowerSustainEnabled,
-                            self->mConfig.upperSustainEnabled);
+                            self->mPerformance.lowerSustainEnabled,
+                            self->mPerformance.upperSustainEnabled);
                         self->mOperationBank.setSelectedSlot(slot);
                         self->mConfig.operationMemorySlot = static_cast<std::uint8_t>(slot + 1u);
                         self->mLogger.Write(self->GetKernelName(), LogNotice,
@@ -310,7 +281,7 @@ void CKernel::midiEventHandler(void* context, const minicz::MidiEvent& event) no
             const std::uint16_t value = static_cast<std::uint16_t>(event.data1) |
                 (static_cast<std::uint16_t>(event.data2) << 7u);
             const float bend = (static_cast<float>(value) - 8192.0f) *
-                (static_cast<float>(self->mConfig.pitchBendRange) / 8192.0f);
+                (static_cast<float>(self->mPerformance.pitchBendRange) / 8192.0f);
             self->mSynth.setPitchBend(bend);
         } else if (kind == 0xB0u && event.data1 == 1u) {
             self->mSynth.setModulationWheel(event.data2);
@@ -444,8 +415,8 @@ bool CKernel::saveToneBank() noexcept {
 bool CKernel::captureOperationMemory(
     minicz::CZ1OperationMemory& operation) const noexcept {
     operation = minicz::CZ1OperationMemory{};
-    if (mConfig.performanceMode > 2u) return false;
-    operation.raw[0] = mConfig.performanceMode;
+    if (mPerformance.performanceMode > 2u) return false;
+    operation.raw[0] = mPerformance.performanceMode;
     // New operation memories start with pitch effects disabled. These values
     // come from native operation-memory/SysEx data or the performance UI,
     // never from the hardware INI configuration.
@@ -454,40 +425,40 @@ bool CKernel::captureOperationMemory(
     operation.raw[3] = 0u;
     operation.raw[4] = 0u;
     operation.raw[5] = 1u; // Modulation enabled in the current renderer.
-    operation.raw[6] = mConfig.pitchBendRange;
-    operation.raw[7] = mConfig.afterTouchModDepth;
-    operation.raw[8] = mConfig.afterTouchAmpRange;
-    operation.raw[9] = mConfig.performanceMode == 0u
-        ? static_cast<std::uint8_t>(mConfig.chorusEnabled ? 0u : 1u)
-        : (mConfig.performanceMode == 1u
-            ? static_cast<std::uint8_t>(mConfig.chorusEnabled ? 3u : 0u)
-            : static_cast<std::uint8_t>(mConfig.chorusEnabled ? 1u : 0u));
-    operation.raw[10] = mConfig.performanceMode;
+    operation.raw[6] = mPerformance.pitchBendRange;
+    operation.raw[7] = mPerformance.afterTouchModDepth;
+    operation.raw[8] = mPerformance.afterTouchAmpRange;
+    operation.raw[9] = mPerformance.performanceMode == 0u
+        ? static_cast<std::uint8_t>(mPerformance.chorusEnabled ? 0u : 1u)
+        : (mPerformance.performanceMode == 1u
+            ? static_cast<std::uint8_t>(mPerformance.chorusEnabled ? 3u : 0u)
+            : static_cast<std::uint8_t>(mPerformance.chorusEnabled ? 1u : 0u));
+    operation.raw[10] = mPerformance.performanceMode;
 
     const std::uint8_t tone1 = mSynth.currentProgram();
-    if (mConfig.performanceMode == 0u) {
+    if (mPerformance.performanceMode == 0u) {
         operation.raw[11] = static_cast<std::uint8_t>(64u + tone1);
-    } else if (mConfig.performanceMode == 1u) {
-        if (mConfig.performanceTone2 < 1u || mConfig.performanceTone2 > 64u ||
-            !mSynth.hasProgram(static_cast<std::uint8_t>(mConfig.performanceTone2 - 1u)))
+    } else if (mPerformance.performanceMode == 1u) {
+        if (mPerformance.performanceTone2 < 1u || mPerformance.performanceTone2 > 64u ||
+            !mSynth.hasProgram(static_cast<std::uint8_t>(mPerformance.performanceTone2 - 1u)))
             return false;
         operation.raw[11] = static_cast<std::uint8_t>(64u + tone1);
-        operation.raw[12] = static_cast<std::uint8_t>(63u + mConfig.performanceTone2);
-        operation.raw[13] = mConfig.tone1Level;
-        operation.raw[14] = mConfig.tone2Level;
+        operation.raw[12] = static_cast<std::uint8_t>(63u + mPerformance.performanceTone2);
+        operation.raw[13] = mPerformance.tone1Level;
+        operation.raw[14] = mPerformance.tone2Level;
         operation.raw[15] = 0x21u; // Fine value 30 is the neutral center of 0..60.
         operation.raw[16] = 0u; // Neutral Tone 2 octave/note offset.
     } else {
-        if (mConfig.performanceTone2 < 1u || mConfig.performanceTone2 > 64u ||
-            !mSynth.hasProgram(static_cast<std::uint8_t>(mConfig.performanceTone2 - 1u)))
+        if (mPerformance.performanceTone2 < 1u || mPerformance.performanceTone2 > 64u ||
+            !mSynth.hasProgram(static_cast<std::uint8_t>(mPerformance.performanceTone2 - 1u)))
             return false;
-        operation.raw[11] = mConfig.chorusEnabled ? 1u : 0u; // UPPER effect flags.
+        operation.raw[11] = mPerformance.chorusEnabled ? 1u : 0u; // UPPER effect flags.
         operation.raw[12] = 2u; // KEY SPLIT mode flag.
-        operation.raw[13] = mConfig.splitPoint;
+        operation.raw[13] = mPerformance.splitPoint;
         operation.raw[14] = static_cast<std::uint8_t>(64u + tone1); // LOWER program
-        operation.raw[15] = static_cast<std::uint8_t>(63u + mConfig.performanceTone2);
-        operation.raw[16] = mConfig.tone1Level;
-        operation.raw[17] = mConfig.tone2Level;
+        operation.raw[15] = static_cast<std::uint8_t>(63u + mPerformance.performanceTone2);
+        operation.raw[16] = mPerformance.tone1Level;
+        operation.raw[17] = mPerformance.tone2Level;
         operation.raw[18] = 0u;
         operation.raw[19] = 0u;
     }
@@ -506,7 +477,7 @@ bool CKernel::applyOperationMemory(
     const std::uint8_t tone1 = static_cast<std::uint8_t>(tone1Number - 64u);
     if (!mSynth.selectProgram(tone1)) return false;
 
-    mConfig.performanceMode = mode;
+    mPerformance.performanceMode = mode;
     const int glideMagnitude = static_cast<int>(operation.raw[4] & 0x3Fu);
     const std::int8_t glideNote = static_cast<std::int8_t>(
         (operation.raw[4] & 0x40u) != 0u ? -glideMagnitude : glideMagnitude);
@@ -534,9 +505,9 @@ bool CKernel::applyOperationMemory(
                                  upperPortamento, upperGlide,
                                  operation.raw[1], operation.raw[2] != 0u,
                                  glideNote, operation.raw[3]);
-    mConfig.pitchBendRange = operation.raw[6];
-    mConfig.afterTouchModDepth = operation.raw[7];
-    mConfig.afterTouchAmpRange = operation.raw[8];
+    mPerformance.pitchBendRange = operation.raw[6];
+    mPerformance.afterTouchModDepth = operation.raw[7];
+    mPerformance.afterTouchAmpRange = operation.raw[8];
     bool tone1Chorus = false;
     bool tone2Chorus = false;
     if (mode == 0u) {
@@ -548,12 +519,12 @@ bool CKernel::applyOperationMemory(
         tone1Chorus = (operation.raw[9] & 1u) != 0u;
         tone2Chorus = (operation.raw[11] & 1u) != 0u;
     }
-    mConfig.chorusEnabled = tone1Chorus || tone2Chorus;
+    mPerformance.chorusEnabled = tone1Chorus || tone2Chorus;
     mSynth.setPerformanceChorus(tone1Chorus, tone2Chorus);
-    mConfig.tone1Enabled = true;
-    mConfig.tone2Enabled = true;
-    mConfig.tone1Level = 15u;
-    mConfig.tone2Level = 15u;
+    mPerformance.tone1Enabled = true;
+    mPerformance.tone2Enabled = true;
+    mPerformance.tone1Level = 15u;
+    mPerformance.tone2Level = 15u;
 
     if (mode == 1u) {
         const std::uint8_t tone2Number = operation.raw[12];
@@ -562,9 +533,9 @@ bool CKernel::applyOperationMemory(
         minicz::CZ1Tone second{};
         if (!mSynth.copyProgramTone(tone2, second) ||
             !mSynth.setSecondaryTone(second)) return false;
-        mConfig.performanceTone2 = static_cast<std::uint8_t>(tone2 + 1u);
-        mConfig.tone1Level = operation.raw[13];
-        mConfig.tone2Level = operation.raw[14];
+        mPerformance.performanceTone2 = static_cast<std::uint8_t>(tone2 + 1u);
+        mPerformance.tone1Level = operation.raw[13];
+        mPerformance.tone2Level = operation.raw[14];
     } else if (mode == 2u) {
         const std::uint8_t tone2Number = operation.raw[15];
         if (tone2Number < 64u || tone2Number > 127u) return false;
@@ -572,10 +543,10 @@ bool CKernel::applyOperationMemory(
         minicz::CZ1Tone second{};
         if (!mSynth.copyProgramTone(tone2, second) ||
             !mSynth.setSecondaryTone(second)) return false;
-        mConfig.performanceTone2 = static_cast<std::uint8_t>(tone2 + 1u);
-        mConfig.splitPoint = operation.raw[13];
-        mConfig.tone1Level = operation.raw[16];
-        mConfig.tone2Level = operation.raw[17];
+        mPerformance.performanceTone2 = static_cast<std::uint8_t>(tone2 + 1u);
+        mPerformance.splitPoint = operation.raw[13];
+        mPerformance.tone1Level = operation.raw[16];
+        mPerformance.tone2Level = operation.raw[17];
     }
     float tone1PitchOffset = 0.0f;
     float tone2PitchOffset = 0.0f;
@@ -597,10 +568,17 @@ bool CKernel::applyOperationMemory(
         tone2PitchOffset = octaveOffset(operation.raw[19]);
     }
     mSynth.setPerformancePitchOffsets(tone1PitchOffset, tone2PitchOffset);
-    mSynth.setAftertouchParameters(mConfig.afterTouchModDepth,
-                                   mConfig.afterTouchAmpRange);
-    mSynth.setChorusParameters(mConfig.chorusEnabled, mConfig.chorusRate,
-                               mConfig.chorusDepth, mConfig.chorusMix);
+    mSynth.setAftertouchParameters(mPerformance.afterTouchModDepth,
+                                   mPerformance.afterTouchAmpRange);
+    mSynth.setChorusParameters(mPerformance.chorusEnabled, mPerformance.chorusRate,
+                               mPerformance.chorusDepth, mPerformance.chorusMix);
+    const auto performanceMode = mode == 1u ? minicz::CZ1PerformanceMode::ToneMix :
+        mode == 2u ? minicz::CZ1PerformanceMode::KeySplit : minicz::CZ1PerformanceMode::Normal;
+    if (!mSynth.setPerformance(performanceMode, mPerformance.splitPoint,
+            mPerformance.tone1Level, mPerformance.tone2Level,
+            mPerformance.tone1Enabled, mPerformance.tone2Enabled)) return false;
+    mSynth.setSplitSustainEnabled(mPerformance.lowerSustainEnabled,
+                                  mPerformance.upperSustainEnabled);
     return true;
 }
 
@@ -639,7 +617,7 @@ void CKernel::loadOperationMemory() noexcept {
             return;
         }
         mLogger.Write(GetKernelName(), LogWarning,
-                      "Operation memory %u references unavailable tones; using INI settings",
+                      "Operation memory %u references unavailable tones; using NORMAL defaults",
                       static_cast<unsigned>(slot + 1u));
         return;
     }
@@ -648,7 +626,7 @@ void CKernel::loadOperationMemory() noexcept {
     if (!captureOperationMemory(operation) ||
         !mOperationBank.set(slot, operation)) {
         mLogger.Write(GetKernelName(), LogWarning,
-                      "Could not create operation memory %u from current INI settings",
+                      "Could not create operation memory %u from current performance state",
                       static_cast<unsigned>(slot + 1u));
         return;
     }
