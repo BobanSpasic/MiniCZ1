@@ -1,5 +1,8 @@
 #include "minicz/config.h"
 
+#ifdef NDEBUG
+#undef NDEBUG
+#endif
 #include <cassert>
 #include <cstring>
 
