@@ -28,7 +28,7 @@ char* trim(char* value) noexcept {
 bool number(const char* value, long min, long max, long& out) noexcept {
     if (!*value) return false;
     char* end = nullptr;
-    const long parsed = std::strtol(value, &end, 10);
+    const long parsed = std::strtol(value, &end, 0);
     if (end == value || *trim(end) != '\0' || parsed < min || parsed > max)
         return false;
     out = parsed;
@@ -111,6 +111,9 @@ bool parseRuntimeConfig(const char* data, std::size_t length,
         } else if (equalIgnoreCase(key, "MasterVolume")) {
             valid = number(value, 0, 128, parsed);
             if (valid) config.masterVolume = static_cast<std::uint8_t>(parsed);
+        } else if (equalIgnoreCase(key, "DACI2CAddress")) {
+            valid = number(value, 0, 127, parsed);
+            if (valid) config.dacI2cAddress = static_cast<std::uint8_t>(parsed);
         } else if (equalIgnoreCase(key, "ChannelsSwapped")) {
             valid = booleanValue(value, config.channelsSwapped);
         } else if (equalIgnoreCase(key, "MIDIInputEnabled")) {
