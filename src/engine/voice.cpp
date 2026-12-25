@@ -171,6 +171,11 @@ void Voice::setPitchBend(float semitones) noexcept {
     pitchBendSemitones_ = std::clamp(semitones, -24.0f, 24.0f);
 }
 
+void Voice::setPerformancePitchOffset(float semitones) noexcept {
+    if (!std::isfinite(semitones)) return;
+    performancePitchOffsetSemitones_ = std::clamp(semitones, -48.0f, 48.0f);
+}
+
 void Voice::setModulationWheel(float amount) noexcept {
     if (!std::isfinite(amount)) return;
     modulationWheel_ = std::clamp(amount, 0.0f, 1.0f);
@@ -323,7 +328,7 @@ float Voice::process() noexcept {
 
             const float frequency = midiNoteToHz(note_) *
                 std::pow(2.0f, (octave + pitch + detune + vibrato +
-                                pitchBendSemitones_ + modulationPitch) / 12.0f);
+                                pitchBendSemitones_ + performancePitchOffsetSemitones_ + modulationPitch) / 12.0f);
             auto& oscillator = line == 0u ? nativeOscillatorA_ : nativeOscillatorB_;
             oscillator.setFrequency(frequency);
             oscillator.setDcw(dcw);
@@ -397,7 +402,7 @@ float Voice::process() noexcept {
     const float warpB = dcwB_.process();
     const float ampA = dcaA_.process();
     const float ampB = dcaB_.process();
-    const float baseHz = midiNoteToHz(note_) * std::pow(2.0f, pitchBendSemitones_ / 12.0f);
+    const float baseHz = midiNoteToHz(note_) * std::pow(2.0f, (pitchBendSemitones_ + performancePitchOffsetSemitones_) / 12.0f);
 
     oscillatorA_.setFrequency(baseHz * std::max(0.01f, parameters_.lineA.frequencyRatio) *
         std::pow(2.0f, pitchA * parameters_.lineA.pitchDepthSemitones / 12.0f));
