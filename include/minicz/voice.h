@@ -44,6 +44,7 @@ public:
     float process() noexcept;
 
     bool active() const noexcept { return active_; }
+    bool sustainDeferred() const noexcept { return sustainDeferred_; }
     bool hasTone() const noexcept { return hasNativeTone_; }
     std::uint8_t note() const noexcept { return note_; }
 
