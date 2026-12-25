@@ -40,7 +40,7 @@
 - [x] Apply operation-memory portamento time/sweep and glide note/time as sample-accurate per-voice pitch ramps; decode native NORMAL/TONE MIX/KEY SPLIT effect flags, including independent Key Split lower/upper enables.
 - [x] Add a 24-page HD44780/encoder performance editor for operation-memory slot, Normal/Tone Mix/Key Split mode, secondary-tone assignment, Tone Mix/Key Split levels, split point, Tone Mix fine/coarse pitch offsets, Key Split octave shifts, bend range, aftertouch, independent lower/upper Key Split portamento/glide, modulation enable and chorus; edits apply live and persist to the selected operation slot.
 - [x] Add initial front-panel native tone editing for line mode/octave, detune, vibrato and all six eight-stage DCO/DCW/DCA envelope sets, preserving raw machine values and sustain/end markers.
-- [x] Add raw waveform/window selection for both lines, line-2 enable, modulation selector and special modulation-output control while preserving unrelated control-word bits.
+- [x] Add both waveform selectors, second-wave enable and independent window selectors for each physical line, plus line-1 modulation/special-output controls; preserve unrelated control-word bits.
 - [x] Add a 16-character printable-ASCII tone-name editor backed by the native tone name bytes.
 - [x] Expose per-line DCO/DCW/DCA velocity sensitivity, DCW/DCA key follow and DCA attenuation controls without disturbing adjacent envelope/end bits.
 - [x] Implement and exhaustively test the published DCO/DCW/DCA envelope rate/level human-to-machine and machine-to-human integer conversions, including extended DCA rate and DCO level ranges; expose human values in the panel editor.
