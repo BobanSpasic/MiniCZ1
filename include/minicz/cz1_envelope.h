@@ -33,6 +33,7 @@ public:
     void noteOn() noexcept;
     void noteOff() noexcept;
     float process() noexcept;
+    float processScaled(float rateScale) noexcept;
 
     bool active() const noexcept { return m_stage <= m_definition.endStage; }
     std::uint8_t stage() const noexcept { return m_stage; }
