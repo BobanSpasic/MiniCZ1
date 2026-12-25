@@ -330,7 +330,7 @@ void Synth::processStereo(float& left, float& right) noexcept {
     constexpr float twoPi = 6.2831853071795864769f;
     constexpr float baseDelayMs = 18.0f;
 
-    auto applyChorus = [](float dry, ChorusState& state, bool enabled,
+    auto applyChorus = [=](float dry, ChorusState& state, bool enabled,
                           float& outLeft, float& outRight) noexcept {
         const float lfoLeft = std::sin(state.phase);
         const float lfoRight = std::sin(state.phase + twoPi * 0.5f);
