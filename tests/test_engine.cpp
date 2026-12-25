@@ -68,6 +68,16 @@ int main() {
     require(!minicz::CZ1EnvelopeValueCodec::humanToMachineRate(
                 minicz::CZ1EnvelopeDomain::DCO, 100u, encodedRate),
             "DCO rate rejects values above its documented human maximum");
+    std::uint16_t decodedHuman = 0u;
+    require(!minicz::CZ1EnvelopeValueCodec::machineToHumanLevel(
+                minicz::CZ1EnvelopeDomain::DCO, 64u, decodedHuman),
+            "DCO level conversion identifies the four unused machine codes");
+    require(!minicz::CZ1EnvelopeValueCodec::machineToHumanRate(
+                minicz::CZ1EnvelopeDomain::DCW, 7u, decodedHuman),
+            "DCW rate conversion rejects machine values below its documented base");
+    require(!minicz::CZ1EnvelopeValueCodec::machineToHumanLevel(
+                minicz::CZ1EnvelopeDomain::DCA, 28u, decodedHuman),
+            "DCA level conversion identifies its unused machine-value gap");
 
     // MIDI sustain pedal defers note release until CC64 is lifted.
     minicz::Synth sustainSynth;
