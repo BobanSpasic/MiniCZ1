@@ -813,6 +813,69 @@ void CKernel::adjustMasterVolume(int direction) noexcept {
     updateDisplay();
 }
 
+void CKernel::commitPerformanceEdit() noexcept {
+    if (!mHasCurrentOperation || !mCurrentOperation.valid()) return;
+    const std::uint8_t slot = static_cast<std::uint8_t>(mConfig.operationMemorySlot - 1u);
+    if (!mOperationBank.set(slot, mCurrentOperation)) return;
+    mOperationBank.setSelectedSlot(slot);
+    if (!applyOperationMemory(mCurrentOperation)) {
+        mLogger.Write(GetKernelName(), LogWarning, "Performance edit rejected: referenced tone is unavailable");
+        return;
+    }
+    if (mConfig.operationMemoryEnabled && !saveOperationMemory())
+        mLogger.Write(GetKernelName(), LogWarning, "Could not save edited operation memory");
+}
+
+void CKernel::adjustPerformanceParameter(int direction) noexcept {
+    if (direction == 0) return;
+    if (mEditorPage == 0u) { adjustMasterVolume(direction); return; }
+    if (mEditorPage == 1u) {
+        const int slot = static_cast<int>(mConfig.operationMemorySlot) + direction;
+        mConfig.operationMemorySlot = static_cast<std::uint8_t>(slot < 1 ? 64 : slot > 64 ? 1 : slot);
+        const std::uint8_t index = static_cast<std::uint8_t>(mConfig.operationMemorySlot - 1u);
+        minicz::CZ1OperationMemory selected{};
+        if (mOperationBank.get(index, selected) && applyOperationMemory(selected)) mCurrentOperation = selected;
+        mOperationBank.setSelectedSlot(index);
+        updateDisplay();
+        return;
+    }
+    if (!mHasCurrentOperation) return;
+    auto& op = mCurrentOperation.raw;
+    const auto bounded = [direction](unsigned value, unsigned maximum) noexcept {
+        const int next = static_cast<int>(value) + direction;
+        return static_cast<unsigned>(next < 0 ? 0 : next > static_cast<int>(maximum) ? maximum : next);
+    };
+    switch (mEditorPage) {
+    case 2u: op[6] = static_cast<std::uint8_t>(bounded(op[6], 12u)); break;
+    case 3u: op[7] = static_cast<std::uint8_t>(bounded(op[7], 99u)); break;
+    case 4u: op[8] = static_cast<std::uint8_t>(bounded(op[8], 15u)); break;
+    case 5u: op[1] = static_cast<std::uint8_t>(bounded(op[1], 99u)); break;
+    case 6u: op[2] = static_cast<std::uint8_t>(op[2] ? 0u : 1u); break;
+    case 7u: op[3] = static_cast<std::uint8_t>(bounded(op[3], 99u)); break;
+    case 8u: {
+        int note = static_cast<int>(op[4] & 0x3Fu);
+        if (op[4] & 0x40u) note = -note;
+        note += direction; if (note < -12) note = -12; if (note > 12) note = 12;
+        op[4] = static_cast<std::uint8_t>((note < 0 ? 0x40u : 0u) | (note < 0 ? -note : note));
+        break;
+    }
+    case 9u: op[5] = static_cast<std::uint8_t>(op[5] ? 0u : 1u); break;
+    case 10u: case 11u: {
+        const std::uint8_t bit = mCurrentOperation.mode() == 0u ? (mEditorPage == 10u ? 0x08u : 0x10u) : (mEditorPage == 10u ? 0x10u : 0x20u);
+        op[9] ^= bit; if (mCurrentOperation.mode() == 2u) op[11] ^= bit;
+        break;
+    }
+    case 12u:
+        if (mCurrentOperation.mode() == 0u) op[9] ^= 0x01u;
+        else if (mCurrentOperation.mode() == 1u) op[9] ^= 0x03u;
+        else { op[9] ^= 0x01u; op[11] ^= 0x01u; }
+        break;
+    default: return;
+    }
+    if (!mCurrentOperation.valid()) return;
+    commitPerformanceEdit();
+    updateDisplay();
+}
 void CKernel::pollControls() noexcept {
     if (mLCD == nullptr) return;
     static const int8_t transitions[16] = {
