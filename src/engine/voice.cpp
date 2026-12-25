@@ -162,6 +162,11 @@ float Voice::midiNoteToHz(std::uint8_t note) noexcept {
     return 440.0f * std::pow(2.0f, (static_cast<float>(note) - 69.0f) / 12.0f);
 }
 
+void Voice::setPitchBend(float semitones) noexcept {
+    if (!std::isfinite(semitones)) return;
+    pitchBendSemitones_ = std::clamp(semitones, -24.0f, 24.0f);
+}
+
 void Voice::noteOn(std::uint8_t note, float velocity) noexcept {
     note_ = note;
     velocity_ = std::clamp(velocity, 0.0f, 1.0f);
@@ -255,7 +260,7 @@ float Voice::process() noexcept {
                          (nativeTone_.raw[1] ? -1.0f : 1.0f);
             }
             float frequency = midiNoteToHz(note_) *
-                std::pow(2.0f, (octave + pitch + detune + vibrato) / 12.0f);
+                std::pow(2.0f, (octave + pitch + detune + vibrato + pitchBendSemitones_) / 12.0f);
             if (line == 1u && modulation == 3u) {
                 noiseState_ ^= noiseState_ << 13u;
                 noiseState_ ^= noiseState_ >> 17u;
@@ -300,7 +305,7 @@ float Voice::process() noexcept {
     const float warpB = dcwB_.process();
     const float ampA = dcaA_.process();
     const float ampB = dcaB_.process();
-    const float baseHz = midiNoteToHz(note_);
+    const float baseHz = midiNoteToHz(note_) * std::pow(2.0f, pitchBendSemitones_ / 12.0f);
 
     oscillatorA_.setFrequency(baseHz * std::max(0.01f, parameters_.lineA.frequencyRatio) *
         std::pow(2.0f, pitchA * parameters_.lineA.pitchDepthSemitones / 12.0f));
