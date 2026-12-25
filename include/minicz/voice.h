@@ -63,6 +63,7 @@ private:
     float chipClockAccumulator_ = 0.0f;
     std::uint32_t chipSampleCounter_ = 0u;
     float noisePitchSemitones_ = 0.0f;
+    float otherLinePitchSemitones_ = 0.0f;
     std::uint32_t vibratoPhase_ = 0;
     std::uint32_t vibratoTicks_ = 0;
     Envelope dcoA_{};
