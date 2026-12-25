@@ -17,6 +17,7 @@ add_library(minicz_engine
     src/engine/voice.cpp
     src/engine/synth.cpp
     src/engine/tone_bank.cpp
+    src/engine/operation_memory.cpp
 )
 target_include_directories(minicz_engine PUBLIC include)
 target_compile_options(minicz_engine PRIVATE -Wall -Wextra -Wpedantic)
@@ -36,4 +37,8 @@ if(MINICZ1_BUILD_TESTS)
     target_link_libraries(minicz_tone_bank_tests PRIVATE minicz_engine)
     target_compile_options(minicz_tone_bank_tests PRIVATE -Wall -Wextra -Wpedantic)
     add_test(NAME minicz_tone_bank_tests COMMAND minicz_tone_bank_tests)
+    add_executable(minicz_operation_memory_tests tests/test_operation_memory.cpp)
+    target_link_libraries(minicz_operation_memory_tests PRIVATE minicz_engine)
+    target_compile_options(minicz_operation_memory_tests PRIVATE -Wall -Wextra -Wpedantic)
+    add_test(NAME minicz_operation_memory_tests COMMAND minicz_operation_memory_tests)
 endif()
