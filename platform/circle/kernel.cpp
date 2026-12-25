@@ -779,8 +779,8 @@ void CKernel::updateDisplay() noexcept {
             case 7u: value = mCurrentOperation.raw[3]; break;
             case 8u: value = mCurrentOperation.raw[4] & 0x3Fu; break;
             case 9u: value = mCurrentOperation.raw[5]; break;
-            case 10u: value = mCurrentOperation.raw[9]; break;
-            case 11u: value = mCurrentOperation.raw[9]; break;
+            case 10u: value = (mCurrentOperation.raw[9] & (mCurrentOperation.mode() == 0u ? 0x08u : 0x10u)) != 0u; break;
+            case 11u: value = (mCurrentOperation.raw[9] & (mCurrentOperation.mode() == 0u ? 0x10u : 0x20u)) != 0u; break;
             case 12u: value = mPerformance.chorusEnabled ? 1u : 0u; break;
             default: break;
             }
@@ -855,8 +855,6 @@ void CKernel::adjustMasterVolume(int direction) noexcept {
 void CKernel::commitPerformanceEdit() noexcept {
     if (!mHasCurrentOperation || !mCurrentOperation.valid()) return;
     const std::uint8_t slot = static_cast<std::uint8_t>(mConfig.operationMemorySlot - 1u);
-    if (!mOperationBank.set(slot, mCurrentOperation)) return;
-    mOperationBank.setSelectedSlot(slot);
     if (!applyOperationMemory(mCurrentOperation)) {
         mLogger.Write(GetKernelName(), LogWarning, "Performance edit rejected: referenced tone is unavailable");
         return;
