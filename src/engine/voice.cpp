@@ -57,7 +57,6 @@ CZ1WaveConfig lineWaveConfig(const CZ1Tone& tone, std::uint8_t line) noexcept {
     config.line1 = line == 0u
         ? static_cast<CZ1Wave>((word >> 13u) & 7u)
         : static_cast<CZ1Wave>((word >> 13u) & 7u);
-    config.line2Enabled = false;
     return config;
 }
 }
