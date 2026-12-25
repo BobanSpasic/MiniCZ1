@@ -11,6 +11,7 @@
 #include <array>
 #include <cmath>
 #include <cstdlib>
+#include <cstring>
 #include <iostream>
 
 namespace {
@@ -135,6 +136,16 @@ int main() {
             "program selection loads the requested tone slot");
     require(!bankSynth.selectProgram(1u) && bankSynth.currentProgram() == 5u,
             "empty program selection leaves the current tone unchanged");
+
+    auto namedTone = alternateTone;
+    const char toneLabel[] = "BRASS TEST";
+    for (std::size_t i = 0; i < sizeof(toneLabel) - 1u; ++i)
+        namedTone.raw[128u + i] = static_cast<std::uint8_t>(toneLabel[i]);
+    bankSynth.setTone(namedTone);
+    char displayedName[17]{};
+    require(bankSynth.currentToneName(displayedName, sizeof(displayedName)) &&
+            std::strcmp(displayedName, toneLabel) == 0,
+            "current tone name is available to the hardware display");
 
     std::array<std::uint8_t, minicz::CZ1ToneBank::SerializedSize> savedBank{};
     require(bankSynth.exportToneBank(savedBank.data(), savedBank.size()),
