@@ -21,7 +21,7 @@ The current codebase is an expanding prototype, not a complete CZ-1 implementati
 - Direct 0x30 tone-dump parser and encoder for legacy 128-byte and native 144-byte payloads, with framing, length, nibble and native-field validation.
 - Standalone uPD933-derived phase-transfer/window oscillator and native DCO/DCW/DCA envelope decoder/state machine.
 - Six native envelope states integrated into the voice renderer, with provisional/calibration-pending mappings for pitch, phase distortion and amplitude.
-- Initial support for line modes, vibrato, detune, key follow, Noise-1 and Ring-1; other hidden modulation modes and hardware-accurate behavior remain incomplete.
+- Native modulation control-word support for Ring-1/Ring-3 and Noise-1/Noise-2, plus the uPD933 alternate-line pitch-modulation source; noise pitch is latched on the 40 kHz chip clock every eight chip samples. Remaining DSP calibration, waveform/window edge cases, chorus and performance modes are still incomplete.
 - Fixed-capacity 16-voice synth and MIDI byte-stream parser with note on/off, all-notes-off, panic, provisional +/-2-semitone pitch bend, CC1 modulation-wheel scaling of programmed native vibrato depth, CC7 volume, CC11 expression and CC64 sustain pedal.
 - Circle Raspberry Pi 4 runtime with INI-configurable PWM/I2S output, sample rate, chunk size, DAC I2C address, master volume, DIN UART selection/baud, MIDI channel filtering, SysEx, optional HD44780 I2C display and rotary-encoder program navigation; direct tone-dump reception loads the tone into the selected program slot; the 64-slot bank and selected program are persisted to the SD card in a versioned, CRC-protected binary file with a backup copy.
 - Host CMake regression tests and a Circle Pi 4 cross-build workflow.
