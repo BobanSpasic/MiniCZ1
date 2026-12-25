@@ -15,5 +15,6 @@ fi
   -o USE_PWM_AUDIO_ON_ZERO -o SAVE_VFP_REGS_ON_IRQ -o REALTIME \
   -o SCREEN_DMA_BURST_LENGTH=1 -o ARM_ALLOW_MULTI_CORE
 make -C circle-stdlib -j"$JOBS"
+make -C circle-stdlib/libs/circle/addon/display -j"$JOBS"
 make -C platform/circle -j"$JOBS"
 find platform/circle -maxdepth 1 -type f \( -name '*.img' -o -name '*.elf' \) -print
