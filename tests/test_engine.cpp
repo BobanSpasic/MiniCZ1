@@ -703,6 +703,31 @@ int main() {
     synth.panic();
     require(synth.activeVoiceCount() == 0, "panic must stop all voices");
 
+    minicz::Synth dryStereoSynth;
+    dryStereoSynth.setSampleRate(48000.0f);
+    dryStereoSynth.noteOn(60u, 110u);
+    for (unsigned i = 0; i < 32u; ++i) {
+        float left = 0.0f, right = 0.0f;
+        dryStereoSynth.processStereo(left, right);
+        require(std::fabs(left - right) < 1.0e-7f,
+                "disabled stereo chorus preserves dual-mono output");
+    }
+
+    minicz::Synth chorusSynth;
+    chorusSynth.setSampleRate(48000.0f);
+    chorusSynth.setChorusParameters(true, 80u, 127u, 127u);
+    chorusSynth.noteOn(60u, 110u);
+    float chorusStereoDifference = 0.0f;
+    for (unsigned i = 0; i < 4096u; ++i) {
+        float left = 0.0f, right = 0.0f;
+        chorusSynth.processStereo(left, right);
+        require(std::isfinite(left) && std::isfinite(right),
+                "stereo chorus output remains finite");
+        if (i >= 1024u) chorusStereoDifference += std::fabs(left - right);
+    }
+    require(chorusStereoDifference > 0.01f,
+            "enabled stereo chorus creates distinct left and right outputs");
+
     auto renderMidiLevel = [](std::uint8_t volume, std::uint8_t expression) {
         minicz::Synth levelSynth;
         levelSynth.setSampleRate(48000.0f);
