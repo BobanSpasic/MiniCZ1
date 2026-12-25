@@ -101,4 +101,6 @@ private:
     minicz::AudioOutputStats mAudioStats;
     bool mAudioClipWarningIssued = false;
     bool mAudioNonFiniteWarningIssued = false;
+    bool mAudioQueueWarningIssued = false;
+    bool mAudioDeadlineWarningIssued = false;
 };
