@@ -37,7 +37,8 @@
 - [x] Pitch bend (14-bit MIDI input, provisional ±2-semitone range) and Reset All Controllers.
 - [x] MIDI CC7 channel volume and CC11 expression, including live output attenuation and Reset All Controllers defaults.
 - [x] MIDI CC1 modulation wheel scales the programmed native vibrato depth; physical controller validation remains.
-- [x] MIDI CC64 sustain pedal with deferred per-voice note-off and release on pedal-up; host regression test included.\n- [ ] Channel/poly aftertouch, USB MIDI host and broader CZ controller mapping.
+- [x] MIDI CC64 sustain pedal with deferred per-voice note-off and release on pedal-up; host regression test included.
+- [ ] Channel/poly aftertouch, USB MIDI host and broader CZ controller mapping.
 - [x] Implement direct 0x30 legacy/native tone SysEx encoding with strict format checks and round-trip tests.
 - [x] Separate direct tone payload parsing from 0x10/0x11 and 0x20/0x21 request/control messages; request/acknowledgement sequencing remains unimplemented.
 - [ ] Complete request/acknowledgement state machine, voice-dump sequencing and physical-device round-trip tests.
@@ -57,7 +58,8 @@
 - [ ] USB MIDI host support, SysEx transmit and request/acknowledgement protocol.
 - [x] MiniDexed-style root `minicz1.ini` parser and Circle startup configuration (PWM sample rate, master volume, DIN UART/baud, MIDI channel, SysEx enable).
 - [ ] SD tone-bank persistence and hardware-specific display/audio override integration.
-- [x] I2S audio output through Circle with optional I2C DAC detection; PCM5102A operation without I2C control.\n- [ ] HDMI audio backend.
+- [x] I2S audio output through Circle with optional I2C DAC detection; PCM5102A operation without I2C control.
+- [ ] HDMI audio backend.
 - [ ] HD44780 I2C panel first; SSD1306 and ST7789 follow.
 - [ ] Physical boot, audio timing, MIDI and storage validation.
 
