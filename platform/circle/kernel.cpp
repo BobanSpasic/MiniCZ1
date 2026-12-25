@@ -373,7 +373,8 @@ void CKernel::loadToneSysExBank() noexcept {
     FILE* file = std::fopen("minicz1.syx", "rb");
     if (file == nullptr) return;
     const std::size_t count = std::fread(bytes.data(), 1u, bytes.size(), file);
-    const bool complete = std::feof(file) != 0 && std::fgetc(file) == EOF;
+    const int extraByte = std::fgetc(file);
+    const bool complete = extraByte == EOF && std::feof(file) != 0;
     std::fclose(file);
     if (!complete) {
         mLogger.Write(GetKernelName(), LogWarning,
@@ -401,6 +402,9 @@ void CKernel::loadToneSysExBank() noexcept {
                       "Imported minicz1.syx but could not persist minicz1.bank");
         return;
     }
+    if (std::rename("minicz1.syx", "minicz1.syx.imported") != 0)
+        mLogger.Write(GetKernelName(), LogWarning,
+                      "Could not mark minicz1.syx as imported; it will be applied again at startup");
     mLogger.Write(GetKernelName(), LogNotice,
                   "Imported %u CZ tones from minicz1.syx",
                   static_cast<unsigned>(toneCount));
