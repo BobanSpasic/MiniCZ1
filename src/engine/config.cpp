@@ -176,6 +176,10 @@ bool parseRuntimeConfig(const char* data, std::size_t length,
             valid = booleanValue(value, config.portamentoSweep);
         } else if (equalIgnoreCase(key, "GlideEnabled")) {
             valid = booleanValue(value, config.glideEnabled);
+        } else if (equalIgnoreCase(key, "UpperPortamentoEnabled")) {
+            valid = booleanValue(value, config.upperPortamentoEnabled);
+        } else if (equalIgnoreCase(key, "UpperGlideEnabled")) {
+            valid = booleanValue(value, config.upperGlideEnabled);
         } else if (equalIgnoreCase(key, "GlideNote")) {
             valid = number(value, -12, 12, parsed);
             if (valid) config.glideNote = static_cast<std::int8_t>(parsed);
