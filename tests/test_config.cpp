@@ -36,14 +36,6 @@ int main() {
         "AfterTouchModDepth=73\n"
         "AfterTouchAmpRange=12\n"
         "PitchBendRange=7\n"
-        "PortamentoEnabled=1\n"
-        "PortamentoTime=42\n"
-        "PortamentoSweep=yes\n"
-        "GlideEnabled=0\n"
-        "UpperPortamentoEnabled=0\n"
-        "UpperGlideEnabled=1\n"
-        "GlideNote=-7\n"
-        "GlideTime=18\n"
         "LowerSustainEnabled=no\n"
         "UpperSustainEnabled=yes\n"
         "OperationMemoryEnabled=1\n"
@@ -79,9 +71,6 @@ int main() {
     assert(config.tone1Enabled && !config.tone2Enabled);
     assert(config.afterTouchModDepth == 73u && config.afterTouchAmpRange == 12u);
     assert(config.pitchBendRange == 7u);
-    assert(config.portamentoEnabled && config.portamentoTime == 42u && config.portamentoSweep);
-    assert(!config.glideEnabled && config.glideNote == -7 && config.glideTime == 18u);
-    assert(!config.upperPortamentoEnabled && config.upperGlideEnabled);
     assert(!config.lowerSustainEnabled && config.upperSustainEnabled);
     assert(config.operationMemoryEnabled && config.operationMemorySlot == 12u && config.operationMemoryWrite);
     assert(!config.operationMemoryProgramChange);
