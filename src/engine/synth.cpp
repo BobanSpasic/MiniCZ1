@@ -290,7 +290,7 @@ void Synth::noteOn(std::uint8_t note, std::uint8_t velocity) noexcept {
             first >= VoiceCount / 2u;
         voices_[selected].setPerformancePitchOffset(
             tone2Voice ? tone2PitchOffsetSemitones_ : tone1PitchOffsetSemitones_);
-        voices_[selected].setModulationWheel(modulationWheel_);
+        voices_[selected].setModulationWheel(modulationEnabled_ ? modulationWheel_ : 0.0f);
         voices_[selected].setAftertouchParameters(aftertouchModulationDepth_,
                                                   aftertouchAmplitudeRange_);
         voices_[selected].setAftertouch(std::max(channelAftertouch_,
