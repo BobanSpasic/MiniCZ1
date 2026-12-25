@@ -183,6 +183,18 @@ int main() {
     require(!nativeEnv.active() && std::fabs(nativeEnv.level()) < 1.0e-5f,
             "DCO envelope releases to zero at END");
 
+    minicz::CZ1Envelope slowEnv, fastEnv;
+    slowEnv.setDefinition(dcaDef);
+    fastEnv.setDefinition(dcaDef);
+    slowEnv.noteOn();
+    fastEnv.noteOn();
+    for (unsigned i = 0; i < 32; ++i) {
+        slowEnv.process();
+        fastEnv.processScaled(2.0f);
+    }
+    require(fastEnv.level() > slowEnv.level(),
+            "native CZ key-follow rate scaling accelerates envelope stages");
+
     envTone.raw[37] = 1;
     envTone.raw[38] = 1;
     envTone.raw[39] = 0x03;
