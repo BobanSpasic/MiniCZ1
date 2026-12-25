@@ -1147,11 +1147,13 @@ int main() {
     };
     for (const auto byte : reservedBytes)
         reservedParser.feedByte(byte, captureMidi, &reservedCapture);
-    require(reservedCapture.count == 2u &&
+    require(reservedCapture.count == 3u &&
             reservedCapture.events[0].type == minicz::MidiEventType::ChannelVoice &&
             reservedCapture.events[0].data1 == 60u &&
             reservedCapture.events[1].type == minicz::MidiEventType::ChannelVoice &&
-            reservedCapture.events[1].data1 == 63u,
+            reservedCapture.events[1].data1 == 61u &&
+            reservedCapture.events[2].type == minicz::MidiEventType::ChannelVoice &&
+            reservedCapture.events[2].data1 == 63u,
             "MIDI reserved statuses are ignored and undefined common statuses cancel running status");
 
     // An over-capacity SysEx is discarded as one malformed message, and the
