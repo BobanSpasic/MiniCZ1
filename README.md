@@ -32,7 +32,7 @@ The project is **not yet a finished instrument**. In particular:
 
 - The 0x10/0x11 and 0x20/0x21 transfer request/acknowledgement state machine and voice-dump sequencing are not implemented. The current tone parser intentionally accepts only direct 0x30 payloads.
 - DIN MIDI transmit, USB MIDI host, broader CZ controller mapping and physical CZ-1 round-trip testing are outstanding.
-- The 64-slot user tone bank, selected-program persistence and SD-card backup/recovery are implemented; native operation-memory SysEx transfer, full front-panel editing/recall, bank/program SysEx transfer, external import/export tools and physical storage power-loss testing remain outstanding.
+- The 64-slot user tone bank, selected-program persistence and SD-card backup/recovery are implemented; native SEND/RECEIVE REQUEST 3 sequencing and bulk 64-slot operation-memory transfer, full front-panel editing/recall, bank/program SysEx transfer, external import/export tools and physical storage power-loss testing remain outstanding.
 - Native DSP is not yet proven equivalent to the CZ-1 hardware. Modulation pitch scaling, global chip-noise sequencing, Tone Mix pitch offset, per-engine chorus routing, chorus parity with the analog CZ-1 circuit, output conditioning and audio comparison remain outstanding.
 - The initial HD44780 I2C status/program display and rotary-encoder program navigation are implemented; full tone-editing menus, physical panel validation, HDMI audio and Pi 4 timing tests remain outstanding.
 
