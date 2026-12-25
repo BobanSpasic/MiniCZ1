@@ -22,7 +22,7 @@ The current codebase is an expanding prototype, not a complete CZ-1 implementati
 - Standalone uPD933-derived phase-transfer/window oscillator and native DCO/DCW/DCA envelope decoder/state machine.
 - Six native envelope states integrated into the voice renderer, with provisional/calibration-pending mappings for pitch, phase distortion and amplitude.
 - Native uPD933 paired-line modulation controls: ring multiplication, alternate-line pitch modulation, noise pitch modulation and subtract-previous output mode. Noise pitch is latched every eight 40 kHz chip samples. Normal, Tone Mix and Key Split performance routing now use separate sound-engine voice pools, native 1–15 tone levels and the CZ-1 1–60 split-key scale. Tone Mix is limited to four simultaneous notes. An optional configurable stereo chorus is available in the audio output path; it is a digital approximation, not a verified recreation of the CZ-1 analog circuit. Tone Mix pitch offset, per-engine chorus/sustain behavior, Operation Memory and DSP calibration remain incomplete.
-- Fixed-capacity 16-voice synth and MIDI byte-stream parser with note on/off, all-notes-off, panic, provisional +/-2-semitone pitch bend, CC1 modulation-wheel scaling of programmed native vibrato depth, CC7 volume, CC11 expression and CC64 sustain pedal.
+- Fixed-capacity 16-voice synth and MIDI byte-stream parser with note on/off, all-notes-off, panic, provisional +/-2-semitone pitch bend, CC1 modulation-wheel scaling of programmed native vibrato depth, channel/poly aftertouch with configurable modulation and amplitude depths, CC7 volume, CC11 expression and CC64 sustain pedal.
 - Circle Raspberry Pi 4 runtime with INI-configurable PWM/I2S output, sample rate, chunk size, DAC I2C address, master volume, DIN UART selection/baud, MIDI channel filtering, SysEx, optional HD44780 I2C display and rotary-encoder program navigation; direct tone-dump reception loads the tone into the selected program slot; the 64-slot bank and selected program are persisted to the SD card in a versioned, CRC-protected binary file with a backup copy.
 - Host CMake regression tests and a Circle Pi 4 cross-build workflow.
 
@@ -31,7 +31,7 @@ The current codebase is an expanding prototype, not a complete CZ-1 implementati
 The project is **not yet a finished instrument**. In particular:
 
 - The 0x10/0x11 and 0x20/0x21 transfer request/acknowledgement state machine and voice-dump sequencing are not implemented. The current tone parser intentionally accepts only direct 0x30 payloads.
-- DIN MIDI transmit, USB MIDI host, channel/poly aftertouch, broader CZ controller mapping and physical CZ-1 round-trip testing are outstanding.
+- DIN MIDI transmit, USB MIDI host, broader CZ controller mapping and physical CZ-1 round-trip testing are outstanding.
 - The 64-slot user tone bank, selected-program persistence and SD-card backup/recovery are implemented; full CZ operation-memory semantics, bank/program SysEx transfer, external import/export tools and physical storage power-loss testing remain outstanding.
 - Native DSP is not yet proven equivalent to the CZ-1 hardware. Modulation pitch scaling, global chip-noise sequencing, Tone Mix pitch offset, per-engine chorus/sustain behavior, chorus parity with the analog CZ-1 circuit, output conditioning and audio comparison remain outstanding.
 - The initial HD44780 I2C status/program display and rotary-encoder program navigation are implemented; full tone-editing menus, physical panel validation, HDMI audio and Pi 4 timing tests remain outstanding.
@@ -100,6 +100,8 @@ The Circle image reads `minidexed.ini` first as a base hardware configuration, t
 | `SplitPoint` | `24` | CZ-1 keyboard split number (1–60; mapped from the instrument's low C1 key) |
 | `Tone1Level` / `Tone2Level` | `15` / `15` | Independent sound-engine levels, CZ-1 scale 1–15 |
 | `Tone1Enabled` / `Tone2Enabled` | `1` / `1` | Enable or mute each side of Tone Mix / Key Split |
+| `AfterTouchModDepth` | `50` | Channel/poly pressure modulation depth, 0–99 |
+| `AfterTouchAmpRange` | `0` | Pressure-controlled amplitude range, 0–15 |
 | `LCDEnabled` | `0` | Enable HD44780 I2C status display and rotary encoder program navigation |
 | `I2CDevice` | `1` | Circle I2C controller (Pi 4 supports 0–6; bus 1 uses GPIO2/3) |
 | `LCDI2CAddress` | `0x27` | HD44780 I2C backpack address (commonly `0x27` or `0x3F`) |
