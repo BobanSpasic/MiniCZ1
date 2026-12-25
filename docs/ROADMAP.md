@@ -34,7 +34,8 @@
 
 ## Milestone 2 — MIDI and compatibility
 - [x] DIN UART MIDI input, running status, realtime-safe SysEx framing, note on/off, all-notes-off and panic.
-- [ ] Pitch bend, aftertouch, modulation/volume controllers, USB MIDI host and broader CZ controller mapping.
+- [x] Pitch bend (14-bit MIDI input, provisional ±2-semitone range) and Reset All Controllers.
+- [ ] Aftertouch, modulation/volume controllers, USB MIDI host and broader CZ controller mapping.
 - [x] Implement direct 0x30 legacy/native tone SysEx encoding with strict format checks and round-trip tests.
 - [x] Separate direct tone payload parsing from 0x10/0x11 and 0x20/0x21 request/control messages; request/acknowledgement sequencing remains unimplemented.
 - [ ] Complete request/acknowledgement state machine, voice-dump sequencing and physical-device round-trip tests.
