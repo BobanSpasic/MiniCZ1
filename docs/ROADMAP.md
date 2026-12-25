@@ -33,7 +33,8 @@
 - [x] CZ-1 Normal, Tone Mix and Key Split routing with separate engine pools, tone levels, split-key numbering and four-note Tone Mix limit; hardware polyphony validation remains.
 - [x] Optional configurable stereo chorus in the output path (digital approximation; analog CZ-1 circuit parity remains unverified).
 - [ ] Match the CZ-1 analog stereo chorus response and complete output conditioning.
-- [ ] Velocity/aftertouch mapping, CZ Operation Memory (64 performance snapshots) and deeper controller mapping; the initial 64-slot user tone bank and CRC-protected SD persistence are implemented.
+- [x] MIDI channel/poly aftertouch routed to native vibrato depth and amplitude range using CZ-1 global depth settings (amplitude mapping still needs hardware calibration).
+- [ ] Velocity response calibration, CZ Operation Memory (64 performance snapshots) and deeper controller mapping; the initial 64-slot user tone bank and CRC-protected SD persistence are implemented.
 - [ ] Regression tests against documented reference vectors.
 
 ## Milestone 2 — MIDI and compatibility
@@ -43,7 +44,8 @@
 - [x] MIDI CC1 modulation wheel scales the programmed native vibrato depth; physical controller validation remains.
 - [x] MIDI CC64 sustain pedal with deferred per-voice note-off and release on pedal-up; host regression test included.
 - [x] 64-slot volatile tone bank; incoming tone dumps populate the selected slot and MIDI Program Change selects populated slots.
-- [ ] Channel/poly aftertouch, USB MIDI host and broader CZ controller mapping.
+- [x] Channel/poly aftertouch input and configurable modulation/amplitude response (hardware calibration remains).
+- [ ] USB MIDI host and broader CZ controller mapping.
 - [x] Implement direct 0x30 legacy/native tone SysEx encoding with strict format checks and round-trip tests.
 - [x] Separate direct tone payload parsing from 0x10/0x11 and 0x20/0x21 request/control messages; request/acknowledgement sequencing remains unimplemented.
 - [ ] Complete request/acknowledgement state machine, voice-dump sequencing and physical-device round-trip tests.
