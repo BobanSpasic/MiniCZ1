@@ -6,6 +6,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 add_library(minicz_engine
+    src/engine/config.cpp
     src/engine/cz1_tone.cpp
     src/engine/cz1_sysex.cpp
     src/engine/cz1_pd.cpp
@@ -26,4 +27,8 @@ if(MINICZ1_BUILD_TESTS)
     target_link_libraries(minicz_tests PRIVATE minicz_engine)
     target_compile_options(minicz_tests PRIVATE -Wall -Wextra -Wpedantic)
     add_test(NAME minicz_tests COMMAND minicz_tests)
+    add_executable(minicz_config_tests tests/test_config.cpp)
+    target_link_libraries(minicz_config_tests PRIVATE minicz_engine)
+    target_compile_options(minicz_config_tests PRIVATE -Wall -Wextra -Wpedantic)
+    add_test(NAME minicz_config_tests COMMAND minicz_config_tests)
 endif()
