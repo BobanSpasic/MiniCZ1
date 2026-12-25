@@ -28,8 +28,8 @@ The native CZ-1 implementation in Melodee and its documented uPD933 model have n
 - DCA logarithmic amplitude response and output-stage calibration.
 - Native CZ-1 tone import/export and SysEx interoperability.
 - All CZ-1 factory voice parameters (factory sound data is not included).
-- Polyphony, ring/noise modulation and chorus parity.
-- Circle Pi 4 build or physical boot.
+- Polyphony, paired-line ring/noise modulation pitch scaling, chip-global noise sequencing and parity with the CZ-1 analog stereo chorus.
+- Physical Circle Pi 4 boot and hardware timing; automated cross-builds are run in CI.
 - PWM audio quality, worst-case timing and underrun behavior.
 - DIN/USB MIDI interoperability.
 - HD44780, SSD1306 or ST7789 hardware.
