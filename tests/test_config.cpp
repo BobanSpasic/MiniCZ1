@@ -13,6 +13,7 @@ int main() {
         "DINUARTDevice=1\n"
         "MIDIChannel=5\n"
         "MasterVolume=96\n"
+        "ChannelsSwapped=1\n"
         "MIDIInputEnabled=0\n"
         "SysExEnabled=yes\n"
         "LCDEnabled=1\n"
@@ -25,6 +26,7 @@ int main() {
     assert(config.dinUartDevice == 1);
     assert(config.midiChannel == 5);
     assert(config.masterVolume == 96);
+    assert(config.channelsSwapped);
     assert(!config.midiInputEnabled);
     assert(config.sysexEnabled);
 
@@ -43,6 +45,7 @@ int main() {
     assert(defaults.audioDevice == minicz::AudioDevice::Pwm);
     assert(defaults.sampleRate == 48000);
     assert(defaults.midiChannel == 0);
-    assert(defaults.masterVolume == 127);
+    assert(defaults.masterVolume == 64);
+    assert(!defaults.channelsSwapped);
     return 0;
 }
