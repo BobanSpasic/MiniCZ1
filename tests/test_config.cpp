@@ -47,11 +47,12 @@ int main() {
     assert(config.lcdColumns == 20 && config.lcdRows == 4);
     assert(config.encoderPinA == 17 && config.encoderPinB == 27 && config.encoderButtonPin == 22);
 
-    const char invalid[] = "MIDIChannel=17\nMasterVolume=200\nSampleRate=22050\n";
+    const char invalid[] = "MIDIChannel=17\nMasterVolume=200\nSampleRate=22050\nLCDRows=1\n";
     assert(!minicz::parseRuntimeConfig(invalid, std::strlen(invalid), config));
     assert(config.midiChannel == 5);
     assert(config.masterVolume == 96);
     assert(config.sampleRate == 44100);
+    assert(config.lcdRows == 4);
 
     char oversized[256];
     std::memset(oversized, 'x', sizeof(oversized));
