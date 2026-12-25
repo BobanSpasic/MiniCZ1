@@ -34,6 +34,20 @@ int main() {
             (normal.raw[9] & 0x18u) == 0x18u,
             "retain native portamento and signed glide parameters");
     require(bank.set(0u, normal), "store NORMAL operation memory");
+    std::array<std::uint8_t, minicz::CZ1OperationMemory::EncodedDataBytes> wire{};
+    require(normal.encodeData(wire.data(), wire.size()),
+            "encode native operation data as 4-bit MIDI nibbles");
+    minicz::CZ1OperationMemory decodedOperation{};
+    require(decodedOperation.decodeData(wire.data(), wire.size()) &&
+            decodedOperation.raw == normal.raw,
+            "decode native operation data with low nibble first");
+    auto malformedWire = wire;
+    malformedWire[3] = 0x10u;
+    require(!decodedOperation.decodeData(malformedWire.data(), malformedWire.size()),
+            "reject operation data containing a non-nibble byte");
+    require(!decodedOperation.decodeData(wire.data(), wire.size() - 1u),
+            "reject truncated operation data");
+
 
     minicz::CZ1OperationMemory mix{};
     mix.raw[0] = 1u;
