@@ -506,10 +506,19 @@ bool CKernel::applyOperationMemory(
     mConfig.pitchBendRange = operation.raw[6];
     mConfig.afterTouchModDepth = operation.raw[7];
     mConfig.afterTouchAmpRange = operation.raw[8];
-    if (mode == 0u) mConfig.chorusEnabled = (operation.raw[9] & 1u) == 0u;
-    else if (mode == 1u) mConfig.chorusEnabled = (operation.raw[9] & 3u) != 0u;
-    else mConfig.chorusEnabled = (operation.raw[9] & 1u) != 0u ||
-                                 (operation.raw[11] & 1u) != 0u;
+    bool tone1Chorus = false;
+    bool tone2Chorus = false;
+    if (mode == 0u) {
+        tone1Chorus = tone2Chorus = (operation.raw[9] & 1u) == 0u;
+    } else if (mode == 1u) {
+        tone1Chorus = (operation.raw[9] & 1u) != 0u;
+        tone2Chorus = (operation.raw[9] & 2u) != 0u;
+    } else {
+        tone1Chorus = (operation.raw[9] & 1u) != 0u;
+        tone2Chorus = (operation.raw[11] & 1u) != 0u;
+    }
+    mConfig.chorusEnabled = tone1Chorus || tone2Chorus;
+    mSynth.setPerformanceChorus(tone1Chorus, tone2Chorus);
     mConfig.tone1Enabled = true;
     mConfig.tone2Enabled = true;
     mConfig.tone1Level = 15u;
