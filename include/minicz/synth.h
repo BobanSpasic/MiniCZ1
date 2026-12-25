@@ -34,6 +34,7 @@ public:
     bool importToneBank(const std::uint8_t* input, std::size_t length) noexcept;
     void clearTone() noexcept;
     void setPitchBend(float semitones) noexcept;
+    void setPerformancePitchOffsets(float tone1Semitones, float tone2Semitones) noexcept;
     void setModulationWheel(std::uint8_t value) noexcept;
     void setAftertouchParameters(std::uint8_t modulationDepth, std::uint8_t amplitudeRange) noexcept;
     void setChannelAftertouch(std::uint8_t value) noexcept;
@@ -74,6 +75,8 @@ private:
     std::uint8_t currentProgram_ = 0;
     std::uint32_t ageCounter_ = 0;
     float pitchBendSemitones_ = 0.0f;
+    float tone1PitchOffsetSemitones_ = 0.0f;
+    float tone2PitchOffsetSemitones_ = 0.0f;
     float modulationWheel_ = 0.0f;
     float channelAftertouch_ = 0.0f;
     std::array<float, 128> polyAftertouch_{};
