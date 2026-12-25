@@ -4,6 +4,7 @@
 #include "minicz/cz1_pd.h"
 #include "minicz/cz1_envelope.h"
 #include "minicz/cz1_vibrato.h"
+#include "minicz/cz1_key_follow.h"
 #include "minicz/midi_parser.h"
 #include "minicz/pd_oscillator.h"
 #include "minicz/voice.h"
@@ -99,6 +100,17 @@ int main() {
     require(!minicz::copyCZ1ToneLine(lineCopyTone, 0u, 0u) &&
             !minicz::copyCZ1ToneLine(lineCopyTone, 2u, 0u),
             "CZ line copy rejects identical or invalid line indices");
+
+    require(std::fabs(minicz::CZ1KeyFollowCodec::dcaRateScale(0u, 72u) - 1.0f) < 1.0e-6f &&
+            std::fabs(minicz::CZ1KeyFollowCodec::dcaRateScale(95u, 60u) - 1.0f) < 1.0e-6f &&
+            std::fabs(minicz::CZ1KeyFollowCodec::dcaRateScale(95u, 72u) - 2.0f) < 1.0e-6f &&
+            std::fabs(minicz::CZ1KeyFollowCodec::dcaRateScale(95u, 48u) - 0.5f) < 1.0e-6f,
+            "CZ DCA key follow uses the native exponential coefficient curve");
+    require(std::fabs(minicz::CZ1KeyFollowCodec::dcwScale(255u, 36u) - 1.0f) < 1.0e-6f &&
+            std::fabs(minicz::CZ1KeyFollowCodec::dcwScale(255u, 60u) - 0.5f) < 1.0e-6f &&
+            std::fabs(minicz::CZ1KeyFollowCodec::dcwScale(255u, 84u)) < 1.0e-6f &&
+            std::fabs(minicz::CZ1KeyFollowCodec::dcwScale(255u, 24u) - 1.0f) < 1.0e-6f,
+            "CZ DCW key follow uses the native linear coefficient curve and clamps at zero");
 
     // Casio's native vibrato display values map non-linearly to 16-bit machine values.
     for (std::uint8_t parameter = 0u; parameter < 3u; ++parameter) {
