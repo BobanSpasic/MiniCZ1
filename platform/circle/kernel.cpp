@@ -76,6 +76,14 @@ void CKernel::midiEventHandler(void* context, const minicz::MidiEvent& event) no
             else self->mSynth.noteOn(event.data1, event.data2);
         } else if (kind == 0x80u) {
             self->mSynth.noteOff(event.data1);
+        } else if (kind == 0xE0u) {
+            const std::uint16_t value = static_cast<std::uint16_t>(event.data1) |
+                (static_cast<std::uint16_t>(event.data2) << 7u);
+            const float bend = (static_cast<float>(value) - 8192.0f) *
+                (2.0f / 8192.0f);
+            self->mSynth.setPitchBend(bend);
+        } else if (kind == 0xB0u && event.data1 == 121u) {
+            self->mSynth.setPitchBend(0.0f);
         } else if (kind == 0xB0u && event.data1 == 123u) {
             self->mSynth.allNotesOff();
         } else if (kind == 0xB0u && event.data1 == 120u) {
