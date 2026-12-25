@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #include "minicz/voice.h"
+#include "minicz/cz1_key_follow.h"
 
 #include <algorithm>
 #include <cmath>
@@ -312,10 +313,11 @@ float Voice::process() noexcept {
             const std::size_t envIndex = static_cast<std::size_t>(line) * 3u;
             const float pitchEnv = nativeEnvelopes_[envIndex].process();
             const float dcwEnv = nativeEnvelopes_[envIndex + 1u].process();
-            const unsigned keyDistance = note_ > 36u ? note_ - 36u : 0u;
-            const float dcaRateScale = 1.0f +
-                (static_cast<float>(nativeTone_.raw[16u + offset] & 0x0Fu) *
-                 static_cast<float>(keyDistance) / 96.0f);
+            // Casio stores a 0..9 key-follow selector and its nonlinear
+            // coefficient in adjacent native bytes. The coefficient bytes
+            // (DCA +3, DCW +5 from the LINE word) are the actual chip values.
+            const float dcaRateScale = CZ1KeyFollowCodec::dcaRateScale(
+                nativeTone_.raw[17u + offset], note_);
             const float dcaEnv = nativeEnvelopes_[envIndex + 2u].processScaled(dcaRateScale);
 
             const std::uint8_t pitchSense = static_cast<std::uint8_t>(
@@ -326,11 +328,8 @@ float Voice::process() noexcept {
                 (1.0f - ((127.0f - velocity) * pitchSense) / (127.0f * 15.0f));
             float dcw = dcwEnv *
                 (1.0f - ((127.0f - velocity) * waveSense) / (127.0f * 15.0f));
-            const std::uint8_t dcwKeyFollow = nativeTone_.raw[18u + offset];
-            if (dcwKeyFollow != 0u && keyDistance != 0u)
-                dcw *= std::max(0.0f, 1.0f -
-                    (static_cast<float>(dcwKeyFollow) * static_cast<float>(keyDistance)) /
-                    (255.0f * 48.0f));
+            dcw *= CZ1KeyFollowCodec::dcwScale(
+                nativeTone_.raw[19u + offset], note_);
             const float detune = (line == 1u && !duplicateLineA)
                 ? (static_cast<float>(nativeTone_.raw[3]) +
                    static_cast<float>(nativeTone_.raw[2] >> 2u) * (1.0f / 64.0f)) *
