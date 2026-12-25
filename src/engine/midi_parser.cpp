@@ -41,6 +41,8 @@ void MidiParser::emit(MidiEventType type, EventCallback callback,
 void MidiParser::feedByte(std::uint8_t byte, EventCallback callback,
                           void* context) noexcept {
     if (byte >= 0xF8u) {
+        // F9 and FD are reserved MIDI 1.0 realtime status bytes.
+        if (byte == 0xF9u || byte == 0xFDu) return;
         if (callback) {
             MidiEvent event{};
             event.type = MidiEventType::Realtime;
@@ -87,6 +89,14 @@ void MidiParser::feedByte(std::uint8_t byte, EventCallback callback,
         m_receivedData = 0;
         m_data = {};
         if (byte == 0xF7u) return; // Ignore End Of Exclusive outside SysEx.
+        if (byte == 0xF4u || byte == 0xF5u) {
+            // Undefined System Common statuses cancel running status but are
+            // not delivered as valid MIDI events.
+            m_runningStatus = 0;
+            m_currentStatus = 0;
+            m_expectedData = 0;
+            return;
+        }
         if (byte == 0xF0u) {
             m_runningStatus = 0;
             m_currentStatus = 0;
