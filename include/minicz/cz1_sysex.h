@@ -42,6 +42,16 @@ public:
     // control frames and are deliberately not parsed as tone payloads.
     static CZ1SysExResult parseToneDump(const std::uint8_t* message,
                                         std::size_t size) noexcept;
+    // Parse/encode concatenated direct 0x30 tone dumps (up to 64 frames).
+    // This is a Casio .syx tone bank, not an operation-memory transfer stream.
+    static constexpr std::size_t MaxBankTones = 64u;
+    static bool parseToneBank(const std::uint8_t* input, std::size_t length,
+                              CZ1Tone* tones, std::size_t capacity,
+                              std::size_t& count) noexcept;
+    static bool encodeToneBank(const CZ1Tone* tones, std::size_t count,
+                               std::uint8_t channel, CZ1SysExFormat format,
+                               std::uint8_t* output, std::size_t capacity,
+                               std::size_t& written) noexcept;
     // Encode a direct 0x30 tone dump. Request/acknowledgement sequencing is separate.
     // Returns false for an unsupported command/format, invalid native tone,
     // null output, or insufficient capacity. `written` is zero on failure.
