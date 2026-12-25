@@ -257,8 +257,11 @@ CStdlibApp::TShutdownMode CKernel::Run() {
             }
             if (mSound->Write(mPcm, mChunkWords * sizeof(std::int16_t)) !=
                 static_cast<int>(mChunkWords * sizeof(std::int16_t))) {
-                mLogger.Write(GetKernelName(), LogWarning,
-                    "Audio queue rejected a render chunk; output may underrun");
+                if (!mAudioWriteWarningIssued) {
+                    mLogger.Write(GetKernelName(), LogWarning,
+                        "Audio queue rejected a render chunk; output may underrun");
+                    mAudioWriteWarningIssued = true;
+                }
                 break;
             }
         }
