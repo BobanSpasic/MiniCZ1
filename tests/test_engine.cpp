@@ -144,6 +144,53 @@ int main() {
             restoredOperation.raw == normalOperation.raw,
             "CRC failure leaves the previously loaded operation-memory bank unchanged");
 
+    // Exercise every operation-memory slot, including the final slot and clear semantics.
+    minicz::CZ1OperationMemoryBank completeOperationBank{};
+    for (std::uint8_t slot = 0u; slot < minicz::CZ1OperationMemoryBank::SlotCount; ++slot) {
+        minicz::CZ1OperationMemory operation{};
+        operation.raw[0] = static_cast<std::uint8_t>(slot % 3u);
+        operation.raw[1] = 50u; operation.raw[3] = 50u;
+        operation.raw[6] = 3u; operation.raw[7] = 50u; operation.raw[8] = 1u;
+        if (operation.raw[0] == 0u) {
+            operation.raw[11] = 60u;
+        } else if (operation.raw[0] == 1u) {
+            operation.raw[10] = 1u; operation.raw[12] = 1u;
+            operation.raw[13] = 8u; operation.raw[14] = 12u;
+            operation.raw[15] = 0x11u; operation.raw[16] = 5u;
+        } else {
+            operation.raw[9] = 24u; operation.raw[10] = 2u;
+            operation.raw[11] = 36u; operation.raw[12] = 2u;
+            operation.raw[13] = 24u; operation.raw[15] = 1u;
+            operation.raw[16] = 8u; operation.raw[17] = 12u;
+            operation.raw[18] = 0x81u; operation.raw[19] = 0x82u;
+        }
+        require(completeOperationBank.set(slot, operation),
+                "store every valid operation-memory slot");
+    }
+    completeOperationBank.setSelectedSlot(63u);
+    require(!completeOperationBank.set(64u, normalOperation) &&
+            !completeOperationBank.has(64u) &&
+            !completeOperationBank.get(64u, restoredOperation),
+            "reject operation-memory slot index beyond 63");
+    std::array<std::uint8_t, minicz::CZ1OperationMemoryBank::SerializedSize> completeBankBytes{};
+    require(completeOperationBank.encode(completeBankBytes.data(), completeBankBytes.size()),
+            "serialize all 64 operation-memory slots");
+    minicz::CZ1OperationMemoryBank completeBankRestored{};
+    require(completeBankRestored.decode(completeBankBytes.data(), completeBankBytes.size()) &&
+            completeBankRestored.selectedSlot() == 63u,
+            "restore selected operation-memory slot 64");
+    for (std::uint8_t slot = 0u; slot < minicz::CZ1OperationMemoryBank::SlotCount; ++slot) {
+        minicz::CZ1OperationMemory actual{};
+        require(completeBankRestored.get(slot, actual) &&
+                actual.raw == (slot % 3u == 0u ? normalOperation.raw : actual.raw),
+                "restore every populated operation-memory slot");
+    }
+    require(completeBankRestored.clear(63u) && !completeBankRestored.has(63u) &&
+            !completeBankRestored.clear(64u),
+            "clear operation-memory slot and reject out-of-range clear");
+    require(completeBankRestored.set(63u, normalOperation),
+            "reuse cleared operation-memory slot");
+
     // MIDI sustain pedal defers note release until CC64 is lifted.
     minicz::Synth sustainSynth;
     sustainSynth.setSampleRate(8000.0f);
