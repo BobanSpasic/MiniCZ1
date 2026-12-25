@@ -91,5 +91,11 @@ The Circle image reads `minidexed.ini` first as a base hardware configuration, t
 | `MIDIInputEnabled` | `1` | Enable/disable DIN MIDI input |
 | `SysExEnabled` | `1` | Enable/disable CZ tone SysEx reception |
 | `ToneBankEnabled` | `1` | Load/save the 64-slot `minicz1.bank` file on the SD-card root; a `.bak` recovery copy is maintained |
+| `LCDEnabled` | `0` | Enable HD44780 I2C status display and rotary encoder program navigation |
+| `I2CDevice` | `1` | Circle I2C controller (Pi 4 supports 0–6; bus 1 uses GPIO2/3) |
+| `LCDI2CAddress` | `0x27` | HD44780 I2C backpack address (commonly `0x27` or `0x3F`) |
+| `LCDColumns` / `LCDRows` | `16` / `2` | Character display geometry (8–40 columns, 1–4 rows; UI uses first two rows) |
+| `EncoderPinA` / `EncoderPinB` | `22` / `23` | Rotary encoder quadrature GPIO inputs, pulled up internally |
+| `EncoderButtonPin` | `24` | Encoder push-button GPIO input, pulled up internally |
 
-Unknown keys are ignored, so a MiniDexed-derived hardware INI can retain unrelated display/button options. LCD/encoder GPIO, HDMI output and hardware-specific override files are not wired up yet. `ChannelsSwapped` is parsed, but the current mono renderer duplicates the same signal to both outputs, so swapping has no audible effect yet. Missing or invalid settings retain safe defaults. The file is read once during startup.
+Unknown keys are ignored, so a MiniDexed-derived hardware INI can retain unrelated display/button options. `LCDEnabled=1` enables a Circle HD44780 I2C display and rotary encoder. Configure `I2CDevice`, `LCDI2CAddress`, `LCDColumns`, `LCDRows`, `EncoderPinA`, `EncoderPinB` and `EncoderButtonPin`. Rotation selects previous/next populated tone slots; the button advances to the next populated slot. The display shows program number and tone name. Full editing menus and HDMI output are not implemented. `ChannelsSwapped` is parsed, but the current mono renderer duplicates the same signal to both outputs, so swapping has no audible effect yet. Missing or invalid settings retain safe defaults. The file is read once during startup.
