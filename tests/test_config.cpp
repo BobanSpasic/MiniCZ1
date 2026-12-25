@@ -35,6 +35,8 @@ int main() {
         "Tone2Enabled=0\n"
         "AfterTouchModDepth=73\n"
         "AfterTouchAmpRange=12\n"
+        "LowerSustainEnabled=no\n"
+        "UpperSustainEnabled=yes\n"
         "LCDEnabled=1\n"
         "I2CDevice=1\n"
         "LCDI2CAddress=0x3F\n"
@@ -63,6 +65,7 @@ int main() {
     assert(config.splitPoint == 36u && config.tone1Level == 12u && config.tone2Level == 9u);
     assert(config.tone1Enabled && !config.tone2Enabled);
     assert(config.afterTouchModDepth == 73u && config.afterTouchAmpRange == 12u);
+    assert(!config.lowerSustainEnabled && config.upperSustainEnabled);
     assert(config.lcdEnabled);
     assert(config.i2cDevice == 1);
     assert(config.lcdI2cAddress == 0x3F);
@@ -97,6 +100,7 @@ int main() {
     assert(defaults.splitPoint == 24u && defaults.tone1Level == 15u && defaults.tone2Level == 15u);
     assert(defaults.tone1Enabled && defaults.tone2Enabled);
     assert(defaults.afterTouchModDepth == 50u && defaults.afterTouchAmpRange == 0u);
+    assert(defaults.lowerSustainEnabled && defaults.upperSustainEnabled);
     assert(!defaults.lcdEnabled);
     assert(defaults.i2cDevice == 1);
     assert(defaults.lcdI2cAddress == 0x27);
