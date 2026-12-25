@@ -49,6 +49,16 @@ private:
     bool mDINReady;
     bool mHasReceivedTone;
     minicz::RuntimeConfig mConfig;
+    // Live CZ performance state is loaded from operation memory/SysEx or edited on the panel.
+    struct PerformanceState {
+        bool chorusEnabled = false;
+        std::uint8_t chorusRate = 34, chorusDepth = 64, chorusMix = 45;
+        std::uint8_t performanceMode = 0, performanceTone2 = 2, splitPoint = 24;
+        std::uint8_t tone1Level = 15, tone2Level = 15;
+        bool tone1Enabled = true, tone2Enabled = true;
+        std::uint8_t pitchBendRange = 3, afterTouchModDepth = 50, afterTouchAmpRange = 0;
+        bool lowerSustainEnabled = true, upperSustainEnabled = true;
+    } mPerformance;
     minicz::Synth mSynth;
     minicz::CZ1OperationMemoryBank mOperationBank;
     unsigned mChunkWords;
