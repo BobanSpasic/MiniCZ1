@@ -5,6 +5,7 @@
 #include <circle/sound/i2ssoundbasedevice.h>
 #include <circle/sound/soundbasedevice.h>
 #include <circle/serial.h>
+#include <circle/i2cmaster.h>
 #include "minicz/config.h"
 #include "minicz/midi_parser.h"
 #include "minicz/cz1_sysex.h"
@@ -25,6 +26,7 @@ private:
 
     CSoundBaseDevice* mSound;
     CSerialDevice* mDINSerial;
+    CI2CMaster* mI2CMaster;
     minicz::MidiParser mMidiParser;
     minicz::CZ1Tone mReceivedTone;
     bool mDINReady;
