@@ -175,6 +175,11 @@ void Voice::setModulationWheel(float amount) noexcept {
     modulationWheel_ = std::clamp(amount, 0.0f, 1.0f);
 }
 
+void Voice::setOutputGain(float gain) noexcept {
+    if (!std::isfinite(gain)) return;
+    outputGain_ = std::clamp(gain, 0.0f, 1.0f);
+}
+
 void Voice::noteOn(std::uint8_t note, float velocity) noexcept {
     sustainDeferred_ = false;
     note_ = note;
@@ -368,7 +373,7 @@ float Voice::process() noexcept {
         const bool aDone = !useA || !nativeEnvelopes_[2].active();
         const bool bDone = !useB || !nativeEnvelopes_[5].active();
         if (aDone && bDone) active_ = false;
-        return std::clamp(mixed * parameters_.masterLevel, -1.0f, 1.0f);
+        return std::clamp(mixed * parameters_.masterLevel * outputGain_, -1.0f, 1.0f);
     }
 
     const float pitchA = dcoA_.process();
@@ -389,7 +394,7 @@ float Voice::process() noexcept {
     const float b = oscillatorB_.process() * ampB * parameters_.lineB.level;
     const float out = (a + b) * velocity_ * parameters_.masterLevel;
     if (!dcaA_.active() && !dcaB_.active()) active_ = false;
-    return std::clamp(out, -1.0f, 1.0f);
+    return std::clamp(out * outputGain_, -1.0f, 1.0f);
 }
 
 } // namespace minicz
