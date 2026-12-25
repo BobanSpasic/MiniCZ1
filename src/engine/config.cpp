@@ -138,7 +138,7 @@ bool parseRuntimeConfig(const char* data, std::size_t length,
             valid = number(value, 8, 40, parsed);
             if (valid) config.lcdColumns = static_cast<std::uint8_t>(parsed);
         } else if (equalIgnoreCase(key, "LCDRows")) {
-            valid = number(value, 1, 4, parsed);
+            valid = number(value, 2, 4, parsed);
             if (valid) config.lcdRows = static_cast<std::uint8_t>(parsed);
         } else if (equalIgnoreCase(key, "EncoderPinA")) {
             valid = number(value, 0, 53, parsed);
