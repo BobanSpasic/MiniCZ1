@@ -38,6 +38,7 @@ public:
     void setAftertouchParameters(std::uint8_t modulationDepth, std::uint8_t amplitudeRange) noexcept;
     void setChannelAftertouch(std::uint8_t value) noexcept;
     void setPolyAftertouch(std::uint8_t note, std::uint8_t value) noexcept;
+    void resetAftertouch() noexcept;
     void setMidiVolume(std::uint8_t value) noexcept;
     void setMidiExpression(std::uint8_t value) noexcept;
     void setMasterVolume(std::uint8_t value) noexcept;
