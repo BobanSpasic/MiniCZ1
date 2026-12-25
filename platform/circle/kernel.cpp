@@ -196,8 +196,12 @@ CStdlibApp::TShutdownMode CKernel::Run() {
                 "Audio engine produced non-finite samples; affected PCM samples are replaced with silence");
             mAudioNonFiniteWarningIssued = true;
         }
-        if (mSound->Write(mPcm, mChunkWords * sizeof(std::int16_t)) != static_cast<int>(mChunkWords * sizeof(std::int16_t)))
+        if (mSound->Write(mPcm, mChunkWords * sizeof(std::int16_t)) !=
+            static_cast<int>(mChunkWords * sizeof(std::int16_t))) {
+            mLogger.Write(GetKernelName(), LogWarning,
+                          "Audio queue accepted a partial startup prefill chunk");
             break;
+        }
     }
 
     if (!mSound->Start()) {
