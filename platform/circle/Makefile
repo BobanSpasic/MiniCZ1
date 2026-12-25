@@ -5,6 +5,7 @@ CIRCLEHOME = ../../circle-stdlib/libs/circle
 NEWLIBDIR = ../../circle-stdlib/install/$(NEWLIB_ARCH)
 
 OBJS = main.o kernel.o \
+    ../../src/engine/config.o \
     ../../src/engine/cz1_tone.o \
     ../../src/engine/cz1_sysex.o \
     ../../src/engine/cz1_pd.o \
