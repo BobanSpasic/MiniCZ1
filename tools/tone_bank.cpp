@@ -17,7 +17,7 @@ bool readFile(const char* path, std::vector<std::uint8_t>& bytes,
     if (!file) return false;
     bytes.assign(std::istreambuf_iterator<char>(file),
                  std::istreambuf_iterator<char>());
-    return file.eof() && !bytes.empty() && bytes.size() <= limit;
+    return !file.bad() && !bytes.empty() && bytes.size() <= limit;
 }
 
 bool writeFile(const char* path, const std::uint8_t* data, std::size_t size) {
@@ -77,7 +77,7 @@ int main(int argc, char** argv) {
                 std::cout << (slot + 1u == bank.selectedProgram() + 1u ? "> " : "  ")
                           << "Program " << (slot + 1u) << "  ";
                 for (std::size_t i = 0; i < 16u; ++i) {
-                    const unsigned char ch = tone.raw[i];
+                    const unsigned char ch = tone.nameData()[i];
                     std::cout << (ch >= 32u && ch <= 126u ? static_cast<char>(ch) : ' ');
                 }
                 std::cout << "\n";
