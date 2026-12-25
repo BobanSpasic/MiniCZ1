@@ -86,6 +86,9 @@ CStdlibApp::TShutdownMode CKernel::Run() {
     loadRuntimeConfig();
     if (mConfig.toneBankEnabled) loadToneBank();
     loadOperationMemory();
+    mSynth.setPitchEffects(mConfig.portamentoEnabled, mConfig.portamentoTime,
+                           mConfig.portamentoSweep, mConfig.glideEnabled,
+                           mConfig.glideNote, mConfig.glideTime);
     minicz::CZ1PerformanceMode performance = minicz::CZ1PerformanceMode::Normal;
     if (mConfig.performanceMode == 1u)
         performance = minicz::CZ1PerformanceMode::ToneMix;
@@ -446,10 +449,13 @@ bool CKernel::captureOperationMemory(
     operation = minicz::CZ1OperationMemory{};
     if (mConfig.performanceMode > 2u) return false;
     operation.raw[0] = mConfig.performanceMode;
-    operation.raw[1] = 0u; // Portamento time is not implemented yet.
-    operation.raw[2] = 0u;
-    operation.raw[3] = 0u; // Glide time is not implemented yet.
-    operation.raw[4] = 0u;
+    operation.raw[1] = mConfig.portamentoTime;
+    operation.raw[2] = mConfig.portamentoSweep ? 1u : 0u;
+    operation.raw[3] = mConfig.glideTime;
+    const int glideMagnitude = mConfig.glideNote < 0
+        ? -static_cast<int>(mConfig.glideNote) : static_cast<int>(mConfig.glideNote);
+    operation.raw[4] = static_cast<std::uint8_t>(glideMagnitude |
+        (mConfig.glideNote < 0 ? 0x40u : 0u));
     operation.raw[5] = 1u; // Modulation enabled in the current renderer.
     operation.raw[6] = mConfig.pitchBendRange;
     operation.raw[7] = mConfig.afterTouchModDepth;
@@ -503,6 +509,12 @@ bool CKernel::applyOperationMemory(
     if (!mSynth.selectProgram(tone1)) return false;
 
     mConfig.performanceMode = mode;
+    mConfig.portamentoTime = operation.raw[1];
+    mConfig.portamentoSweep = operation.raw[2] != 0u;
+    mConfig.glideTime = operation.raw[3];
+    const int glideMagnitude = static_cast<int>(operation.raw[4] & 0x3Fu);
+    mConfig.glideNote = static_cast<std::int8_t>((operation.raw[4] & 0x40u) != 0u
+        ? -glideMagnitude : glideMagnitude);
     mConfig.pitchBendRange = operation.raw[6];
     mConfig.afterTouchModDepth = operation.raw[7];
     mConfig.afterTouchAmpRange = operation.raw[8];
