@@ -162,6 +162,8 @@ The accompanying Kasploosh PDF gives integer-only mappings, including:
 
 Inverse mappings have endpoint special cases and integer rounding rules; use the PDF's exact equations/tables, not algebraically reversed approximations. Store the raw 7-bit machine values losslessly and test every supported human value in both directions. These equations are an independently reconstructed/experimentally checked interpretation of the Casio SysEx documentation, so retain provenance and compare against original-device dumps before declaring complete compatibility.
 
+MiniCZ1 now implements these six conversion classes in `CZ1EnvelopeValueCodec`: DCO rate, DCW rate, DCA rate, DCO level, DCW level and DCA level. The editor retains the sustain marker in the high bit while converting the seven-bit level field, and exposes DCA rate up to human 106 and DCO level up to human 123. Host regression tests round-trip every supported human value through machine encoding and decoding. The equations and endpoint rules are transcribed from the Kasploosh envelope-data specification, pages 2–7; the source explicitly states integer-only arithmetic and provides matching conversion tables.
+
 ### CZ-1-specific product features
 
 The CZ-1 reference page lists velocity, aftertouch, pitch/modulation wheels, stereo chorus, 64 user tones and 64 operation memories. These belong in MIDI/performance, storage and effects layers. The CZ-1 has no factory tone bank in the same sense as several earlier CZ models; do not invent a factory preset set.
