@@ -3,6 +3,7 @@
 #include "minicz/envelope.h"
 #include "minicz/cz1_envelope.h"
 #include "minicz/cz1_tone.h"
+#include "minicz/cz1_pd.h"
 #include "minicz/pd_oscillator.h"
 
 #include <array>
@@ -43,11 +44,17 @@ private:
     static float midiNoteToHz(std::uint8_t note) noexcept;
     void configureDefaultEnvelopes() noexcept;
     void configureNativeEnvelopes() noexcept;
+    void configureNativeOscillators() noexcept;
 
     float sampleRate_ = 48000.0f;
     VoiceParameters parameters_{};
     PdOscillator oscillatorA_{};
     PdOscillator oscillatorB_{};
+    CZ1PhaseDistortionOscillator nativeOscillatorA_{};
+    CZ1PhaseDistortionOscillator nativeOscillatorB_{};
+    float nativeDcA_ = 0.0f;
+    float nativeDcB_ = 0.0f;
+    std::uint32_t noiseState_ = 0x6D2B79F5u;
     Envelope dcoA_{};
     Envelope dcwA_{};
     Envelope dcaA_{};
