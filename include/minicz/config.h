@@ -28,7 +28,7 @@ struct RuntimeConfig {
     // 0=Normal, 1=Tone Mix, 2=Key Split. PerformanceTone2 is 1-based.
     std::uint8_t performanceMode = 0;
     std::uint8_t performanceTone2 = 2;
-    std::uint8_t splitPoint = 60; // MIDI note number.
+    std::uint8_t splitPoint = 24; // CZ-1 keyboard key number, 1..60.
     std::uint8_t tone1Level = 15;
     std::uint8_t tone2Level = 15;
     bool tone1Enabled = true;
