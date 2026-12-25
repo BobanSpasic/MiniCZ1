@@ -15,7 +15,7 @@ cmake --build build --parallel
 ctest --test-dir build --output-on-failure
 ```
 
-The current tests cover finite prototype oscillator output, envelope sustain/release behavior, dual-line rendering, normalized phase progression, 16-voice allocation/stealing, and the CZ low-nibble-first codec's documented known vectors, round-trip behavior, odd-length rejection and invalid-nibble rejection. They are not proof of CZ-1 audio accuracy or complete SysEx interoperability. The new codec is a payload primitive, not yet a complete framed SysEx parser.
+The current tests cover finite prototype oscillator output, envelope sustain/release behavior, dual-line rendering, normalized phase progression, 16-voice allocation/stealing, and the CZ low-nibble-first codec's documented known vectors, round-trip behavior, odd-length rejection and invalid-nibble rejection. They are not proof of CZ-1 audio accuracy or complete SysEx interoperability. The framed parser accepts direct 0x30 tone dumps only. The 0x10/0x11 and 0x20/0x21 request/control messages are not tone payloads and are not yet handled by a transfer state machine.
 
 ## Reference-engine analysis
 
