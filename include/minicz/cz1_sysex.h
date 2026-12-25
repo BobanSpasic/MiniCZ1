@@ -36,12 +36,13 @@ struct CZ1SysExResult {
 // request/acknowledgement handshakes or a stream of interleaved MIDI bytes.
 class CZ1SysEx {
 public:
-    // Accepted frames:
+    // Accepted direct tone-dump frames:
     // F0 44 00 00 7n 30 <256|288 nibble bytes> F7
-    // F0 44 00 00 7n 20|21 60 <256|288 nibble bytes> F7
+    // Request/acknowledgement messages (0x10/0x11, 0x20/0x21) are
+    // control frames and are deliberately not parsed as tone payloads.
     static CZ1SysExResult parseToneDump(const std::uint8_t* message,
                                         std::size_t size) noexcept;
-    // Encode a direct 0x30 dump or a transfer payload (0x20 legacy / 0x21 native).
+    // Encode a direct 0x30 tone dump. Request/acknowledgement sequencing is separate.
     // Returns false for an unsupported command/format, invalid native tone,
     // null output, or insufficient capacity. `written` is zero on failure.
     static bool encodeToneDump(const CZ1Tone& tone, std::uint8_t channel,
