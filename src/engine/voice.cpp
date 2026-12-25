@@ -282,7 +282,7 @@ float Voice::process() noexcept {
     if (hasNativeTone_) {
         const std::uint8_t lineMode = nativeTone_.raw[0] & 0x03u;
         const bool useA = lineMode != 1u;
-        const bool useB = lineMode >= 2u;
+        const bool useB = lineMode != 0u;
         const bool duplicateLineA = lineMode == 2u;
         const float velocity = velocity_ * 127.0f;
         const float octave = ((nativeTone_.raw[0] >> 2u) & 3u) == 1u ? 12.0f :
