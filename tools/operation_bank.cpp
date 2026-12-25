@@ -92,12 +92,17 @@ int main(int argc, char** argv) {
     if (!parseSlot(argv[3], slot)) { usage(argv[0]); return 2; }
 
     if (command == "import-record") {
+        std::vector<std::uint8_t> existing;
+        if (readFile(argv[2], existing, minicz::CZ1OperationMemoryBank::SerializedSize) &&
+            !bank.decode(existing.data(), existing.size())) {
+            std::cerr << "Existing operation bank is invalid; refusing to overwrite it\\n";
+            return 1;
+        }
         if (!readFile(argv[4], bytes, minicz::CZ1OperationMemory::Size)) {
-            std::cerr << "Record input must contain exactly 20 bytes\n";
+            std::cerr << "Record input must contain exactly 20 bytes\\n";
             return 1;
         }
         minicz::CZ1OperationMemory operation{};
-        operation.raw = {};
         for (std::size_t i = 0; i < operation.raw.size(); ++i)
             operation.raw[i] = bytes[i];
         if (!bank.set(static_cast<std::uint8_t>(slot), operation)) {
