@@ -69,7 +69,7 @@
 - [ ] Measure render deadlines and underruns on physical Pi 4 hardware.
 - [x] DIN MIDI UART note input and CZ tone-dump receive path (tones stored in selected SD-backed program slot).
 - [ ] USB MIDI host support, SysEx transmit and request/acknowledgement protocol.
-- [x] MiniDexed-style root `minicz1.ini` parser and Circle startup configuration (PWM sample rate, master volume, DIN UART/baud, MIDI channel, SysEx enable).
+- [x] MiniDexed-style root `minidexed.ini` base + optional `minicz1.ini` hardware configuration (audio backend/rate/chunk, DAC, master output level, DIN UART/baud, MIDI channel, SysEx, storage and panel settings); synthesis/performance values are deliberately excluded.
 - [x] SD tone-bank persistence with temporary-file promotion, backup recovery, CRC validation, selected-program persistence and `ToneBankEnabled` INI option.
 - [ ] Physical SD-card write/power-loss validation and hardware-specific display/audio override integration.
 - [x] I2S audio output through Circle with optional I2C DAC detection; PCM5102A operation without I2C control.
