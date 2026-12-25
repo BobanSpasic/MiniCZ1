@@ -65,6 +65,23 @@ The firmware target is an early runtime milestone. Physical boot, MIDI I/O, audi
 - `tests/` — host-side deterministic tests
 - `docs/` — architecture, reference analysis, compatibility and hardware validation notes
 
+## Host operation-memory librarian
+
+The host build also provides `minicz_ops` for inspecting the 64-slot operation-memory container and exchanging decoded native 20-byte records:
+
+```sh
+# List populated operation-memory slots and their mode
+./build/minicz_ops list minicz1.ops
+
+# Import a decoded 20-byte NORMAL / TONE MIX / KEY SPLIT record into slot 5
+./build/minicz_ops import-record minicz1.ops 5 operation-record.bin
+
+# Export slot 5 as a decoded 20-byte record
+./build/minicz_ops export-record minicz1.ops 5 operation-record.bin
+```
+
+The utility preserves other slots on import and refuses to overwrite an unreadable or malformed existing bank. The record files are decoded operation bytes, not MIDI SysEx. REQUEST 3 framing, acknowledgements and transfer sequencing remain separate unfinished work. CTest includes command-line integration coverage for slot preservation, import/export round trips and rejection of malformed inputs.
+
 ## Licensing
 
 The project is initially licensed under GPL-3.0-only. Any third-party code or assets added later must have its exact upstream license and attribution reviewed before inclusion. No proprietary Casio firmware, ROM, samples or factory data are included. The Melodee reference analysis documents the separate BSD-3-Clause provenance of its uPD933-derived CZ renderer and the non-redistributable status of its bundled Casio factory tones.
