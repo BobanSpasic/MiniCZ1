@@ -6,8 +6,8 @@ The Circle platform target is now scaffolded under this directory. The portable 
 
 - Circle stdlib is pinned as the root submodule in `circle-stdlib` at commit `3d081d2888f48f1d416917363b13baaacf35062e`; Circle and Circle-Newlib nested gitlinks are pinned by that revision.
 - `platform/circle/` contains a Circle application entry point, kernel and Makefile.
-- The Circle kernel reads a root-level `minicz1.ini` from the SD card in MiniDexed-style `Key=Value` format before initializing audio/MIDI.
-- PWM stereo output supports 44.1 or 48 kHz; master volume is configurable independently of MIDI CC7/CC11. I2S and HDMI are recognized config values but currently fall back to PWM with a warning.
+- The Circle kernel reads `minidexed.ini` as the base and `minicz1.ini` as an optional override from the SD-card root in MiniDexed-style `Key=Value` format before initializing audio/MIDI.
+- PWM and I2S output support 44.1 or 48 kHz. I2S uses Circle's native driver, supports PCM5102A directly and probes PCM512x/WM8960 DAC controllers over I2C bus 1 when available. `ChunkSize` and `DACI2CAddress` are applied. Master volume is configurable independently of MIDI CC7/CC11. HDMI currently falls back to PWM with a warning.
 - DIN UART selection (0/1), standard 31.25 kbaud, MIDI channel filter, MIDI input enable and SysEx enable are configurable.
 - DIN UART MIDI feeds the portable MIDI parser; note on/off, controllers, pitch bend, all-notes-off and panic are routed to the synth subject to the configured MIDI channel.
 - Complete direct CZ tone SysEx frames are validated and loaded into the synth; tone banks and SD persistence are not implemented.
@@ -15,7 +15,7 @@ The Circle platform target is now scaffolded under this directory. The portable 
 - `scripts/build-circle-pi4.sh` configures Circle for Raspberry Pi 4 and cross-builds the image.
 - `.github/workflows/circle-pi4.yml` performs the Pi 4 cross-build and uploads generated firmware artifacts.
 
-This remains an early hardware runtime, not a release-ready standalone instrument. PWM and DIN MIDI are the only implemented hardware paths. HDMI audio, USB MIDI host, MIDI transmit, tone-bank storage, display/editor, CZ-1 performance modes and physical hardware validation remain outstanding.
+This remains an early hardware runtime, not a release-ready standalone instrument. PWM/I2S audio and DIN MIDI are the implemented hardware paths. HDMI audio, USB MIDI host, MIDI transmit, tone-bank storage, display/editor, CZ-1 performance modes and physical hardware validation remain outstanding.
 
 ## Build
 
@@ -47,4 +47,4 @@ The script uses the pinned Circle stdlib revision and the Pi 4 build options tes
 
 ## MiniDexed-style INI configuration
 
-The runtime loads `minidexed.ini` first when present, then applies `minicz1.ini` as a project-specific override. Copy the repository-root `minicz1.ini` to the root of the FAT SD card; an existing MiniDexed INI can be reused as the base hardware file. Supported keys are `SoundDevice`, `SampleRate`, `MasterVolume`, `MIDIBaudRate`, `DINUARTDevice`, `MIDIInputEnabled`, `MIDIChannel` and `SysExEnabled`. Unknown MiniDexed keys are ignored. PWM and I2S are implemented; HDMI currently logs a warning and safely falls back to PWM. Display and hardware override settings are not yet connected.
+The runtime loads `minidexed.ini` first when present, then applies `minicz1.ini` as a project-specific override. Copy the repository-root `minicz1.ini` to the root of the FAT SD card; an existing MiniDexed INI can be reused as the base hardware file. Supported keys are `SoundDevice`, `SampleRate`, `ChunkSize`, `DACI2CAddress`, `ChannelsSwapped`, `MasterVolume`, `MIDIBaudRate`, `DINUARTDevice`, `MIDIInputEnabled`, `MIDIChannel` and `SysExEnabled`. Unknown MiniDexed keys are ignored. PWM and I2S are implemented; HDMI currently logs a warning and safely falls back to PWM. LCD/encoder and hardware override settings are not yet connected. `ChannelsSwapped` is parsed, but has no audible effect while the renderer is mono.
