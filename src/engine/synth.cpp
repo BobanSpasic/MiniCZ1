@@ -140,6 +140,19 @@ void Synth::setPitchBend(float semitones) noexcept {
     for (auto& voice : voices_) voice.setPitchBend(pitchBendSemitones_);
 }
 
+void Synth::setPerformancePitchOffsets(float tone1Semitones,
+                                       float tone2Semitones) noexcept {
+    if (!std::isfinite(tone1Semitones) || !std::isfinite(tone2Semitones)) return;
+    tone1PitchOffsetSemitones_ = std::clamp(tone1Semitones, -48.0f, 48.0f);
+    tone2PitchOffsetSemitones_ = std::clamp(tone2Semitones, -48.0f, 48.0f);
+    for (std::size_t i = 0; i < voices_.size(); ++i) {
+        const bool tone2Voice = performanceMode_ != CZ1PerformanceMode::Normal &&
+            i >= VoiceCount / 2u;
+        voices_[i].setPerformancePitchOffset(
+            tone2Voice ? tone2PitchOffsetSemitones_ : tone1PitchOffsetSemitones_);
+    }
+}
+
 void Synth::setModulationWheel(std::uint8_t value) noexcept {
     modulationWheel_ = static_cast<float>(value) / 127.0f;
     for (auto& voice : voices_) voice.setModulationWheel(modulationWheel_);
@@ -232,6 +245,10 @@ void Synth::noteOn(std::uint8_t note, std::uint8_t velocity) noexcept {
         }
         voices_[selected].setParameters(parameters_);
         voices_[selected].setPitchBend(pitchBendSemitones_);
+        const bool tone2Voice = performanceMode_ != CZ1PerformanceMode::Normal &&
+            first >= VoiceCount / 2u;
+        voices_[selected].setPerformancePitchOffset(
+            tone2Voice ? tone2PitchOffsetSemitones_ : tone1PitchOffsetSemitones_);
         voices_[selected].setModulationWheel(modulationWheel_);
         voices_[selected].setAftertouchParameters(aftertouchModulationDepth_,
                                                   aftertouchAmplitudeRange_);
