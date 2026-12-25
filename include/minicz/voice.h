@@ -62,6 +62,7 @@ private:
     std::uint32_t noiseState_ = 0x6D2B79F5u;
     float chipClockAccumulator_ = 0.0f;
     std::uint32_t chipSampleCounter_ = 0u;
+    bool chipLatchThisSample_ = false;
     float noisePitchSemitones_ = 0.0f;
     float otherLinePitchSemitones_ = 0.0f;
     std::uint32_t vibratoPhase_ = 0;
