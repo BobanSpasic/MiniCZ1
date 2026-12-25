@@ -824,9 +824,12 @@ void CKernel::updateDisplay() noexcept {
             "GLIDE TIME", "GLIDE NOTE", "MODULATION", "PORTAMENTO", "GLIDE", "CHORUS",
             "PERFORMANCE MODE", "TONE 2 PROGRAM", "TONE 1 LEVEL", "TONE 2 LEVEL",
             "SPLIT POINT", "TONE 2 FINE", "TONE 2 COARSE", "LOWER OCTAVE", "UPPER OCTAVE",
-            "UPPER PORTAMENTO", "UPPER GLIDE"
+            "UPPER PORTAMENTO", "UPPER GLIDE",
+            "EDIT TONE", "LINE MODE", "TONE OCTAVE", "DETUNE SIGN",
+            "DETUNE COARSE", "DETUNE FINE", "VIBRATO WAVE", "VIBRATO DELAY",
+            "VIBRATO RATE", "VIBRATO DEPTH"
         };
-        const unsigned page = mEditorPage < 24u ? mEditorPage : 0u;
+        const unsigned page = mEditorPage < 34u ? mEditorPage : 0u;
         if (mCurrentOperation.mode() == 2u && page == 10u)
             std::snprintf(label, sizeof(label), "LOWER PORTAMENTO");
         else if (mCurrentOperation.mode() == 2u && page == 11u)
@@ -861,6 +864,7 @@ void CKernel::updateDisplay() noexcept {
             case 21u: value = mCurrentOperation.raw[19] == 0x81u ? 1u : mCurrentOperation.raw[19] == 0x82u ? 2u : 0u; break;
             case 22u: value = (mCurrentOperation.raw[11] & 0x10u) != 0u; break;
             case 23u: value = (mCurrentOperation.raw[11] & 0x20u) != 0u; break;
+            case 24u: value = mToneEditSecondary ? 2u : 1u; break;
             default: break;
             }
         }
@@ -886,8 +890,10 @@ void CKernel::updateDisplay() noexcept {
             std::snprintf(label, sizeof(label), "%s%u", (mCurrentOperation.raw[16] & 0x40u) ? "-" : "+", value);
         else if (page == 20u || page == 21u)
             std::snprintf(label, sizeof(label), "%s", value == 0u ? "0" : value == 1u ? "-12" : "-24");
-        else if (page >= 22u)
+        else if (page >= 22u && page <= 23u)
             std::snprintf(label, sizeof(label), "%s", value ? "ON" : "OFF");
+        else if (page == 24u)
+            std::snprintf(label, sizeof(label), "TONE %u", value);
         else
             std::snprintf(label, sizeof(label), "%u", value);
         std::memcpy(line2, label, std::min<std::size_t>(std::strlen(label), columns));
@@ -1140,6 +1146,87 @@ void CKernel::adjustPerformanceParameter(int direction) noexcept {
         if (enabling) flags &= static_cast<std::uint8_t>(~other);
         break;
     }
+    case 24u: {
+        mToneEditSecondary = !mToneEditSecondary;
+        updateDisplay();
+        return;
+    }
+    case 25u: case 26u: case 27u: case 28u: case 29u:
+    case 30u: case 31u: case 32u: case 33u: {
+        minicz::CZ1Tone edited{};
+        const std::uint8_t program = mToneEditSecondary
+            ? static_cast<std::uint8_t>(mPerformance.performanceTone2 - 1u)
+            : mSynth.currentProgram();
+        if (mToneEditSecondary) {
+            if (mPerformance.performanceTone2 < 1u ||
+                mPerformance.performanceTone2 > 64u ||
+                !mSynth.copyProgramTone(program, edited)) {
+                mLogger.Write(GetKernelName(), LogWarning,
+                              "Tone editor: secondary program is not loaded");
+                return;
+            }
+        } else if (!mSynth.copyProgramTone(program, edited)) {
+            mLogger.Write(GetKernelName(), LogWarning,
+                          "Tone editor: current program is not loaded");
+            return;
+        }
+        auto& raw = edited.raw;
+        auto read16 = [&raw](unsigned low) noexcept -> unsigned {
+            return static_cast<unsigned>(raw[low]) |
+                   (static_cast<unsigned>(raw[low + 1u]) << 8u);
+        };
+        auto write16 = [&raw](unsigned low, unsigned value) noexcept {
+            raw[low] = static_cast<std::uint8_t>(value & 0xFFu);
+            raw[low + 1u] = static_cast<std::uint8_t>((value >> 8u) & 0xFFu);
+        };
+        switch (mEditorPage) {
+        case 25u: raw[0] = static_cast<std::uint8_t>((raw[0] & 0xFCu) | ((raw[0] + 1u) % 3u)); break;
+        case 26u: {
+            unsigned octave = (raw[0] >> 2u) & 3u;
+            octave = (octave + 1u) % 3u;
+            raw[0] = static_cast<std::uint8_t>((raw[0] & 0x03u) | (octave << 2u));
+            break;
+        }
+        case 27u: raw[1] = raw[1] ? 0u : 1u; break;
+        case 28u: raw[3] = static_cast<std::uint8_t>(bounded(raw[3], 47u)); break;
+        case 29u: raw[2] = static_cast<std::uint8_t>(bounded(raw[2] >> 2u, 63u) << 2u); break;
+        case 30u: {
+            constexpr std::uint8_t mask = 0x2Cu;
+            unsigned wave = (raw[4] & 0x20u) ? 3u : (raw[4] & 0x08u) ? 2u :
+                            (raw[4] & 0x04u) ? 1u : 0u;
+            wave = (wave + 1u) % 4u;
+            raw[4] &= static_cast<std::uint8_t>(~mask);
+            raw[4] |= wave == 3u ? 0x20u : wave == 2u ? 0x08u : wave == 1u ? 0x04u : 0u;
+            break;
+        }
+        case 31u: case 32u: case 33u: {
+            const unsigned low = mEditorPage == 31u ? 6u :
+                                 mEditorPage == 32u ? 9u : 12u;
+            unsigned value = read16(low);
+            value = direction > 0 ? (value == 65535u ? 65535u : value + 1u)
+                                  : (value == 0u ? 0u : value - 1u);
+            write16(low, value);
+            break;
+        }
+        default: return;
+        }
+        if (!edited.validNative()) {
+            mLogger.Write(GetKernelName(), LogWarning, "Tone edit rejected by native CZ range validation");
+            return;
+        }
+        if (!mSynth.storeProgramTone(program, edited)) {
+            mLogger.Write(GetKernelName(), LogWarning, "Could not update tone program bank");
+            return;
+        }
+        if (mToneEditSecondary && !mSynth.setSecondaryTone(edited)) {
+            mLogger.Write(GetKernelName(), LogWarning, "Could not update secondary tone engine");
+            return;
+        }
+        if (mConfig.toneBankEnabled && !saveToneBank())
+            mLogger.Write(GetKernelName(), LogWarning, "Could not persist edited tone bank");
+        updateDisplay();
+        return;
+    }
     default: return;
     }
     if (!mCurrentOperation.valid()) return;
@@ -1187,7 +1274,7 @@ void CKernel::pollControls() noexcept {
     if (!pressed && mButtonWasPressed && !mLongPressHandled &&
         now - mLastButtonTick >= 200000u) {
         if (mPerformanceEditMode) {
-            mEditorPage = static_cast<std::uint8_t>((mEditorPage + 1u) % 24u);
+            mEditorPage = static_cast<std::uint8_t>((mEditorPage + 1u) % 34u);
             updateDisplay();
         } else if (mVolumeEditMode) {
             mVolumeEditMode = false;
