@@ -35,6 +35,7 @@ struct RuntimeConfig {
     bool tone2Enabled = true;
     std::uint8_t afterTouchModDepth = 50;
     std::uint8_t afterTouchAmpRange = 0;
+    std::uint8_t pitchBendRange = 3;
     bool lowerSustainEnabled = true;
     bool upperSustainEnabled = true;
     bool lcdEnabled = false;
