@@ -39,6 +39,20 @@ void require(bool condition, const char* message) {
 }
 
 int main() {
+    // MIDI sustain pedal defers note release until CC64 is lifted.
+    minicz::Synth sustainSynth;
+    sustainSynth.setSampleRate(8000.0f);
+    sustainSynth.noteOn(60u, 100u);
+    sustainSynth.setSustainPedal(true);
+    sustainSynth.noteOff(60u);
+    for (unsigned i = 0; i < 80000u; ++i) (void)sustainSynth.process();
+    require(sustainSynth.activeVoiceCount() == 1u,
+            "sustain pedal must hold a released key's voice");
+    sustainSynth.setSustainPedal(false);
+    for (unsigned i = 0; i < 80000u; ++i) (void)sustainSynth.process();
+    require(sustainSynth.activeVoiceCount() == 0u,
+            "lifting sustain pedal must release deferred notes");
+
     // Casio low-nibble-first known vector: logical 0xA4 -> 0x04, 0x0A.
     const std::uint8_t knownIn[] = {0xA4, 0x12, 0x5C, 0x08};
     std::uint8_t knownEncoded[8]{};
