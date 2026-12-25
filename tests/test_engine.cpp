@@ -288,6 +288,27 @@ int main() {
     require(parsedNative.valid(), "parse direct native CZ-1 tone dump");
     require(parsedNative.format == minicz::CZ1SysExFormat::Native144, "native CZ-1 dump format");
     require(parsedNative.channel == 3u, "CZ-1 SysEx channel nibble");
+    require(parsedNative.slot == 0xFFu, "direct tone dump has no receive slot");
+    std::array<std::uint8_t, 296> receiveFrame{};
+    std::size_t receiveFrameSize = 0u;
+    require(minicz::CZ1SysEx::encodeToneReceiveFrame(validTone, 3u, 12u,
+            minicz::CZ1SysExFormat::Native144, receiveFrame.data(),
+            receiveFrame.size(), receiveFrameSize) && receiveFrameSize == 296u,
+            "encode native CZ receive-request tone frame");
+    const auto parsedReceiveFrame = minicz::CZ1SysEx::parseToneDump(
+        receiveFrame.data(), receiveFrameSize);
+    require(parsedReceiveFrame.valid() && parsedReceiveFrame.slot == 12u &&
+            parsedReceiveFrame.format == minicz::CZ1SysExFormat::Native144 &&
+            parsedReceiveFrame.tone.raw == validTone.raw,
+            "parse native CZ receive-request frame with slot index");
+    std::array<std::uint8_t, 264> legacyReceiveFrame{};
+    std::size_t legacyReceiveSize = 0u;
+    require(minicz::CZ1SysEx::encodeToneReceiveFrame(validTone, 0u, 63u,
+            minicz::CZ1SysExFormat::Legacy128, legacyReceiveFrame.data(),
+            legacyReceiveFrame.size(), legacyReceiveSize) && legacyReceiveSize == 264u &&
+            minicz::CZ1SysEx::parseToneDump(legacyReceiveFrame.data(), legacyReceiveSize).valid(),
+            "encode and parse legacy CZ receive-request frame");
+
 
     std::array<std::uint8_t, 295> encodedNative{};
     std::size_t encodedNativeSize = 0u;
