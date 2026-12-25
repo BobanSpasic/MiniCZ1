@@ -75,7 +75,7 @@ Raspberry Pi GPIO is 3.3 V only. Do not connect 5 V display pull-ups or external
 
 ## Runtime configuration
 
-The Circle image reads `minicz1.ini` from the root of the SD card using the same simple `Key=Value` style as MiniDexed. The repository includes a working template. Current settings are:
+The Circle image reads `minidexed.ini` first as a base hardware configuration, then `minicz1.ini` as an optional override, both from the SD-card root. Both use MiniDexed's simple `Key=Value` style; the repository includes a `minicz1.ini` template. Current settings are:
 
 | Setting | Default | Meaning |
 |---|---:|---|
