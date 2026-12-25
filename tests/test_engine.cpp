@@ -145,17 +145,17 @@ int main() {
             "Tone Mix allocates one voice on each CZ-1 sound engine");
     bankSynth.panic();
     require(bankSynth.setPerformance(minicz::CZ1PerformanceMode::KeySplit,
-            60u, 15u, 10u, true, true),
+            24u, 15u, 10u, true, true),
             "configure CZ-1 Key Split performance mode");
-    bankSynth.noteOn(60u, 100u);
-    bankSynth.noteOn(61u, 100u);
+    bankSynth.noteOn(47u, 100u);
+    bankSynth.noteOn(48u, 100u);
     require(bankSynth.activeVoiceCount() == 2u,
-            "Key Split routes notes on either side of the split to separate engines");
+            "Key Split routes notes on either side of the CZ-1 split key to separate engines");
     bankSynth.panic();
     require(bankSynth.setPerformance(minicz::CZ1PerformanceMode::KeySplit,
-            60u, 15u, 10u, true, false),
+            24u, 15u, 10u, true, false),
             "configure a Key Split with upper tone disabled");
-    bankSynth.noteOn(61u, 100u);
+    bankSynth.noteOn(48u, 100u);
     require(bankSynth.activeVoiceCount() == 0u,
             "disabled Key Split zone does not allocate voices");
     require(!bankSynth.setPerformance(minicz::CZ1PerformanceMode::ToneMix,
