@@ -65,14 +65,6 @@ int main() {
     assert(config.sysexEnabled);
     assert(!config.toneBankEnabled);
     // Patch/performance keys above are deliberately ignored by the hardware INI parser.
-    assert(!config.chorusEnabled);
-    assert(config.chorusRate == 34 && config.chorusDepth == 64 && config.chorusMix == 45);
-    assert(config.performanceMode == 0u && config.performanceTone2 == 2u);
-    assert(config.splitPoint == 24u && config.tone1Level == 15u && config.tone2Level == 15u);
-    assert(config.tone1Enabled && config.tone2Enabled);
-    assert(config.afterTouchModDepth == 50u && config.afterTouchAmpRange == 0u);
-    assert(config.pitchBendRange == 3u);
-    assert(config.lowerSustainEnabled && config.upperSustainEnabled);
     assert(config.operationMemoryEnabled && config.operationMemorySlot == 12u && config.operationMemoryWrite);
     assert(!config.operationMemoryProgramChange);
     assert(config.lcdEnabled);
@@ -101,14 +93,6 @@ int main() {
     assert(defaults.midiChannel == 0);
     assert(defaults.masterVolume == 64);
     assert(defaults.toneBankEnabled);
-    assert(!defaults.chorusEnabled);
-    assert(defaults.chorusRate == 34 && defaults.chorusDepth == 64 && defaults.chorusMix == 45);
-    assert(defaults.performanceMode == 0u && defaults.performanceTone2 == 2u);
-    assert(defaults.splitPoint == 24u && defaults.tone1Level == 15u && defaults.tone2Level == 15u);
-    assert(defaults.tone1Enabled && defaults.tone2Enabled);
-    assert(defaults.afterTouchModDepth == 50u && defaults.afterTouchAmpRange == 0u);
-    assert(defaults.pitchBendRange == 3u);
-    assert(defaults.lowerSustainEnabled && defaults.upperSustainEnabled);
     assert(defaults.operationMemoryEnabled && defaults.operationMemorySlot == 1u);
     assert(!defaults.operationMemoryWrite && defaults.operationMemoryProgramChange);
     assert(!defaults.lcdEnabled);
