@@ -1122,7 +1122,7 @@ int main() {
     };
     for (const auto byte : recoveryBytes)
         recoveryParser.feedByte(byte, captureMidi, &recoveryCapture);
-    require(recoveryCapture.count == 4u,
+    require(recoveryCapture.count == 3u,
             "MIDI malformed SysEx abort and subsequent messages recover");
     require(recoveryCapture.events[0].type == minicz::MidiEventType::ChannelVoice &&
             recoveryCapture.events[0].data1 == 64u,
@@ -1134,9 +1134,8 @@ int main() {
     require(recoveryCapture.events[2].type == minicz::MidiEventType::SystemCommon &&
             recoveryCapture.events[2].status == 0xF1u,
             "MIDI system-common message is emitted after malformed SysEx");
-    require(recoveryCapture.events[3].type == minicz::MidiEventType::ChannelVoice &&
-            recoveryCapture.events[3].data1 == 66u,
-            "MIDI system-common message clears channel running status");
+    // The trailing 66,100 bytes are intentionally ignored: system-common
+    // status cancels channel running status as required by MIDI 1.0.
 
     minicz::Synth untouchedSynth, pressedSynth;
     untouchedSynth.setSampleRate(48000.0f);
