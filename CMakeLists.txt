@@ -64,3 +64,11 @@ target_compile_options(minicz_bank PRIVATE -Wall -Wextra -Wpedantic)
 add_executable(minicz_ops tools/operation_bank.cpp)
 target_link_libraries(minicz_ops PRIVATE minicz_engine)
 target_compile_options(minicz_ops PRIVATE -Wall -Wextra -Wpedantic)
+
+if(MINICZ1_BUILD_TESTS)
+    add_executable(minicz_operation_bank_cli_tests tests/test_operation_bank_cli.cpp)
+    target_link_libraries(minicz_operation_bank_cli_tests PRIVATE minicz_engine)
+    target_compile_options(minicz_operation_bank_cli_tests PRIVATE -Wall -Wextra -Wpedantic)
+    add_test(NAME minicz_operation_bank_cli_tests
+             COMMAND minicz_operation_bank_cli_tests $<TARGET_FILE:minicz_ops>)
+endif()
