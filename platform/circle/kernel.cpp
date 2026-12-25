@@ -1109,6 +1109,12 @@ void CKernel::adjustPerformanceParameter(int direction) noexcept {
         const int next = static_cast<int>(value) + direction;
         return static_cast<unsigned>(next < 0 ? 0 : next > static_cast<int>(maximum) ? maximum : next);
     };
+    const auto wrapped = [direction](unsigned value, unsigned maximum) noexcept {
+        const int modulus = static_cast<int>(maximum + 1u);
+        int next = (static_cast<int>(value) + direction) % modulus;
+        if (next < 0) next += modulus;
+        return static_cast<unsigned>(next);
+    };
     switch (mEditorPage) {
     case 2u: op[6] = static_cast<std::uint8_t>(bounded(op[6], 12u)); break;
     case 3u: op[7] = static_cast<std::uint8_t>(bounded(op[7], 99u)); break;
@@ -1151,7 +1157,7 @@ void CKernel::adjustPerformanceParameter(int direction) noexcept {
     }
     case 13u: {
         const std::uint8_t previousMode = mCurrentOperation.mode();
-        const std::uint8_t nextMode = static_cast<std::uint8_t>((previousMode + 1u) % 3u);
+        const std::uint8_t nextMode = static_cast<std::uint8_t>(wrapped(previousMode, 2u));
         const bool lowerPortamento = (op[9] & (previousMode == 0u ? 0x08u : 0x10u)) != 0u;
         const bool lowerGlide = (op[9] & (previousMode == 0u ? 0x10u : 0x20u)) != 0u;
         const bool upperPortamento = previousMode == 2u
@@ -1298,10 +1304,10 @@ void CKernel::adjustPerformanceParameter(int direction) noexcept {
             raw[low + 1u] = static_cast<std::uint8_t>((value >> 8u) & 0xFFu);
         };
         switch (mEditorPage) {
-        case 25u: raw[0] = static_cast<std::uint8_t>((raw[0] & 0xFCu) | (((raw[0] & 0x03u) + 1u) % 4u)); break;
+        case 25u: raw[0] = static_cast<std::uint8_t>((raw[0] & 0xFCu) | wrapped(raw[0] & 0x03u, 3u)); break;
         case 26u: {
             unsigned octave = (raw[0] >> 2u) & 3u;
-            octave = (octave + 1u) % 3u;
+            octave = wrapped(octave, 2u);
             raw[0] = static_cast<std::uint8_t>((raw[0] & 0x03u) | (octave << 2u));
             break;
         }
@@ -1312,7 +1318,7 @@ void CKernel::adjustPerformanceParameter(int direction) noexcept {
             constexpr std::uint8_t mask = 0x2Cu;
             unsigned wave = (raw[4] & 0x20u) ? 3u : (raw[4] & 0x08u) ? 2u :
                             (raw[4] & 0x04u) ? 1u : 0u;
-            wave = (wave + 1u) % 4u;
+            wave = wrapped(wave, 3u);
             raw[4] &= static_cast<std::uint8_t>(~mask);
             raw[4] |= wave == 3u ? 0x20u : wave == 2u ? 0x08u : wave == 1u ? 0x04u : 0u;
             break;
@@ -1327,11 +1333,11 @@ void CKernel::adjustPerformanceParameter(int direction) noexcept {
             break;
         }
         case 34u:
-            mToneEditEnvelope = static_cast<std::uint8_t>((mToneEditEnvelope + 1u) % 6u);
+            mToneEditEnvelope = static_cast<std::uint8_t>(wrapped(mToneEditEnvelope, 5u));
             updateDisplay();
             return;
         case 35u:
-            mToneEditStage = static_cast<std::uint8_t>((mToneEditStage + 1u) % 8u);
+            mToneEditStage = static_cast<std::uint8_t>(wrapped(mToneEditStage, 7u));
             updateDisplay();
             return;
         case 36u: case 37u: case 38u: case 39u: {
@@ -1372,27 +1378,27 @@ void CKernel::adjustPerformanceParameter(int direction) noexcept {
         case 47u: case 48u: case 49u: {
             unsigned word = (static_cast<unsigned>(raw[14]) << 8u) | raw[15];
             if (mEditorPage == 40u)
-                word = (word & ~(7u << 13u)) | ((((word >> 13u) + 1u) % 8u) << 13u);
+                word = (word & ~(7u << 13u)) | (wrapped((word >> 13u) & 7u, 7u) << 13u);
             else if (mEditorPage == 41u)
-                word = (word & ~(7u << 10u)) | ((((word >> 10u) + 1u) % 8u) << 10u);
+                word = (word & ~(7u << 10u)) | (wrapped((word >> 10u) & 7u, 7u) << 10u);
             else if (mEditorPage == 42u)
                 word ^= 0x0200u;
             else if (mEditorPage == 43u)
-                word = (word & ~(7u << 6u)) | ((((word >> 6u) + 1u) % 8u) << 6u);
+                word = (word & ~(7u << 6u)) | (wrapped((word >> 6u) & 7u, 7u) << 6u);
             else if (mEditorPage == 44u)
-                word = (word & ~(7u << 3u)) | ((((word >> 3u) + 1u) % 8u) << 3u);
+                word = (word & ~(7u << 3u)) | (wrapped((word >> 3u) & 7u, 7u) << 3u);
             else if (mEditorPage == 45u)
                 word ^= 0x0004u;
             else {
                 unsigned secondWord = (static_cast<unsigned>(raw[71]) << 8u) | raw[72];
                 if (mEditorPage == 46u)
-                    secondWord = (secondWord & ~(7u << 13u)) | ((((secondWord >> 13u) + 1u) % 8u) << 13u);
+                    secondWord = (secondWord & ~(7u << 13u)) | (wrapped((secondWord >> 13u) & 7u, 7u) << 13u);
                 else if (mEditorPage == 47u)
-                    secondWord = (secondWord & ~(7u << 10u)) | ((((secondWord >> 10u) + 1u) % 8u) << 10u);
+                    secondWord = (secondWord & ~(7u << 10u)) | (wrapped((secondWord >> 10u) & 7u, 7u) << 10u);
                 else if (mEditorPage == 48u)
                     secondWord ^= 0x0200u;
                 else
-                    secondWord = (secondWord & ~(7u << 6u)) | ((((secondWord >> 6u) + 1u) % 8u) << 6u);
+                    secondWord = (secondWord & ~(7u << 6u)) | (wrapped((secondWord >> 6u) & 7u, 7u) << 6u);
                 raw[71] = static_cast<std::uint8_t>((secondWord >> 8u) & 0xFFu);
                 raw[72] = static_cast<std::uint8_t>(secondWord & 0xFFu);
             }
@@ -1401,7 +1407,7 @@ void CKernel::adjustPerformanceParameter(int direction) noexcept {
             break;
         }
         case 50u:
-            mToneNameIndex = static_cast<std::uint8_t>((mToneNameIndex + 1u) % 16u);
+            mToneNameIndex = static_cast<std::uint8_t>(wrapped(mToneNameIndex, 15u));
             updateDisplay();
             return;
         case 51u: {
