@@ -624,9 +624,10 @@ void CKernel::loadOperationMemory() noexcept {
 
     minicz::CZ1OperationMemory operation{};
     if (!captureOperationMemory(operation) ||
-        !mOperationBank.set(slot, operation)) {
+        !mOperationBank.set(slot, operation) ||
+        !applyOperationMemory(operation)) {
         mLogger.Write(GetKernelName(), LogWarning,
-                      "Could not create operation memory %u from current performance state",
+                      "Could not initialize operation memory %u from neutral NORMAL state",
                       static_cast<unsigned>(slot + 1u));
         return;
     }
