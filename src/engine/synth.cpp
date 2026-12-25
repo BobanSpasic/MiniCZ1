@@ -7,6 +7,13 @@ namespace minicz {
 
 void Synth::setSampleRate(float sampleRate) noexcept {
     for (auto& voice : voices_) voice.setSampleRate(sampleRate);
+    if (std::isfinite(sampleRate) && sampleRate > 1.0f) {
+        chorus_.sampleRate = sampleRate;
+        chorus_.left.fill(0.0f);
+        chorus_.right.fill(0.0f);
+        chorus_.writeIndex = 0u;
+        chorus_.phase = 0.0f;
+    }
 }
 
 void Synth::setVoiceParameters(const VoiceParameters& parameters) noexcept {
@@ -102,6 +109,15 @@ void Synth::setMasterVolume(std::uint8_t value) noexcept {
     masterVolume_ = static_cast<float>(value) / 128.0f;
 }
 
+void Synth::setChorusParameters(bool enabled, std::uint8_t rate,
+                                std::uint8_t depth, std::uint8_t mix) noexcept {
+    chorus_.enabled = enabled;
+    chorus_.rateHz = 0.1f + (static_cast<float>(rate) / 127.0f) * 1.9f;
+    chorus_.depthSamples = (static_cast<float>(depth) / 127.0f) *
+                           (chorus_.sampleRate * 0.006f);
+    chorus_.mix = static_cast<float>(mix) / 254.0f;
+}
+
 void Synth::setSustainPedal(bool pressed) noexcept {
     if (sustainPedal_ == pressed) return;
     sustainPedal_ = pressed;
@@ -166,6 +182,46 @@ float Synth::process() noexcept {
     float mix = 0.0f;
     for (auto& voice : voices_) mix += voice.process();
     return std::clamp(mix * 0.25f * midiVolume_ * midiExpression_ * masterVolume_, -1.0f, 1.0f);
+}
+
+void Synth::processStereo(float& left, float& right) noexcept {
+    const float dry = process();
+    constexpr float twoPi = 6.2831853071795864769f;
+    constexpr float halfPi = 1.5707963267948966192f;
+    constexpr float baseDelayMs = 18.0f;
+    const float lfoLeft = std::sin(chorus_.phase);
+    const float lfoRight = std::sin(chorus_.phase + twoPi * 0.5f);
+    const float baseDelay = chorus_.sampleRate * (baseDelayMs / 1000.0f);
+    const float delayLeft = baseDelay + chorus_.depthSamples * lfoLeft;
+    const float delayRight = baseDelay + chorus_.depthSamples * lfoRight;
+
+    chorus_.left[chorus_.writeIndex] = dry;
+    chorus_.right[chorus_.writeIndex] = dry;
+
+    auto readDelay = [this](const std::array<float, ChorusState::BufferSize>& buffer,
+                            float delaySamples) noexcept {
+        float position = static_cast<float>(chorus_.writeIndex) - delaySamples;
+        while (position < 0.0f) position += static_cast<float>(ChorusState::BufferSize);
+        const auto index0 = static_cast<std::size_t>(position) &
+                            (ChorusState::BufferSize - 1u);
+        const auto index1 = (index0 + 1u) & (ChorusState::BufferSize - 1u);
+        const float fraction = position - static_cast<float>(static_cast<std::size_t>(position));
+        return buffer[index0] + (buffer[index1] - buffer[index0]) * fraction;
+    };
+
+    const float wetLeft = readDelay(chorus_.left, delayLeft);
+    const float wetRight = readDelay(chorus_.right, delayRight);
+    if (chorus_.enabled) {
+        left = dry * (1.0f - chorus_.mix) + wetLeft * chorus_.mix;
+        right = dry * (1.0f - chorus_.mix) + wetRight * chorus_.mix;
+    } else {
+        left = right = dry;
+    }
+
+    chorus_.writeIndex = (chorus_.writeIndex + 1u) & (ChorusState::BufferSize - 1u);
+    chorus_.phase += twoPi * chorus_.rateHz / chorus_.sampleRate;
+    if (chorus_.phase >= twoPi) chorus_.phase -= twoPi;
+    (void)halfPi;
 }
 
 std::size_t Synth::activeVoiceCount() const noexcept {
