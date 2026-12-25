@@ -38,7 +38,9 @@
 - [x] Decode and apply Tone Mix Tone 2 signed octave/note pitch and Key Split lower/upper octave shifts; fine-tune centering awaits CZ-1 verification.
 - [x] Independent Tone Mix / Key Split chorus enable flags and separate per-engine stereo delay/LFO state; analog chorus parity remains unverified.
 - [x] Apply operation-memory portamento time/sweep and glide note/time as sample-accurate per-voice pitch ramps; decode native NORMAL/TONE MIX/KEY SPLIT effect flags, including independent Key Split lower/upper enables.
-- [ ] Calibrate the CZ-1 portamento/glide time-unit-to-milliseconds curve and SOLO/legato behavior against hardware; full operation-memory editor, native SysEx request/response transfer and physical round-trip validation remain.
+- [x] Add a compact HD44780/encoder operation-memory editor for slot selection, bend range, aftertouch depths, portamento/glide, modulation enable and chorus; edits apply live and persist to the selected operation slot.
+- [ ] Extend the editor to Tone Mix/Key Split tone assignments, levels, split point and independent upper/lower controls.
+- [ ] Calibrate the CZ-1 portamento/glide time-unit-to-milliseconds curve and SOLO/legato behavior against hardware; native SysEx request/response transfer and physical round-trip validation remain.
 - [ ] Regression tests against documented reference vectors.
 
 ## Milestone 2 — MIDI and compatibility
