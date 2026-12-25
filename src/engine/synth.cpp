@@ -48,6 +48,14 @@ void Synth::setMasterVolume(std::uint8_t value) noexcept {
     masterVolume_ = static_cast<float>(value) / 128.0f;
 }
 
+void Synth::setSustainPedal(bool pressed) noexcept {
+    if (sustainPedal_ == pressed) return;
+    sustainPedal_ = pressed;
+    if (!sustainPedal_) {
+        for (auto& voice : voices_) voice.releaseSustain();
+    }
+}
+
 void Synth::noteOn(std::uint8_t note, std::uint8_t velocity) noexcept {
     if (velocity == 0) {
         noteOff(note);
@@ -79,7 +87,10 @@ void Synth::noteOn(std::uint8_t note, std::uint8_t velocity) noexcept {
 
 void Synth::noteOff(std::uint8_t note) noexcept {
     for (auto& voice : voices_) {
-        if (voice.active() && voice.note() == note) voice.noteOff();
+        if (voice.active() && voice.note() == note) {
+            if (sustainPedal_) voice.deferNoteOff();
+            else voice.noteOff();
+        }
     }
 }
 
@@ -88,6 +99,7 @@ void Synth::allNotesOff() noexcept {
 }
 
 void Synth::panic() noexcept {
+    sustainPedal_ = false;
     for (auto& voice : voices_) voice.kill();
     age_.fill(0);
 }
