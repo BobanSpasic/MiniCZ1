@@ -33,6 +33,8 @@ struct RuntimeConfig {
     std::uint8_t tone2Level = 15;
     bool tone1Enabled = true;
     bool tone2Enabled = true;
+    std::uint8_t afterTouchModDepth = 50;
+    std::uint8_t afterTouchAmpRange = 0;
     bool lcdEnabled = false;
     std::uint8_t i2cDevice = 1;
     std::uint8_t lcdI2cAddress = 0x27;
