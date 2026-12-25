@@ -9,6 +9,8 @@
 
 namespace minicz {
 
+enum class CZ1PerformanceMode : std::uint8_t { Normal, ToneMix, KeySplit };
+
 class Synth {
 public:
     static constexpr std::size_t VoiceCount = 16;
@@ -21,6 +23,12 @@ public:
     std::uint8_t currentProgram() const noexcept { return currentProgram_; }
     bool currentToneName(char* output, std::size_t capacity) const noexcept;
     bool hasProgram(std::uint8_t program) const noexcept;
+    bool copyProgramTone(std::uint8_t program, CZ1Tone& tone) const noexcept;
+    bool setSecondaryTone(const CZ1Tone& tone) noexcept;
+    bool setPerformance(CZ1PerformanceMode mode, std::uint8_t splitPoint,
+                        std::uint8_t level1, std::uint8_t level2,
+                        bool tone1Enabled, bool tone2Enabled) noexcept;
+    CZ1PerformanceMode performanceMode() const noexcept { return performanceMode_; }
     bool exportToneBank(std::uint8_t* output, std::size_t capacity) const noexcept;
     bool importToneBank(const std::uint8_t* input, std::size_t length) noexcept;
     void clearTone() noexcept;
@@ -46,7 +54,15 @@ private:
     std::array<std::uint32_t, VoiceCount> age_{};
     VoiceParameters parameters_{};
     CZ1Tone tone_{};
+    CZ1Tone secondaryTone_{};
     bool hasTone_ = false;
+    bool hasSecondaryTone_ = false;
+    CZ1PerformanceMode performanceMode_ = CZ1PerformanceMode::Normal;
+    std::uint8_t splitPoint_ = 60;
+    float tone1Gain_ = 1.0f;
+    float tone2Gain_ = 1.0f;
+    bool tone1Enabled_ = true;
+    bool tone2Enabled_ = true;
     CZ1ToneBank programBank_{};
     std::uint8_t currentProgram_ = 0;
     std::uint32_t ageCounter_ = 0;
