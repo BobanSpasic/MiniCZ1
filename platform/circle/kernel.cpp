@@ -247,6 +247,56 @@ void CKernel::midiEventHandler(void* context, const minicz::MidiEvent& event) no
     }
 }
 
+void CKernel::loadToneBank() noexcept {
+    constexpr std::size_t Size = minicz::CZ1ToneBank::SerializedSize;
+    std::array<std::uint8_t, Size> bytes{};
+    const char* paths[] = {"minicz1.bank", "minicz1.bank.bak"};
+    for (const char* path : paths) {
+        FILE* file = std::fopen(path, "rb");
+        if (file == nullptr) continue;
+        const std::size_t count = std::fread(bytes.data(), 1u, bytes.size(), file);
+        const bool exact = count == bytes.size() && std::fgetc(file) == EOF;
+        std::fclose(file);
+        if (exact && mSynth.importToneBank(bytes.data(), bytes.size())) {
+            mLogger.Write(GetKernelName(), LogNotice,
+                          "Restored 64-slot tone bank from %s (program %u selected)",
+                          path, static_cast<unsigned>(mSynth.currentProgram() + 1u));
+            return;
+        }
+        mLogger.Write(GetKernelName(), LogWarning,
+                      "Tone bank %s is invalid or incomplete; trying backup", path);
+    }
+    mLogger.Write(GetKernelName(), LogNotice,
+                  "No valid tone bank found; waiting for incoming CZ tone dumps");
+}
+
+bool CKernel::saveToneBank() noexcept {
+    constexpr std::size_t Size = minicz::CZ1ToneBank::SerializedSize;
+    std::array<std::uint8_t, Size> bytes{};
+    if (!mSynth.exportToneBank(bytes.data(), bytes.size())) return false;
+
+    FILE* file = std::fopen("minicz1.bank.tmp", "wb");
+    if (file == nullptr) return false;
+    const bool written = std::fwrite(bytes.data(), 1u, bytes.size(), file) == bytes.size();
+    const bool flushed = written && std::fflush(file) == 0;
+    const bool closed = std::fclose(file) == 0;
+    if (!written || !flushed || !closed) {
+        std::remove("minicz1.bank.tmp");
+        return false;
+    }
+
+    // Keep the previous valid bank as a recovery copy while promoting the
+    // fully written temporary file. CRC validation is performed at startup.
+    std::remove("minicz1.bank.bak");
+    const bool hadPrimary = std::rename("minicz1.bank", "minicz1.bank.bak") == 0;
+    if (std::rename("minicz1.bank.tmp", "minicz1.bank") != 0) {
+        if (hadPrimary) std::rename("minicz1.bank.bak", "minicz1.bank");
+        std::remove("minicz1.bank.tmp");
+        return false;
+    }
+    return true;
+}
+
 void CKernel::pollDINMidiInput() noexcept {
     if (!mDINReady || mDINSerial == nullptr) return;
     u8 bytes[64];
