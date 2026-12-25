@@ -471,7 +471,7 @@ bool CKernel::captureOperationMemory(
         operation.raw[12] = static_cast<std::uint8_t>(63u + mConfig.performanceTone2);
         operation.raw[13] = mConfig.tone1Level;
         operation.raw[14] = mConfig.tone2Level;
-        operation.raw[15] = 1u; // Neutral Tone 2 fine-tune code (fine value 0).
+        operation.raw[15] = 0x21u; // Fine value 30 is the neutral center of 0..60.
         operation.raw[16] = 0u; // Neutral Tone 2 octave/note offset.
     } else {
         if (mConfig.performanceTone2 < 1u || mConfig.performanceTone2 > 64u ||
@@ -543,6 +543,11 @@ bool CKernel::applyOperationMemory(
         const std::uint8_t encoded = operation.raw[16];
         const float magnitude = static_cast<float>(encoded & 0x3Fu);
         tone2PitchOffset = (encoded & 0x40u) != 0u ? -magnitude : magnitude;
+        const std::uint8_t fineCode = operation.raw[15];
+        const float fineValue = static_cast<float>((fineCode >> 4u) * 15u +
+                                                   (fineCode & 0x0Fu) - 1u);
+        // The CZ-1's 0..60 fine field is treated as cents around center 30.
+        tone2PitchOffset += (fineValue - 30.0f) * 0.01f;
     } else if (mode == 2u) {
         const auto octaveOffset = [](std::uint8_t encoded) noexcept {
             return encoded == 0x81u ? -12.0f :
