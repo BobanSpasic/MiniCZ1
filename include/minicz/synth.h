@@ -38,6 +38,10 @@ public:
     void setPitchEffects(bool portamentoEnabled, std::uint8_t portamentoTime,
                          bool portamentoSweep, bool glideEnabled,
                          std::int8_t glideNote, std::uint8_t glideTime) noexcept;
+    void setPitchEffectsByZone(bool portamentoLower, bool glideLower,
+                               bool portamentoUpper, bool glideUpper,
+                               std::uint8_t portamentoTime, bool portamentoSweep,
+                               std::int8_t glideNote, std::uint8_t glideTime) noexcept;
     void setModulationWheel(std::uint8_t value) noexcept;
     void setAftertouchParameters(std::uint8_t modulationDepth, std::uint8_t amplitudeRange) noexcept;
     void setChannelAftertouch(std::uint8_t value) noexcept;
@@ -80,10 +84,10 @@ private:
     std::uint32_t ageCounter_ = 0;
     float sampleRate_ = 48000.0f;
     float pitchBendSemitones_ = 0.0f;
-    bool portamentoEnabled_ = false;
+    std::array<bool, 2> portamentoEnabled_{};
     std::uint8_t portamentoTime_ = 0u;
     bool portamentoSweep_ = false;
-    bool glideEnabled_ = false;
+    std::array<bool, 2> glideEnabled_{};
     std::int8_t glideNote_ = 0;
     std::uint8_t glideTime_ = 0u;
     std::array<std::uint8_t, 2> lastNote_{};
