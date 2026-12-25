@@ -96,7 +96,9 @@ bool CZ1SysEx::parseToneBank(const std::uint8_t* input, std::size_t length,
     count = 0u;
     if (!input || !tones || length == 0u || capacity == 0u ||
         capacity > MaxBankTones) return false;
-    std::array<CZ1Tone, MaxBankTones> staging{};
+
+    // Validate the complete concatenated file first. Reparse on the second
+    // pass so a 64-tone import does not consume a 9 KiB temporary stack array.
     std::size_t offset = 0u;
     std::size_t parsed = 0u;
     while (offset < length) {
@@ -104,15 +106,23 @@ bool CZ1SysEx::parseToneBank(const std::uint8_t* input, std::size_t length,
         std::size_t end = offset + 1u;
         while (end < length && input[end] != 0xF7u) ++end;
         if (end >= length) return false;
-        const std::size_t frameLength = end - offset + 1u;
-        const CZ1SysExResult result = parseToneDump(input + offset, frameLength);
+        const CZ1SysExResult result = parseToneDump(input + offset, end - offset + 1u);
         if (!result.valid()) return false;
-        staging[parsed++] = result.tone;
+        ++parsed;
         offset = end + 1u;
     }
-    for (std::size_t i = 0; i < parsed; ++i) tones[i] = staging[i];
+    if (parsed == 0u) return false;
+
+    offset = 0u;
+    for (std::size_t i = 0; i < parsed; ++i) {
+        std::size_t end = offset + 1u;
+        while (end < length && input[end] != 0xF7u) ++end;
+        const CZ1SysExResult result = parseToneDump(input + offset, end - offset + 1u);
+        tones[i] = result.tone;
+        offset = end + 1u;
+    }
     count = parsed;
-    return parsed != 0u;
+    return true;
 }
 
 bool CZ1SysEx::encodeToneBank(const CZ1Tone* tones, std::size_t count,
