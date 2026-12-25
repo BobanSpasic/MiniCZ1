@@ -827,9 +827,10 @@ void CKernel::updateDisplay() noexcept {
             "UPPER PORTAMENTO", "UPPER GLIDE",
             "EDIT TONE", "LINE MODE", "TONE OCTAVE", "DETUNE SIGN",
             "DETUNE COARSE", "DETUNE FINE", "VIBRATO WAVE", "VIBRATO DELAY",
-            "VIBRATO RATE", "VIBRATO DEPTH"
+            "VIBRATO RATE", "VIBRATO DEPTH", "ENVELOPE SELECT", "ENVELOPE STAGE",
+            "ENVELOPE RATE", "ENVELOPE LEVEL", "ENVELOPE END", "ENVELOPE SUSTAIN"
         };
-        const unsigned page = mEditorPage < 34u ? mEditorPage : 0u;
+        const unsigned page = mEditorPage < 40u ? mEditorPage : 0u;
         if (mCurrentOperation.mode() == 2u && page == 10u)
             std::snprintf(label, sizeof(label), "LOWER PORTAMENTO");
         else if (mCurrentOperation.mode() == 2u && page == 11u)
@@ -841,7 +842,7 @@ void CKernel::updateDisplay() noexcept {
         if (page == 0u) value = mConfig.masterVolume;
         else if (page == 1u) value = mConfig.operationMemorySlot;
         else if (page == 24u) value = mToneEditSecondary ? 2u : 1u;
-        else if (page >= 25u && page <= 33u) {
+        else if (page >= 25u && page <= 39u) {
             minicz::CZ1Tone tone{};
             const std::uint8_t program = mToneEditSecondary
                 ? static_cast<std::uint8_t>(mPerformance.performanceTone2 - 1u)
@@ -858,6 +859,34 @@ void CKernel::updateDisplay() noexcept {
                 case 31u: value = static_cast<unsigned>(raw[6]) | (static_cast<unsigned>(raw[7]) << 8u); break;
                 case 32u: value = static_cast<unsigned>(raw[9]) | (static_cast<unsigned>(raw[10]) << 8u); break;
                 case 33u: value = static_cast<unsigned>(raw[12]) | (static_cast<unsigned>(raw[13]) << 8u); break;
+                case 34u: value = mToneEditEnvelope; break;
+                case 35u: value = mToneEditStage; break;
+                case 36u: {
+                    static constexpr std::uint8_t base[2][3] = {{55u,38u,21u},{112u,95u,78u}};
+                    const unsigned line = mToneEditEnvelope / 3u;
+                    const unsigned domain = mToneEditEnvelope % 3u;
+                    value = raw[base[line][domain] + 2u * mToneEditStage] & 0x7Fu;
+                    break;
+                }
+                case 37u: {
+                    static constexpr std::uint8_t base[2][3] = {{55u,38u,21u},{112u,95u,78u}};
+                    const unsigned line = mToneEditEnvelope / 3u;
+                    const unsigned domain = mToneEditEnvelope % 3u;
+                    value = raw[base[line][domain] + 2u * mToneEditStage + 1u] & 0x7Fu;
+                    break;
+                }
+                case 38u: {
+                    static constexpr std::uint8_t end[2][3] = {{54u,37u,20u},{111u,94u,77u}};
+                    value = raw[end[mToneEditEnvelope / 3u][mToneEditEnvelope % 3u]] & 0x07u;
+                    break;
+                }
+                case 39u: {
+                    static constexpr std::uint8_t base[2][3] = {{55u,38u,21u},{112u,95u,78u}};
+                    const unsigned line = mToneEditEnvelope / 3u;
+                    const unsigned domain = mToneEditEnvelope % 3u;
+                    value = (raw[base[line][domain] + 2u * mToneEditStage + 1u] & 0x80u) != 0u;
+                    break;
+                }
                 default: break;
                 }
             }
@@ -922,6 +951,12 @@ void CKernel::updateDisplay() noexcept {
             std::snprintf(label, sizeof(label), "%s", value ? "NEGATIVE" : "POSITIVE");
         else if (page == 30u)
             std::snprintf(label, sizeof(label), "%s", value == 1u ? "SAW" : value == 2u ? "TRIANGLE" : value == 3u ? "REVERSE" : "SQUARE");
+        else if (page == 34u)
+            std::snprintf(label, sizeof(label), "%s", value == 0u ? "DCO LINE 1" : value == 1u ? "DCW LINE 1" : value == 2u ? "DCA LINE 1" : value == 3u ? "DCO LINE 2" : value == 4u ? "DCW LINE 2" : "DCA LINE 2");
+        else if (page == 35u)
+            std::snprintf(label, sizeof(label), "%u/8", value + 1u);
+        else if (page == 39u)
+            std::snprintf(label, sizeof(label), "%s", value ? "ON" : "OFF");
         else
             std::snprintf(label, sizeof(label), "%u", value);
         std::memcpy(line2, label, std::min<std::size_t>(std::strlen(label), columns));
@@ -1180,7 +1215,8 @@ void CKernel::adjustPerformanceParameter(int direction) noexcept {
         return;
     }
     case 25u: case 26u: case 27u: case 28u: case 29u:
-    case 30u: case 31u: case 32u: case 33u: {
+    case 30u: case 31u: case 32u: case 33u:
+    case 34u: case 35u: case 36u: case 37u: case 38u: case 39u: {
         minicz::CZ1Tone edited{};
         const std::uint8_t program = mToneEditSecondary
             ? static_cast<std::uint8_t>(mPerformance.performanceTone2 - 1u)
@@ -1234,6 +1270,35 @@ void CKernel::adjustPerformanceParameter(int direction) noexcept {
             value = direction > 0 ? (value == 65535u ? 65535u : value + 1u)
                                   : (value == 0u ? 0u : value - 1u);
             write16(low, value);
+            break;
+        }
+        case 34u:
+            mToneEditEnvelope = static_cast<std::uint8_t>((mToneEditEnvelope + 1u) % 6u);
+            updateDisplay();
+            return;
+        case 35u:
+            mToneEditStage = static_cast<std::uint8_t>((mToneEditStage + 1u) % 8u);
+            updateDisplay();
+            return;
+        case 36u: case 37u: case 38u: case 39u: {
+            static constexpr std::uint8_t base[2][3] = {{55u,38u,21u},{112u,95u,78u}};
+            static constexpr std::uint8_t end[2][3] = {{54u,37u,20u},{111u,94u,77u}};
+            const unsigned line = mToneEditEnvelope / 3u;
+            const unsigned domain = mToneEditEnvelope % 3u;
+            const unsigned offset = base[line][domain] + 2u * mToneEditStage;
+            if (mEditorPage == 36u) {
+                const unsigned value = bounded(raw[offset] & 0x7Fu, 127u);
+                raw[offset] = static_cast<std::uint8_t>((raw[offset] & 0x80u) | value);
+            } else if (mEditorPage == 37u) {
+                const unsigned value = bounded(raw[offset + 1u] & 0x7Fu, 127u);
+                raw[offset + 1u] = static_cast<std::uint8_t>((raw[offset + 1u] & 0x80u) | value);
+            } else if (mEditorPage == 38u) {
+                const unsigned endOffset = end[line][domain];
+                const unsigned value = bounded(raw[endOffset] & 0x07u, 7u);
+                raw[endOffset] = static_cast<std::uint8_t>((raw[endOffset] & 0xF8u) | value);
+            } else {
+                raw[offset + 1u] ^= 0x80u;
+            }
             break;
         }
         default: return;
@@ -1302,7 +1367,7 @@ void CKernel::pollControls() noexcept {
     if (!pressed && mButtonWasPressed && !mLongPressHandled &&
         now - mLastButtonTick >= 200000u) {
         if (mPerformanceEditMode) {
-            mEditorPage = static_cast<std::uint8_t>((mEditorPage + 1u) % 34u);
+            mEditorPage = static_cast<std::uint8_t>((mEditorPage + 1u) % 40u);
             updateDisplay();
         } else if (mVolumeEditMode) {
             mVolumeEditMode = false;
