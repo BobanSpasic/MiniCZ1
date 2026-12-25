@@ -507,6 +507,7 @@ bool CKernel::applyOperationMemory(
             upperGlide = (operation.raw[11] & 0x20u) != 0u;
         }
     }
+    mSynth.setModulationEnabled(operation.raw[5] != 0u);
     mSynth.setPitchEffectsByZone(lowerPortamento, lowerGlide,
                                  upperPortamento, upperGlide,
                                  operation.raw[1], operation.raw[2] != 0u,
@@ -859,6 +860,8 @@ void CKernel::commitPerformanceEdit() noexcept {
         mLogger.Write(GetKernelName(), LogWarning, "Performance edit rejected: referenced tone is unavailable");
         return;
     }
+    if (!mOperationBank.set(slot, mCurrentOperation)) return;
+    mOperationBank.setSelectedSlot(slot);
     if (mConfig.operationMemoryEnabled && !saveOperationMemory())
         mLogger.Write(GetKernelName(), LogWarning, "Could not save edited operation memory");
 }
@@ -871,7 +874,12 @@ void CKernel::adjustPerformanceParameter(int direction) noexcept {
         mConfig.operationMemorySlot = static_cast<std::uint8_t>(slot < 1 ? 64 : slot > 64 ? 1 : slot);
         const std::uint8_t index = static_cast<std::uint8_t>(mConfig.operationMemorySlot - 1u);
         minicz::CZ1OperationMemory selected{};
-        if (mOperationBank.get(index, selected) && applyOperationMemory(selected)) mCurrentOperation = selected;
+        if (mOperationBank.get(index, selected) && applyOperationMemory(selected)) {
+            mCurrentOperation = selected;
+            mHasCurrentOperation = true;
+        } else {
+            mHasCurrentOperation = false;
+        }
         mOperationBank.setSelectedSlot(index);
         updateDisplay();
         return;
