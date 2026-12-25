@@ -23,7 +23,7 @@ The current codebase is an expanding prototype, not a complete CZ-1 implementati
 - Six native envelope states integrated into the voice renderer, with provisional/calibration-pending mappings for pitch, phase distortion and amplitude.
 - Initial support for line modes, vibrato, detune, key follow, Noise-1 and Ring-1; other hidden modulation modes and hardware-accurate behavior remain incomplete.
 - Fixed-capacity 16-voice synth and MIDI byte-stream parser with note on/off, all-notes-off, panic, provisional +/-2-semitone pitch bend, CC1 modulation-wheel scaling of programmed native vibrato depth, CC7 volume, CC11 expression and CC64 sustain pedal.
-- Circle Raspberry Pi 4 runtime with INI-configurable PWM/I2S output, sample rate, chunk size, DAC I2C address, master volume, DIN UART selection/baud, MIDI channel filtering and SysEx enablement; direct tone-dump reception loads a successfully parsed tone into the synth's in-memory voice state.
+- Circle Raspberry Pi 4 runtime with INI-configurable PWM/I2S output, sample rate, chunk size, DAC I2C address, master volume, DIN UART selection/baud, MIDI channel filtering and SysEx enablement; direct tone-dump reception loads the tone into the selected program slot; the 64-slot bank is persisted to the SD card in a versioned, CRC-protected binary file with a backup copy.
 - Host CMake regression tests and a Circle Pi 4 cross-build workflow.
 
 ## Important limitations
@@ -32,7 +32,7 @@ The project is **not yet a finished instrument**. In particular:
 
 - The 0x10/0x11 and 0x20/0x21 transfer request/acknowledgement state machine and voice-dump sequencing are not implemented. The current tone parser intentionally accepts only direct 0x30 payloads.
 - DIN MIDI transmit, USB MIDI host, channel/poly aftertouch, broader CZ controller mapping and physical CZ-1 round-trip testing are outstanding.
-- Tone banks, 64 user-tone/operation-memory management, SD-card persistence and import/export are outstanding.
+- The initial 64-slot user tone bank and SD-card persistence are implemented; full CZ operation-memory semantics, bank/program SysEx transfer, external import/export tools and physical storage power-loss testing remain outstanding.
 - Native DSP is not yet proven equivalent to the CZ-1 hardware. Ring/noise modes beyond the implemented initial paths, performance modes, chorus, output conditioning and audio comparison remain outstanding.
 - Display/editor, HDMI audio backend, SD tone-bank persistence, physical Pi 4 boot/audio timing tests and hardware validation remain outstanding.
 
@@ -90,5 +90,6 @@ The Circle image reads `minidexed.ini` first as a base hardware configuration, t
 | `ChannelsSwapped` | `0` | Swap stereo output channels
 | `MIDIInputEnabled` | `1` | Enable/disable DIN MIDI input |
 | `SysExEnabled` | `1` | Enable/disable CZ tone SysEx reception |
+| `ToneBankEnabled` | `1` | Load/save the 64-slot `minicz1.bank` file on the SD-card root; a `.bak` recovery copy is maintained |
 
 Unknown keys are ignored, so a MiniDexed-derived hardware INI can retain unrelated display/button options. LCD/encoder GPIO, HDMI output and hardware-specific override files are not wired up yet. `ChannelsSwapped` is parsed, but the current mono renderer duplicates the same signal to both outputs, so swapping has no audible effect yet. Missing or invalid settings retain safe defaults. The file is read once during startup.
