@@ -15,12 +15,22 @@ The following is the source-selection record for MiniCZ1. “Used” means a beh
 | [Crazyphase CZP-1](https://www.crazyphase.com/czp-1/) | User-identified CZP-1 reference. The website/source was not successfully retrieved in this pass. | **Not yet used for code or algorithm claims.** Kept as a required research target; inspect source and license before using it. | Unverified. No claims of source inspection, no code/assets copied. |
 | [MAME uPD933](https://github.com/mamedev/mame/blob/master/src/devices/sound/upd933.cpp) | Chip-level register and sample model. | **Underlying chip reference** for waveform phase functions, windows, voice pairing/order, ring, pitch modulation and mute-previous behavior. | Not an FM-1 firmware; BSD-3-Clause. Used to resolve ambiguities in FM-1 ports. |
 
+### Source snapshot identifiers
+
+The source review recorded these upstream revisions so the comparison can be repeated:
+
+- Melodee `main`: `73b54d4946c945a17b28bd99462dbaa07afecca2`.
+- VintageS `nightly`: `816cc5b9c956725396758133a297c36b27c086fd`.
+- Patchwerk `main`: `3e55960d83cf45ad0c3956d0803e6a715c5e8699`.
+- Ravel_FM1 `main`: `62626d9dcf279014827601eaf54f19a744738cf7`.
+- MAME uPD933 `master`: source was inspected through the live `src/devices/sound/upd933.cpp` file; pin a commit before any future code import.
+
 ### Concrete MiniCZ1 ports from these references
 
 - Melodee `cz_panel.h`: ported the human 0–99 vibrato delay/rate/depth to 16-bit machine-value mapping in `CZ1VibratoValueCodec`; editor now edits the panel byte and paired machine value together.
 - Melodee CZ editor tools: ported native 57-byte LINE 1 ↔ LINE 2 copy actions, preserving LINE 1 global modulation/output bits on reverse copy.
 - Melodee `cz_native_note_on`: preserved per-line DC-removal state when retriggering an already-active voice.
-- Melodee `cz_panel.h` plus Ravel `rv_synth.c`: ported the native DCA exponential and DCW linear key-follow curves into `CZ1KeyFollowCodec`. MiniCZ1 now uses the coefficient bytes (tone offsets +3 and +5 within each 57-byte line block), not the panel selectors, in the DSP path.
+- Melodee `cz_panel.h` plus Ravel `rv_synth.c`: ported the native DCA exponential and DCW linear key-follow curves into `CZ1KeyFollowCodec`. MiniCZ1 now uses the coefficient bytes (tone offsets +3 and +5 within each 57-byte line block), not the panel selectors, in the DSP path. DCA uses `2^((coefficient/95) * ((note-60)/12))`; DCW uses `clamp(1 - (coefficient/255) * ((note-36)/48), 0, 1)`. Regression vectors check center, octave-up/down and upper DCW cutoff behavior.
 - Ravel `rv_synth.c` and MAME `upd933.cpp`: used as a cross-check for the 0/+32-semitone noise pitch behavior, eight-chip-sample latch cadence, and paired-line ring path.
 - Patchwerk: used for architecture and integration review only; its CZ renderer is derived from Melodee/MAME.
 - VintageS: used for lineage/history review only; its CZ renderer is from the same Melodee-derived source family.
