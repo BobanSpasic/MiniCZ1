@@ -23,7 +23,7 @@ The current codebase is an expanding prototype, not a complete CZ-1 implementati
 - Six native envelope states integrated into the voice renderer, with provisional/calibration-pending mappings for pitch, phase distortion and amplitude.
 - Initial support for line modes, vibrato, detune, key follow, Noise-1 and Ring-1; other hidden modulation modes and hardware-accurate behavior remain incomplete.
 - Fixed-capacity 16-voice synth and MIDI byte-stream parser with note on/off, all-notes-off, panic, provisional +/-2-semitone pitch bend, CC1 modulation-wheel scaling of programmed native vibrato depth, CC7 volume, CC11 expression and CC64 sustain pedal.
-- Circle Raspberry Pi 4 runtime with INI-configurable PWM/I2S output, sample rate, chunk size, DAC I2C address, master volume, DIN UART selection/baud, MIDI channel filtering and SysEx enablement; direct tone-dump reception loads the tone into the selected program slot; the 64-slot bank and selected program are persisted to the SD card in a versioned, CRC-protected binary file with a backup copy.
+- Circle Raspberry Pi 4 runtime with INI-configurable PWM/I2S output, sample rate, chunk size, DAC I2C address, master volume, DIN UART selection/baud, MIDI channel filtering, SysEx, optional HD44780 I2C display and rotary-encoder program navigation; direct tone-dump reception loads the tone into the selected program slot; the 64-slot bank and selected program are persisted to the SD card in a versioned, CRC-protected binary file with a backup copy.
 - Host CMake regression tests and a Circle Pi 4 cross-build workflow.
 
 ## Important limitations
