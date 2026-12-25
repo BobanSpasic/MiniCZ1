@@ -42,6 +42,7 @@
 - [x] Add initial front-panel native tone editing for line mode/octave, detune, vibrato and all six eight-stage DCO/DCW/DCA envelope sets, preserving raw machine values and sustain/end markers.
 - [x] Add both waveform selectors, second-wave enable and independent window selectors for each physical line, plus line-1 modulation/special-output controls; preserve unrelated control-word bits.
 - [x] Add a 16-character printable-ASCII tone-name editor backed by the native tone name bytes.
+- [x] Add native 57-byte LINE 1 → LINE 2 and LINE 2 → LINE 1 copy actions; preserve the LINE 1 global modulation/output bits when copying the second line into it.
 - [x] Expose per-line DCO/DCW/DCA velocity sensitivity, DCW/DCA key follow and DCA attenuation controls without disturbing adjacent envelope/end bits.
 - [x] Implement and exhaustively test the published DCO/DCW/DCA envelope rate/level human-to-machine and machine-to-human integer conversions, including extended DCA rate and DCO level ranges; expose human values in the panel editor.
 - [x] Port the native CZ vibrato delay/rate/depth panel-to-machine conversion from the Melodee CZ editor; expose 0–99 values in the MiniCZ1 panel and test all 300 values plus published known vectors.
