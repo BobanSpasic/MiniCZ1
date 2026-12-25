@@ -47,7 +47,7 @@
 - [x] Load received CZ tone data into the polyphonic voice engine (first native-envelope playback integration; phase renderer and full parameter map remain pending).
 - [x] Preserve raw hidden waveform/window/modulation fields in the tone container; apply all native tone fields to the renderer remains unfinished.
 - [ ] Voice dump encode, transfer sequencing and physical-device round-trip tests.
-- [x] 64-slot user tone bank binary serialization with version, validity map, selected-program metadata and CRC32; host round-trip/corruption and v1-compatibility tests.
+- [x] 64-slot user tone bank binary serialization with version, validity map, selected-program metadata and CRC32; host round-trip/corruption and v1-compatibility tests, plus native-tone validation on store and restore.
 - [ ] Full CZ operation-memory semantics, bank/program SysEx transfer and standalone import/export tooling.
 - [ ] Validate against a physical CZ-1 or known-good user-supplied SysEx corpus.
 
