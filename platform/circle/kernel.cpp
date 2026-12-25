@@ -323,9 +323,13 @@ bool CKernel::sendCurrentToneDump() noexcept {
         return false;
     }
     minicz::CZ1Tone tone{};
-    if (!mSynth.copyCurrentTone(tone)) {
+    const bool toneAvailable = mToneEditSecondary
+        ? mSynth.copyProgramTone(static_cast<std::uint8_t>(
+              mPerformance.performanceTone2 - 1u), tone)
+        : mSynth.copyCurrentTone(tone);
+    if (!toneAvailable) {
         mLogger.Write(GetKernelName(), LogWarning,
-                      "No current tone is available to transmit");
+                      "The selected primary/secondary tone is not available to transmit");
         return false;
     }
     std::array<std::uint8_t, 295u> frame{};
