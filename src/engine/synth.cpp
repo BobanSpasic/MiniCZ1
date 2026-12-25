@@ -142,6 +142,32 @@ void Synth::setModulationWheel(std::uint8_t value) noexcept {
     for (auto& voice : voices_) voice.setModulationWheel(modulationWheel_);
 }
 
+void Synth::setAftertouchParameters(std::uint8_t modulationDepth,
+                                    std::uint8_t amplitudeRange) noexcept {
+    aftertouchModulationDepth_ = std::min<std::uint8_t>(modulationDepth, 99u);
+    aftertouchAmplitudeRange_ = std::min<std::uint8_t>(amplitudeRange, 15u);
+    for (auto& voice : voices_)
+        voice.setAftertouchParameters(aftertouchModulationDepth_,
+                                      aftertouchAmplitudeRange_);
+}
+
+void Synth::setChannelAftertouch(std::uint8_t value) noexcept {
+    channelAftertouch_ = static_cast<float>(value) / 127.0f;
+    for (auto& voice : voices_) {
+        const auto note = voice.note();
+        const float poly = note < polyAftertouch_.size() ? polyAftertouch_[note] : 0.0f;
+        voice.setAftertouch(std::max(channelAftertouch_, poly));
+    }
+}
+
+void Synth::setPolyAftertouch(std::uint8_t note, std::uint8_t value) noexcept {
+    if (note >= polyAftertouch_.size()) return;
+    polyAftertouch_[note] = static_cast<float>(value) / 127.0f;
+    const float amount = std::max(channelAftertouch_, polyAftertouch_[note]);
+    for (auto& voice : voices_)
+        if (voice.active() && voice.note() == note) voice.setAftertouch(amount);
+}
+
 void Synth::setMidiVolume(std::uint8_t value) noexcept {
     midiVolume_ = static_cast<float>(value) / 127.0f;
 }
@@ -193,6 +219,10 @@ void Synth::noteOn(std::uint8_t note, std::uint8_t velocity) noexcept {
         voices_[selected].setParameters(parameters_);
         voices_[selected].setPitchBend(pitchBendSemitones_);
         voices_[selected].setModulationWheel(modulationWheel_);
+        voices_[selected].setAftertouchParameters(aftertouchModulationDepth_,
+                                                  aftertouchAmplitudeRange_);
+        voices_[selected].setAftertouch(std::max(channelAftertouch_,
+                                                 polyAftertouch_[note]));
         voices_[selected].setOutputGain(gain);
         if (selectedToneValid) voices_[selected].setTone(selectedTone);
         else voices_[selected].clearTone();
