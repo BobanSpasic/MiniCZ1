@@ -199,7 +199,10 @@ void CKernel::midiEventHandler(void* context, const minicz::MidiEvent& event) no
             self->mSynth.setMidiVolume(event.data2);
         } else if (kind == 0xB0u && event.data1 == 11u) {
             self->mSynth.setMidiExpression(event.data2);
+        } else if (kind == 0xB0u && event.data1 == 64u) {
+            self->mSynth.setSustainPedal(event.data2 >= 64u);
         } else if (kind == 0xB0u && event.data1 == 121u) {
+            self->mSynth.setSustainPedal(false);
             self->mSynth.setPitchBend(0.0f);
             self->mSynth.setModulationWheel(0u);
             self->mSynth.setMidiVolume(127u);
