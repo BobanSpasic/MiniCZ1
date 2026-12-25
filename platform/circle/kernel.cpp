@@ -827,7 +827,12 @@ void CKernel::updateDisplay() noexcept {
             "LOWER PORTAMENTO", "LOWER GLIDE", "UPPER PORTAMENTO", "UPPER GLIDE"
         };
         const unsigned page = mEditorPage < 26u ? mEditorPage : 0u;
-        std::snprintf(label, sizeof(label), "%s", pages[page]);
+        if (mCurrentOperation.mode() == 2u && page == 10u)
+            std::snprintf(label, sizeof(label), "LOWER PORTAMENTO");
+        else if (mCurrentOperation.mode() == 2u && page == 11u)
+            std::snprintf(label, sizeof(label), "LOWER GLIDE");
+        else
+            std::snprintf(label, sizeof(label), "%s", pages[page]);
         std::memcpy(line1, label, std::min<std::size_t>(std::strlen(label), columns));
         unsigned value = 0u;
         if (page == 0u) value = mConfig.masterVolume;
