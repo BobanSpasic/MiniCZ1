@@ -45,6 +45,7 @@ public:
     void setMasterVolume(std::uint8_t value) noexcept;
     void setChorusParameters(bool enabled, std::uint8_t rate,
                              std::uint8_t depth, std::uint8_t mix) noexcept;
+    void setPerformanceChorus(bool tone1Enabled, bool tone2Enabled) noexcept;
     void setSustainPedal(bool pressed) noexcept;
     void setSplitSustainEnabled(bool lower, bool upper) noexcept;
     void noteOn(std::uint8_t note, std::uint8_t velocity) noexcept;
@@ -99,7 +100,10 @@ private:
         float mix = 0.35f;
         std::size_t writeIndex = 0;
         bool enabled = false;
-    } chorus_{};
+    } chorus_{}, chorusTone2_{};
+    bool performanceChorusConfigured_ = false;
+    bool tone1ChorusEnabled_ = false;
+    bool tone2ChorusEnabled_ = false;
 };
 
 } // namespace minicz
