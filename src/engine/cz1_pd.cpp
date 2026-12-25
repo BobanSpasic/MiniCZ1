@@ -133,8 +133,9 @@ float CZ1PhaseDistortionOscillator::process() noexcept {
     // With the chip's 40 kHz phase accumulator this is approximately
     // 1024 - frequency * 0.2048. It prevents narrow phase windows from
     // collapsing at high pitches and reduces aliasing.
-    const auto pitchDcwLimit = static_cast<std::uint16_t>(
-        1024.0f - std::min(1024.0f, m_frequencyHz * 0.2048f));
+    const auto pitchStepQuarter = static_cast<std::uint16_t>(
+        std::min(1024.0f, m_frequencyHz * 0.2048f));
+    const auto pitchDcwLimit = static_cast<std::uint16_t>(1024u - pitchStepQuarter);
     const std::uint16_t dcw = std::min(
         static_cast<std::uint16_t>(m_dcw), pitchDcwLimit);
     const std::uint16_t pivot = static_cast<std::uint16_t>(0x400u - dcw);
