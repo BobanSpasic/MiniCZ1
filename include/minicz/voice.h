@@ -33,6 +33,7 @@ public:
     void clearTone() noexcept;
     void setPitchBend(float semitones) noexcept;
     void setModulationWheel(float amount) noexcept;
+    void setOutputGain(float gain) noexcept;
     void noteOn(std::uint8_t note, float velocity) noexcept;
     void noteOff() noexcept;
     void deferNoteOff() noexcept { sustainDeferred_ = true; }
@@ -80,6 +81,7 @@ private:
     float velocity_ = 0.0f;
     float pitchBendSemitones_ = 0.0f;
     float modulationWheel_ = 0.0f;
+    float outputGain_ = 1.0f;
     bool active_ = false;
     bool sustainDeferred_ = false;
 };
