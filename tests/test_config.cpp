@@ -20,6 +20,7 @@ int main() {
         "ChannelsSwapped=1\n"
         "DACI2CAddress=0x27\n"
         "MIDIInputEnabled=0\n"
+        "USBMIDIEnabled=0\n"
         "SysExEnabled=yes\n"
         "ToneBankEnabled=0\n"
         "ChorusEnabled=1\n"
@@ -62,6 +63,7 @@ int main() {
     assert(config.channelsSwapped);
     assert(config.dacI2cAddress == 0x27);
     assert(!config.midiInputEnabled);
+    assert(!config.usbMidiEnabled);
     assert(config.sysexEnabled);
     assert(!config.toneBankEnabled);
     // Patch/performance keys above are deliberately ignored by the hardware INI parser.
@@ -91,6 +93,7 @@ int main() {
     assert(defaults.sampleRate == 48000);
     assert(defaults.chunkSize == 256);
     assert(defaults.midiChannel == 0);
+    assert(defaults.usbMidiEnabled);
     assert(defaults.masterVolume == 64);
     assert(defaults.toneBankEnabled);
     assert(defaults.operationMemoryEnabled && defaults.operationMemorySlot == 1u);
