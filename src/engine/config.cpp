@@ -28,7 +28,8 @@ char* trim(char* value) noexcept {
 bool number(const char* value, long min, long max, long& out) noexcept {
     if (!*value) return false;
     char* end = nullptr;
-    const long parsed = std::strtol(value, &end, 0);
+    const int base = value[0] == '0' && (value[1] == 'x' || value[1] == 'X') ? 0 : 10;
+    const long parsed = std::strtol(value, &end, base);
     if (end == value || *trim(end) != '\0' || parsed < min || parsed > max)
         return false;
     out = parsed;
