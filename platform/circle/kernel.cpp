@@ -163,18 +163,16 @@ CStdlibApp::TShutdownMode CKernel::Run() {
             minicz::convertStereoToPcm16(leftSample, rightSample,
                 mConfig.channelsSwapped, &mPcm[2u * i], &mAudioStats);
         }
-        if (mAudioStats.clippedSamples > mLoggedClippedSamples) {
+        if (mAudioStats.clippedSamples != 0u && !mAudioClipWarningIssued) {
             mLogger.Write(GetKernelName(), LogWarning,
-                "Audio output clipped %llu samples (peak %.3f)",
-                static_cast<unsigned long long>(mAudioStats.clippedSamples),
+                "Audio output clipped samples (observed peak %.3f); PCM output is limited to full scale",
                 static_cast<double>(mAudioStats.peak));
-            mLoggedClippedSamples = mAudioStats.clippedSamples;
+            mAudioClipWarningIssued = true;
         }
-        if (mAudioStats.nonFiniteSamples > mLoggedNonFiniteSamples) {
+        if (mAudioStats.nonFiniteSamples != 0u && !mAudioNonFiniteWarningIssued) {
             mLogger.Write(GetKernelName(), LogWarning,
-                "Audio engine produced %llu non-finite samples; replaced with silence",
-                static_cast<unsigned long long>(mAudioStats.nonFiniteSamples));
-            mLoggedNonFiniteSamples = mAudioStats.nonFiniteSamples;
+                "Audio engine produced non-finite samples; affected PCM samples are replaced with silence");
+            mAudioNonFiniteWarningIssued = true;
         }
         if (mSound->Write(mPcm, mChunkWords * sizeof(std::int16_t)) != static_cast<int>(mChunkWords * sizeof(std::int16_t)))
             break;
@@ -204,18 +202,16 @@ CStdlibApp::TShutdownMode CKernel::Run() {
                 minicz::convertStereoToPcm16(leftSample, rightSample,
                     mConfig.channelsSwapped, &mPcm[2u * i], &mAudioStats);
             }
-            if (mAudioStats.clippedSamples > mLoggedClippedSamples) {
+            if (mAudioStats.clippedSamples != 0u && !mAudioClipWarningIssued) {
                 mLogger.Write(GetKernelName(), LogWarning,
-                        "Audio output clipped %llu samples (peak %.3f)",
-                        static_cast<unsigned long long>(mAudioStats.clippedSamples),
-                        static_cast<double>(mAudioStats.peak));
-                mLoggedClippedSamples = mAudioStats.clippedSamples;
+                    "Audio output clipped samples (observed peak %.3f); PCM output is limited to full scale",
+                    static_cast<double>(mAudioStats.peak));
+                mAudioClipWarningIssued = true;
             }
-            if (mAudioStats.nonFiniteSamples > mLoggedNonFiniteSamples) {
+            if (mAudioStats.nonFiniteSamples != 0u && !mAudioNonFiniteWarningIssued) {
                 mLogger.Write(GetKernelName(), LogWarning,
-                        "Audio engine produced %llu non-finite samples; replaced with silence",
-                        static_cast<unsigned long long>(mAudioStats.nonFiniteSamples));
-                mLoggedNonFiniteSamples = mAudioStats.nonFiniteSamples;
+                    "Audio engine produced non-finite samples; affected PCM samples are replaced with silence");
+                mAudioNonFiniteWarningIssued = true;
             }
             if (mSound->Write(mPcm, mChunkWords * sizeof(std::int16_t)) !=
                 static_cast<int>(mChunkWords * sizeof(std::int16_t)))
