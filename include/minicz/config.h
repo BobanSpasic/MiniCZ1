@@ -41,6 +41,7 @@ struct RuntimeConfig {
     bool operationMemoryEnabled = true;
     std::uint8_t operationMemorySlot = 1;
     bool operationMemoryWrite = false;
+    bool operationMemoryProgramChange = true;
     bool lcdEnabled = false;
     std::uint8_t i2cDevice = 1;
     std::uint8_t lcdI2cAddress = 0x27;
