@@ -31,6 +31,14 @@ void Synth::setPitchBend(float semitones) noexcept {
     for (auto& voice : voices_) voice.setPitchBend(pitchBendSemitones_);
 }
 
+void Synth::setMidiVolume(std::uint8_t value) noexcept {
+    midiVolume_ = static_cast<float>(value) / 127.0f;
+}
+
+void Synth::setMidiExpression(std::uint8_t value) noexcept {
+    midiExpression_ = static_cast<float>(value) / 127.0f;
+}
+
 void Synth::noteOn(std::uint8_t note, std::uint8_t velocity) noexcept {
     if (velocity == 0) {
         noteOff(note);
@@ -77,7 +85,7 @@ void Synth::panic() noexcept {
 float Synth::process() noexcept {
     float mix = 0.0f;
     for (auto& voice : voices_) mix += voice.process();
-    return std::clamp(mix * 0.25f, -1.0f, 1.0f);
+    return std::clamp(mix * 0.25f * midiVolume_ * midiExpression_, -1.0f, 1.0f);
 }
 
 std::size_t Synth::activeVoiceCount() const noexcept {
