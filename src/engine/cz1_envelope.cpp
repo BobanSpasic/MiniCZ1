@@ -36,6 +36,108 @@ float nativeTarget(std::uint8_t raw, CZ1EnvelopeDomain domain) noexcept {
 }
 }
 
+std::uint16_t CZ1EnvelopeValueCodec::maximumHumanRate(CZ1EnvelopeDomain domain) noexcept {
+    return domain == CZ1EnvelopeDomain::DCA ? 106u : 99u;
+}
+
+std::uint16_t CZ1EnvelopeValueCodec::maximumHumanLevel(CZ1EnvelopeDomain domain) noexcept {
+    return domain == CZ1EnvelopeDomain::DCO ? 123u : 99u;
+}
+
+bool CZ1EnvelopeValueCodec::humanToMachineRate(CZ1EnvelopeDomain domain,
+                                                std::uint16_t human,
+                                                std::uint8_t& machine) noexcept {
+    if (human > maximumHumanRate(domain)) return false;
+    std::uint32_t value = 0u;
+    switch (domain) {
+    case CZ1EnvelopeDomain::DCO:
+        value = static_cast<std::uint32_t>(human) * 127u / 99u;
+        break;
+    case CZ1EnvelopeDomain::DCW:
+    case CZ1EnvelopeDomain::DCA:
+        value = static_cast<std::uint32_t>(human) * 119u / 99u;
+        if (domain == CZ1EnvelopeDomain::DCW || human != 0u) value += 8u;
+        break;
+    default: return false;
+    }
+    if (domain == CZ1EnvelopeDomain::DCA && human == 0u) value = 0u;
+    if (value > 127u) return false;
+    machine = static_cast<std::uint8_t>(value);
+    return true;
+}
+
+bool CZ1EnvelopeValueCodec::machineToHumanRate(CZ1EnvelopeDomain domain,
+                                                std::uint8_t machine,
+                                                std::uint16_t& human) noexcept {
+    if (machine > 127u) return false;
+    std::uint32_t value = 0u;
+    switch (domain) {
+    case CZ1EnvelopeDomain::DCO:
+        value = machine == 0u ? 0u : machine == 127u ? 99u :
+            static_cast<std::uint32_t>(machine) * 99u / 127u + 1u;
+        break;
+    case CZ1EnvelopeDomain::DCW:
+        if (machine < 8u) return false;
+        value = machine == 127u ? 99u : machine == 8u ? 0u :
+            static_cast<std::uint32_t>(machine - 8u) * 99u / 119u + 1u;
+        break;
+    case CZ1EnvelopeDomain::DCA:
+        value = machine == 0u ? 0u : machine == 119u ? 99u :
+            static_cast<std::uint32_t>(machine) * 99u / 119u + 1u;
+        break;
+    default: return false;
+    }
+    if (value > maximumHumanRate(domain)) return false;
+    human = static_cast<std::uint16_t>(value);
+    return true;
+}
+
+bool CZ1EnvelopeValueCodec::humanToMachineLevel(CZ1EnvelopeDomain domain,
+                                                 std::uint16_t human,
+                                                 std::uint8_t& machine) noexcept {
+    if (human > maximumHumanLevel(domain)) return false;
+    std::uint32_t value = 0u;
+    switch (domain) {
+    case CZ1EnvelopeDomain::DCO:
+        value = human > 63u ? human + 4u : human;
+        break;
+    case CZ1EnvelopeDomain::DCW:
+        value = static_cast<std::uint32_t>(human) * 127u / 99u;
+        break;
+    case CZ1EnvelopeDomain::DCA:
+        value = human == 0u ? 0u : human + 28u;
+        break;
+    default: return false;
+    }
+    if (value > 127u) return false;
+    machine = static_cast<std::uint8_t>(value);
+    return true;
+}
+
+bool CZ1EnvelopeValueCodec::machineToHumanLevel(CZ1EnvelopeDomain domain,
+                                                 std::uint8_t machine,
+                                                 std::uint16_t& human) noexcept {
+    if (machine > 127u) return false;
+    std::uint32_t value = 0u;
+    switch (domain) {
+    case CZ1EnvelopeDomain::DCO:
+        value = machine > 63u ? machine - 4u : machine;
+        break;
+    case CZ1EnvelopeDomain::DCW:
+        value = machine == 0u ? 0u : machine == 127u ? 99u :
+            static_cast<std::uint32_t>(machine) * 99u / 127u + 1u;
+        break;
+    case CZ1EnvelopeDomain::DCA:
+        if (machine != 0u && machine < 29u) return false;
+        value = machine == 0u ? 0u : machine - 28u;
+        break;
+    default: return false;
+    }
+    if (value > maximumHumanLevel(domain)) return false;
+    human = static_cast<std::uint16_t>(value);
+    return true;
+}
+
 bool CZ1EnvelopeDefinition::decode(const CZ1Tone& tone, std::uint8_t line,
                                    CZ1EnvelopeDomain domain, float sampleRate,
                                    CZ1EnvelopeDefinition& out) noexcept {
