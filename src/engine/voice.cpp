@@ -52,8 +52,7 @@ CZ1WaveConfig lineWaveConfig(const CZ1Tone& tone, std::uint8_t line) noexcept {
     const std::uint16_t word = static_cast<std::uint16_t>(
         (static_cast<std::uint16_t>(tone.raw[offset]) << 8u) | tone.raw[offset + 1u]);
     CZ1WaveConfig config = CZ1WaveConfig::decode(word);
-    // Each oscillator instance represents one physical line. Its own phase
-    // accumulator supplies the line's cycle; do not toggle waveforms halfway.
+    // Each physical line has its own paired-wave selector and window.
     config.line1 = line == 0u
         ? static_cast<CZ1Wave>((word >> 13u) & 7u)
         : static_cast<CZ1Wave>((word >> 13u) & 7u);
