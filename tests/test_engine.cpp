@@ -94,9 +94,17 @@ int main() {
                     "CZ vibrato delay/rate/depth conversions round-trip every panel value");
         }
     }
-    std::uint16_t vibratoMachine = 0u;
+    require(minicz::CZ1VibratoValueCodec::humanToMachine(
+                minicz::CZ1VibratoParameter::Rate, 50u, vibratoMachine) &&
+            vibratoMachine == 0x09E0u,
+            "CZ vibrato rate 50 matches the published native machine value");
+    require(minicz::CZ1VibratoValueCodec::humanToMachine(
+                minicz::CZ1VibratoParameter::Depth, 99u, vibratoMachine) &&
+            vibratoMachine == 0x0300u,
+            "CZ vibrato depth 99 matches the native maximum encoding");
+    std::uint16_t unusedVibratoMachine = 0u;
     require(!minicz::CZ1VibratoValueCodec::humanToMachine(
-                minicz::CZ1VibratoParameter::Rate, 100u, vibratoMachine),
+                minicz::CZ1VibratoParameter::Rate, 100u, unusedVibratoMachine),
             "CZ vibrato conversion rejects panel values above 99");
     std::uint8_t vibratoHuman = 0u;
     require(!minicz::CZ1VibratoValueCodec::machineToHuman(
