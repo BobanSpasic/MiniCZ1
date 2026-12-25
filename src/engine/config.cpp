@@ -167,25 +167,6 @@ bool parseRuntimeConfig(const char* data, std::size_t length,
         } else if (equalIgnoreCase(key, "PitchBendRange")) {
             valid = number(value, 0, 12, parsed);
             if (valid) config.pitchBendRange = static_cast<std::uint8_t>(parsed);
-        } else if (equalIgnoreCase(key, "PortamentoEnabled")) {
-            valid = booleanValue(value, config.portamentoEnabled);
-        } else if (equalIgnoreCase(key, "PortamentoTime")) {
-            valid = number(value, 0, 99, parsed);
-            if (valid) config.portamentoTime = static_cast<std::uint8_t>(parsed);
-        } else if (equalIgnoreCase(key, "PortamentoSweep")) {
-            valid = booleanValue(value, config.portamentoSweep);
-        } else if (equalIgnoreCase(key, "GlideEnabled")) {
-            valid = booleanValue(value, config.glideEnabled);
-        } else if (equalIgnoreCase(key, "UpperPortamentoEnabled")) {
-            valid = booleanValue(value, config.upperPortamentoEnabled);
-        } else if (equalIgnoreCase(key, "UpperGlideEnabled")) {
-            valid = booleanValue(value, config.upperGlideEnabled);
-        } else if (equalIgnoreCase(key, "GlideNote")) {
-            valid = number(value, -12, 12, parsed);
-            if (valid) config.glideNote = static_cast<std::int8_t>(parsed);
-        } else if (equalIgnoreCase(key, "GlideTime")) {
-            valid = number(value, 0, 99, parsed);
-            if (valid) config.glideTime = static_cast<std::uint8_t>(parsed);
         } else if (equalIgnoreCase(key, "LowerSustainEnabled")) {
             valid = booleanValue(value, config.lowerSustainEnabled);
         } else if (equalIgnoreCase(key, "UpperSustainEnabled")) {
