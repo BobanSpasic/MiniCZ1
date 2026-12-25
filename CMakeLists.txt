@@ -44,3 +44,8 @@ if(MINICZ1_BUILD_TESTS)
     target_compile_options(minicz_operation_memory_tests PRIVATE -Wall -Wextra -Wpedantic)
     add_test(NAME minicz_operation_memory_tests COMMAND minicz_operation_memory_tests)
 endif()
+
+# Offline renderer for repeatable tone/audio comparison against CZ-1 hardware.
+add_executable(minicz_render tools/render_tone.cpp)
+target_link_libraries(minicz_render PRIVATE minicz_engine)
+target_compile_options(minicz_render PRIVATE -Wall -Wextra -Wpedantic)
