@@ -9,6 +9,20 @@ namespace minicz {
 
 enum class CZ1EnvelopeDomain : std::uint8_t { DCO = 0, DCW = 1, DCA = 2 };
 
+class CZ1EnvelopeValueCodec {
+public:
+    static std::uint16_t maximumHumanRate(CZ1EnvelopeDomain domain) noexcept;
+    static std::uint16_t maximumHumanLevel(CZ1EnvelopeDomain domain) noexcept;
+    static bool humanToMachineRate(CZ1EnvelopeDomain domain, std::uint16_t human,
+                                   std::uint8_t& machine) noexcept;
+    static bool machineToHumanRate(CZ1EnvelopeDomain domain, std::uint8_t machine,
+                                   std::uint16_t& human) noexcept;
+    static bool humanToMachineLevel(CZ1EnvelopeDomain domain, std::uint16_t human,
+                                    std::uint8_t& machine) noexcept;
+    static bool machineToHumanLevel(CZ1EnvelopeDomain domain, std::uint8_t machine,
+                                    std::uint16_t& human) noexcept;
+};
+
 struct CZ1EnvelopePoint {
     std::uint8_t rawRate = 0;
     std::uint8_t rawLevel = 0;
