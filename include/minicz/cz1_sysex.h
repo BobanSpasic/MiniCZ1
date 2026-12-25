@@ -41,6 +41,13 @@ public:
     // F0 44 00 00 7n 20|21 60 <256|288 nibble bytes> F7
     static CZ1SysExResult parseToneDump(const std::uint8_t* message,
                                         std::size_t size) noexcept;
+    // Encode a direct 0x30 dump or a transfer payload (0x20 legacy / 0x21 native).
+    // Returns false for an unsupported command/format, invalid native tone,
+    // null output, or insufficient capacity. `written` is zero on failure.
+    static bool encodeToneDump(const CZ1Tone& tone, std::uint8_t channel,
+                               CZ1SysExFormat format, std::uint8_t command,
+                               std::uint8_t* output, std::size_t capacity,
+                               std::size_t& written) noexcept;
 };
 
 } // namespace minicz
