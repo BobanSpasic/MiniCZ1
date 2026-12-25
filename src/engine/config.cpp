@@ -158,6 +158,12 @@ bool parseRuntimeConfig(const char* data, std::size_t length,
             valid = booleanValue(value, config.tone1Enabled);
         } else if (equalIgnoreCase(key, "Tone2Enabled")) {
             valid = booleanValue(value, config.tone2Enabled);
+        } else if (equalIgnoreCase(key, "AfterTouchModDepth")) {
+            valid = number(value, 0, 99, parsed);
+            if (valid) config.afterTouchModDepth = static_cast<std::uint8_t>(parsed);
+        } else if (equalIgnoreCase(key, "AfterTouchAmpRange")) {
+            valid = number(value, 0, 15, parsed);
+            if (valid) config.afterTouchAmpRange = static_cast<std::uint8_t>(parsed);
         } else if (equalIgnoreCase(key, "LCDEnabled")) {
             valid = booleanValue(value, config.lcdEnabled);
         } else if (equalIgnoreCase(key, "I2CDevice")) {
