@@ -6,14 +6,16 @@ The Circle platform target is now scaffolded under this directory. The portable 
 
 - Circle stdlib is pinned as the root submodule in `circle-stdlib` at commit `3d081d2888f48f1d416917363b13baaacf35062e`; Circle and Circle-Newlib nested gitlinks are pinned by that revision.
 - `platform/circle/` contains a Circle application entry point, kernel and Makefile.
-- The current bare-metal milestone initializes a 48 kHz PWM stereo audio queue and renders the portable 16-voice synth in the main loop, outside interrupt context.
-- DIN UART MIDI at 31.25 kbaud feeds the portable MIDI parser; note on/off, all-notes-off and panic are routed to the synth.
-- Complete CZ tone SysEx frames are validated and retained in RAM; they are not yet applied to the sound engine or saved to SD.
+- The Circle kernel reads a root-level `minicz1.ini` from the SD card in MiniDexed-style `Key=Value` format before initializing audio/MIDI.
+- PWM stereo output supports 44.1 or 48 kHz; master volume is configurable independently of MIDI CC7/CC11. I2S and HDMI are recognized config values but currently fall back to PWM with a warning.
+- DIN UART selection (0/1), standard 31.25 kbaud, MIDI channel filter, MIDI input enable and SysEx enable are configurable.
+- DIN UART MIDI feeds the portable MIDI parser; note on/off, controllers, pitch bend, all-notes-off and panic are routed to the synth subject to the configured MIDI channel.
+- Complete direct CZ tone SysEx frames are validated and loaded into the synth; tone banks and SD persistence are not implemented.
 - `scripts/init-circle-submodules.sh` initializes the pinned dependencies.
 - `scripts/build-circle-pi4.sh` configures Circle for Raspberry Pi 4 and cross-builds the image.
 - `.github/workflows/circle-pi4.yml` performs the Pi 4 cross-build and uploads generated firmware artifacts.
 
-This is an early hardware runtime, not yet a usable standalone instrument: MIDI input, patch storage, display/editor, CZ-1 performance modes and hardware validation are not implemented. Since the current host synth API has no MIDI driver attached, the first firmware image is an audio-runtime integration milestone rather than a complete playable product.
+This remains an early hardware runtime, not a release-ready standalone instrument. PWM and DIN MIDI are the only implemented hardware paths. I2S/HDMI audio, USB MIDI host, MIDI transmit, tone-bank storage, display/editor, CZ-1 performance modes and physical hardware validation remain outstanding.
 
 ## Build
 
@@ -42,3 +44,7 @@ The script uses the pinned Circle stdlib revision and the Pi 4 build options tes
 3. Transfer MIDI/control changes to the audio loop through bounded queues.
 4. Track render deadlines, queue overflows and audio underruns.
 5. Use 3.3 V-safe GPIO wiring and verify the audio output stage before connecting amplifiers.
+
+## MiniDexed-style INI configuration
+
+Copy the repository-root `minicz1.ini` to the root of the FAT SD card. Supported keys are `SoundDevice`, `SampleRate`, `MasterVolume`, `MIDIBaudRate`, `DINUARTDevice`, `MIDIInputEnabled`, `MIDIChannel` and `SysExEnabled`. Unknown MiniDexed keys are ignored. The current Circle audio backend is PWM only; selecting I2S or HDMI logs a warning and safely falls back to PWM. Display and hardware override settings are not yet connected.
