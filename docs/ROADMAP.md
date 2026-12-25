@@ -47,7 +47,7 @@
 - [x] Load received CZ tone data into the polyphonic voice engine (first native-envelope playback integration; phase renderer and full parameter map remain pending).
 - [x] Preserve raw hidden waveform/window/modulation fields in the tone container; apply all native tone fields to the renderer remains unfinished.
 - [ ] Voice dump encode, transfer sequencing and physical-device round-trip tests.
-- [x] 64-slot user tone bank binary serialization with version, validity map and CRC32; host round-trip/corruption tests.
+- [x] 64-slot user tone bank binary serialization with version, validity map, selected-program metadata and CRC32; host round-trip/corruption and v1-compatibility tests.
 - [ ] Full CZ operation-memory semantics, bank/program SysEx transfer and standalone import/export tooling.
 - [ ] Validate against a physical CZ-1 or known-good user-supplied SysEx corpus.
 
@@ -59,7 +59,7 @@
 - [x] DIN MIDI UART note input and CZ tone-dump receive path (in-memory only).
 - [ ] USB MIDI host support, SysEx transmit and request/acknowledgement protocol.
 - [x] MiniDexed-style root `minicz1.ini` parser and Circle startup configuration (PWM sample rate, master volume, DIN UART/baud, MIDI channel, SysEx enable).
-- [x] SD tone-bank persistence with temporary-file promotion, backup recovery, CRC validation and `ToneBankEnabled` INI option.
+- [x] SD tone-bank persistence with temporary-file promotion, backup recovery, CRC validation, selected-program persistence and `ToneBankEnabled` INI option.
 - [ ] Physical SD-card write/power-loss validation and hardware-specific display/audio override integration.
 - [x] I2S audio output through Circle with optional I2C DAC detection; PCM5102A operation without I2C control.
 - [ ] HDMI audio backend.
