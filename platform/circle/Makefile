@@ -15,7 +15,8 @@ OBJS = main.o kernel.o \
     ../../src/engine/envelope.o \
     ../../src/engine/voice.o \
     ../../src/engine/synth.o \
-    ../../src/engine/tone_bank.o
+    ../../src/engine/tone_bank.o \
+    ../../src/engine/operation_memory.o
 
 STANDARD = -std=c++17 -Wno-aligned-new
 DIN_UART_DEVICE ?= 0
