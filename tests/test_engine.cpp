@@ -139,6 +139,7 @@ int main() {
 
     auto namedTone = alternateTone;
     const char toneLabel[] = "BRASS TEST";
+    for (std::size_t i = 0; i < 16u; ++i) namedTone.raw[128u + i] = ' ';
     for (std::size_t i = 0; i < sizeof(toneLabel) - 1u; ++i)
         namedTone.raw[128u + i] = static_cast<std::uint8_t>(toneLabel[i]);
     bankSynth.setTone(namedTone);
