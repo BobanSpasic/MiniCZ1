@@ -159,11 +159,22 @@ void Synth::setPerformancePitchOffsets(float tone1Semitones,
 void Synth::setPitchEffects(bool portamentoEnabled, std::uint8_t portamentoTime,
                             bool portamentoSweep, bool glideEnabled,
                             std::int8_t glideNote, std::uint8_t glideTime) noexcept {
-    portamentoEnabled_ = portamentoEnabled;
+    setPitchEffectsByZone(portamentoEnabled, glideEnabled,
+                          portamentoEnabled, glideEnabled, portamentoTime,
+                          portamentoSweep, glideNote, glideTime);
+}
+
+void Synth::setPitchEffectsByZone(bool portamentoLower, bool glideLower,
+                                  bool portamentoUpper, bool glideUpper,
+                                  std::uint8_t portamentoTime, bool portamentoSweep,
+                                  std::int8_t glideNote, std::uint8_t glideTime) noexcept {
+    portamentoEnabled_[0] = portamentoLower;
+    portamentoEnabled_[1] = portamentoUpper;
     portamentoTime_ = std::min<std::uint8_t>(portamentoTime, 99u);
     portamentoSweep_ = portamentoSweep;
-    // The CZ-1 does not permit portamento and glide simultaneously.
-    glideEnabled_ = glideEnabled && !portamentoEnabled_;
+    // The CZ-1 does not permit portamento and glide simultaneously in a zone.
+    glideEnabled_[0] = glideLower && !portamentoLower;
+    glideEnabled_[1] = glideUpper && !portamentoUpper;
     glideNote_ = static_cast<std::int8_t>(std::clamp<int>(glideNote, -12, 12));
     glideTime_ = std::min<std::uint8_t>(glideTime, 99u);
 }
@@ -286,12 +297,12 @@ void Synth::noteOn(std::uint8_t note, std::uint8_t velocity) noexcept {
         const std::size_t pool = first >= VoiceCount / 2u ? 1u : 0u;
         float initialOffset = 0.0f;
         float durationMs = 0.0f;
-        if (portamentoEnabled_ && hasLastNote_[pool] && portamentoTime_ != 0u) {
+        if (portamentoEnabled_[pool] && hasLastNote_[pool] && portamentoTime_ != 0u) {
             const int interval = static_cast<int>(lastNote_[pool]) - static_cast<int>(note);
             initialOffset = static_cast<float>(interval);
             durationMs = static_cast<float>(portamentoTime_) * 10.0f;
             if (portamentoSweep_) durationMs *= static_cast<float>(std::abs(interval));
-        } else if (glideEnabled_ && glideNote_ != 0 && glideTime_ != 0u) {
+        } else if (glideEnabled_[pool] && glideNote_ != 0 && glideTime_ != 0u) {
             initialOffset = static_cast<float>(glideNote_);
             durationMs = static_cast<float>(glideTime_) * 10.0f;
         }
