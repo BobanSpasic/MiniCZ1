@@ -73,3 +73,6 @@ MiniCZ1 can optionally map MIDI Program Change values 65–128 to operation-memo
 
 
 The operation-memory reader now interprets the documented Tone Mix Tone 2 octave/note field (signed semitone offsets over the 0..47 range) and the Key Split LOWER/UPPER octave-shift codes (0, 0x81, 0x82 = 0, -12, -24 semitones). The Tone Mix fine field's 0..60 value is decoded from its 7-bit MIDI representation; MiniCZ1 currently treats 30 as the neutral center and each step as one cent. That centering/scaling remains provisional pending a known CZ-1 operation dump or hardware comparison. The operation-record validator checks the mode-flag bytes, program ranges, levels, split point, fine encoding, coarse pitch range and octave-shift codes against the published format.
+
+
+The stereo renderer now has independent chorus delay/LFO state for the two performance engines. Tone Mix uses the two chorus-enable bits in its effect byte; Key Split uses the LOWER and UPPER effect bytes independently. If no operation-memory flags are loaded, the INI `ChorusEnabled` setting applies to both engines. The algorithm is still a software stereo approximation and is not claimed to reproduce the CZ-1's analog chorus circuit.
