@@ -291,10 +291,11 @@ float Voice::process() noexcept {
                 } else {
                     // MAME stores the preceding physical voice's signed
                     // 12-bit-ish output as 7.9 semitone pitch modulation.
-                    // A normalized line sample therefore spans approximately
-                    // +/-7.5 semitones. The latch is refreshed every 8 chip
+                    // A normalized line sample maps to about 8 semitones at
+                    // full scale (the native DCA table peaks just below 1).
+                    // The latch is refreshed every 8 chip
                     // samples below, not once per host sample.
-                    modulationPitch = std::clamp(lineOut[0] * 7.5f, -7.5f, 7.5f);
+                    modulationPitch = std::clamp(lineOut[0] * 8.0f, -8.0f, 8.0f);
                 }
             }
 
