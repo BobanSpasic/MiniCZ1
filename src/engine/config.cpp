@@ -164,6 +164,9 @@ bool parseRuntimeConfig(const char* data, std::size_t length,
         } else if (equalIgnoreCase(key, "AfterTouchAmpRange")) {
             valid = number(value, 0, 15, parsed);
             if (valid) config.afterTouchAmpRange = static_cast<std::uint8_t>(parsed);
+        } else if (equalIgnoreCase(key, "PitchBendRange")) {
+            valid = number(value, 0, 12, parsed);
+            if (valid) config.pitchBendRange = static_cast<std::uint8_t>(parsed);
         } else if (equalIgnoreCase(key, "LowerSustainEnabled")) {
             valid = booleanValue(value, config.lowerSustainEnabled);
         } else if (equalIgnoreCase(key, "UpperSustainEnabled")) {
