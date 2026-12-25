@@ -34,6 +34,8 @@ public:
     void setPitchBend(float semitones) noexcept;
     void setModulationWheel(float amount) noexcept;
     void setOutputGain(float gain) noexcept;
+    void setAftertouch(float amount) noexcept;
+    void setAftertouchParameters(std::uint8_t modulationDepth, std::uint8_t amplitudeRange) noexcept;
     void noteOn(std::uint8_t note, float velocity) noexcept;
     void noteOff() noexcept;
     void deferNoteOff() noexcept { sustainDeferred_ = true; }
@@ -82,6 +84,9 @@ private:
     float pitchBendSemitones_ = 0.0f;
     float modulationWheel_ = 0.0f;
     float outputGain_ = 1.0f;
+    float aftertouch_ = 0.0f;
+    std::uint8_t aftertouchModulationDepth_ = 50u;
+    std::uint8_t aftertouchAmplitudeRange_ = 0u;
     bool active_ = false;
     bool sustainDeferred_ = false;
 };
