@@ -54,3 +54,8 @@ endif()
 add_executable(minicz_render tools/render_tone.cpp)
 target_link_libraries(minicz_render PRIVATE minicz_engine)
 target_compile_options(minicz_render PRIVATE -Wall -Wextra -Wpedantic)
+
+# Host-side tone librarian: inspect MCZB banks and convert direct CZ SysEx banks.
+add_executable(minicz_bank tools/tone_bank.cpp)
+target_link_libraries(minicz_bank PRIVATE minicz_engine)
+target_compile_options(minicz_bank PRIVATE -Wall -Wextra -Wpedantic)
