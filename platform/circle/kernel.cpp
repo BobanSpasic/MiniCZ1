@@ -75,6 +75,7 @@ void CKernel::loadRuntimeConfig() noexcept {
     }
     mSynth.setSampleRate(static_cast<float>(mConfig.sampleRate));
     mSynth.setMasterVolume(mConfig.masterVolume);
+    mSynth.setAftertouchParameters(mConfig.afterTouchModDepth, mConfig.afterTouchAmpRange);
     mSynth.setChorusParameters(mConfig.chorusEnabled, mConfig.chorusRate,
                                mConfig.chorusDepth, mConfig.chorusMix);
     mChunkWords = mConfig.chunkSize;
