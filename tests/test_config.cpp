@@ -19,6 +19,10 @@ int main() {
         "MIDIInputEnabled=0\n"
         "SysExEnabled=yes\n"
         "ToneBankEnabled=0\n"
+        "ChorusEnabled=1\n"
+        "ChorusRate=80\n"
+        "ChorusDepth=100\n"
+        "ChorusMix=64\n"
         "LCDEnabled=1\n"
         "I2CDevice=1\n"
         "LCDI2CAddress=0x3F\n"
@@ -41,13 +45,15 @@ int main() {
     assert(!config.midiInputEnabled);
     assert(config.sysexEnabled);
     assert(!config.toneBankEnabled);
+    assert(config.chorusEnabled);
+    assert(config.chorusRate == 80 && config.chorusDepth == 100 && config.chorusMix == 64);
     assert(config.lcdEnabled);
     assert(config.i2cDevice == 1);
     assert(config.lcdI2cAddress == 0x3F);
     assert(config.lcdColumns == 20 && config.lcdRows == 4);
     assert(config.encoderPinA == 17 && config.encoderPinB == 27 && config.encoderButtonPin == 22);
 
-    const char invalid[] = "MIDIChannel=17\nMasterVolume=200\nSampleRate=22050\nLCDRows=1\n";
+    const char invalid[] = "MIDIChannel=17\nMasterVolume=200\nSampleRate=22050\nLCDRows=1\nChorusRate=200\n";
     assert(!minicz::parseRuntimeConfig(invalid, std::strlen(invalid), config));
     assert(config.midiChannel == 5);
     assert(config.masterVolume == 96);
@@ -66,6 +72,8 @@ int main() {
     assert(defaults.midiChannel == 0);
     assert(defaults.masterVolume == 64);
     assert(defaults.toneBankEnabled);
+    assert(!defaults.chorusEnabled);
+    assert(defaults.chorusRate == 34 && defaults.chorusDepth == 64 && defaults.chorusMix == 45);
     assert(!defaults.lcdEnabled);
     assert(defaults.i2cDevice == 1);
     assert(defaults.lcdI2cAddress == 0x27);
