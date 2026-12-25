@@ -23,7 +23,8 @@
 - [ ] Classify redundant/reverse-equivalent results across the 512 combinations.
 - [ ] Complete hidden ring/noise modulation codes and special product-only output mode (Ring-1 product path and Noise-1 phase-rate perturbation now follow the Melodee reference; Noise-2 and Ring-2/3 remain unresolved).
 - [x] Integrate the uPD933 logarithmic DCA transfer table, attenuation/velocity sensitivity and key-follow rate scaling in the voice output path (hardware calibration remains).
-- [ ] Key follow, detune and vibrato.
+- [x] Implement native vibrato waveform selection, rate, delay and depth in the voice pitch path (control-clock interpolation and hardware calibration remain).
+- [x] Implement documented DCO detune and DCW key-follow; DCA key-follow scales envelope rate (hardware calibration remains).
 - [x] Integrate single-line, dual-line and duplicated-line voice modes with separate phase and envelope state; validate all native mode semantics against CZ-1.
 - [ ] Ring/noise modulation and CZ performance modes.
 - [ ] Chorus and output conditioning.
