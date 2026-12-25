@@ -86,9 +86,10 @@ CStdlibApp::TShutdownMode CKernel::Run() {
     loadRuntimeConfig();
     if (mConfig.toneBankEnabled) loadToneBank();
     loadOperationMemory();
-    mSynth.setPitchEffects(mConfig.portamentoEnabled, mConfig.portamentoTime,
-                           mConfig.portamentoSweep, mConfig.glideEnabled,
-                           mConfig.glideNote, mConfig.glideTime);
+    mSynth.setPitchEffectsByZone(mConfig.portamentoEnabled, mConfig.glideEnabled,
+                                 mConfig.upperPortamentoEnabled, mConfig.upperGlideEnabled,
+                                 mConfig.portamentoTime, mConfig.portamentoSweep,
+                                 mConfig.glideNote, mConfig.glideTime);
     minicz::CZ1PerformanceMode performance = minicz::CZ1PerformanceMode::Normal;
     if (mConfig.performanceMode == 1u)
         performance = minicz::CZ1PerformanceMode::ToneMix;
@@ -461,9 +462,16 @@ bool CKernel::captureOperationMemory(
     operation.raw[7] = mConfig.afterTouchModDepth;
     operation.raw[8] = mConfig.afterTouchAmpRange;
     operation.raw[9] = mConfig.performanceMode == 0u
-        ? (mConfig.chorusEnabled ? 0u : 1u)
-        : (mConfig.performanceMode == 1u ? (mConfig.chorusEnabled ? 3u : 0u)
-                                         : (mConfig.chorusEnabled ? 1u : 0u));
+        ? static_cast<std::uint8_t>((mConfig.chorusEnabled ? 0u : 1u) |
+              (mConfig.portamentoEnabled ? 0x08u : 0u) |
+              (mConfig.glideEnabled ? 0x10u : 0u))
+        : (mConfig.performanceMode == 1u
+            ? static_cast<std::uint8_t>((mConfig.chorusEnabled ? 3u : 0u) |
+                  (mConfig.portamentoEnabled ? 0x10u : 0u) |
+                  (mConfig.glideEnabled ? 0x20u : 0u))
+            : static_cast<std::uint8_t>((mConfig.chorusEnabled ? 1u : 0u) |
+                  (mConfig.portamentoEnabled ? 0x10u : 0u) |
+                  (mConfig.glideEnabled ? 0x20u : 0u)));
     operation.raw[10] = mConfig.performanceMode;
 
     const std::uint8_t tone1 = mSynth.currentProgram();
@@ -483,7 +491,9 @@ bool CKernel::captureOperationMemory(
         if (mConfig.performanceTone2 < 1u || mConfig.performanceTone2 > 64u ||
             !mSynth.hasProgram(static_cast<std::uint8_t>(mConfig.performanceTone2 - 1u)))
             return false;
-        operation.raw[11] = mConfig.chorusEnabled ? 1u : 0u; // UPPER effect flags.
+        operation.raw[11] = static_cast<std::uint8_t>((mConfig.chorusEnabled ? 1u : 0u) |
+            (mConfig.upperPortamentoEnabled ? 0x10u : 0u) |
+            (mConfig.upperGlideEnabled ? 0x20u : 0u)); // UPPER effect flags.
         operation.raw[12] = 2u; // KEY SPLIT mode flag.
         operation.raw[13] = mConfig.splitPoint;
         operation.raw[14] = static_cast<std::uint8_t>(64u + tone1); // LOWER program
@@ -515,6 +525,22 @@ bool CKernel::applyOperationMemory(
     const int glideMagnitude = static_cast<int>(operation.raw[4] & 0x3Fu);
     mConfig.glideNote = static_cast<std::int8_t>((operation.raw[4] & 0x40u) != 0u
         ? -glideMagnitude : glideMagnitude);
+    if (mode == 0u) {
+        mConfig.portamentoEnabled = (operation.raw[9] & 0x08u) != 0u;
+        mConfig.glideEnabled = (operation.raw[9] & 0x10u) != 0u;
+        mConfig.upperPortamentoEnabled = mConfig.portamentoEnabled;
+        mConfig.upperGlideEnabled = mConfig.glideEnabled;
+    } else if (mode == 1u) {
+        mConfig.portamentoEnabled = (operation.raw[9] & 0x10u) != 0u;
+        mConfig.glideEnabled = (operation.raw[9] & 0x20u) != 0u;
+        mConfig.upperPortamentoEnabled = mConfig.portamentoEnabled;
+        mConfig.upperGlideEnabled = mConfig.glideEnabled;
+    } else {
+        mConfig.portamentoEnabled = (operation.raw[9] & 0x10u) != 0u;
+        mConfig.glideEnabled = (operation.raw[9] & 0x20u) != 0u;
+        mConfig.upperPortamentoEnabled = (operation.raw[11] & 0x10u) != 0u;
+        mConfig.upperGlideEnabled = (operation.raw[11] & 0x20u) != 0u;
+    }
     mConfig.pitchBendRange = operation.raw[6];
     mConfig.afterTouchModDepth = operation.raw[7];
     mConfig.afterTouchAmpRange = operation.raw[8];
