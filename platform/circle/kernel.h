@@ -2,6 +2,8 @@
 
 #include <circle_stdlib_app.h>
 #include <circle/sound/pwmsoundbasedevice.h>
+#include <circle/sound/i2ssoundbasedevice.h>
+#include <circle/sound/soundbasedevice.h>
 #include <circle/serial.h>
 #include "minicz/config.h"
 #include "minicz/midi_parser.h"
@@ -21,7 +23,7 @@ private:
     void pollDINMidiInput() noexcept;
     void loadRuntimeConfig() noexcept;
 
-    CPWMSoundBaseDevice* mSound;
+    CSoundBaseDevice* mSound;
     CSerialDevice* mDINSerial;
     minicz::MidiParser mMidiParser;
     minicz::CZ1Tone mReceivedTone;
