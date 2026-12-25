@@ -195,7 +195,11 @@ float Voice::process() noexcept {
             const std::size_t envIndex = static_cast<std::size_t>(line) * 3u;
             const float pitchEnv = nativeEnvelopes_[envIndex].process();
             const float dcwEnv = nativeEnvelopes_[envIndex + 1u].process();
-            const float dcaEnv = nativeEnvelopes_[envIndex + 2u].process();
+            const unsigned keyDistance = note_ > 36u ? note_ - 36u : 0u;
+            const float dcaRateScale = 1.0f +
+                (static_cast<float>(nativeTone_.raw[16u + offset] & 0x0Fu) *
+                 static_cast<float>(keyDistance) / 96.0f);
+            const float dcaEnv = nativeEnvelopes_[envIndex + 2u].processScaled(dcaRateScale);
 
             const std::uint8_t pitchSense = static_cast<std::uint8_t>(
                 15u - (nativeTone_.raw[54u + offset] >> 4u));
@@ -206,7 +210,6 @@ float Voice::process() noexcept {
             float dcw = dcwEnv *
                 (1.0f - ((127.0f - velocity) * waveSense) / (127.0f * 15.0f));
             const std::uint8_t keyFollow = nativeTone_.raw[18u + offset];
-            const unsigned keyDistance = note_ > 36u ? note_ - 36u : 0u;
             if (keyFollow != 0u && keyDistance != 0u)
                 dcw *= 96.0f / static_cast<float>(96u + keyFollow * keyDistance);
 
@@ -218,11 +221,11 @@ float Voice::process() noexcept {
             }
             float frequency = midiNoteToHz(note_) *
                 std::pow(2.0f, (octave + pitch + detune) / 12.0f);
-            if (line == 1u && (modulation == 3u || modulation == 7u)) {
+            if (line == 1u && modulation == 3u) {
                 noiseState_ ^= noiseState_ << 13u;
                 noiseState_ ^= noiseState_ >> 17u;
                 noiseState_ ^= noiseState_ << 5u;
-                if (noiseState_ & 1u) frequency *= modulation == 3u ? 1.25f : 1.5f;
+                if (noiseState_ & 1u) frequency *= (1625.0f / 256.0f);
             }
             auto& oscillator = line == 0u ? nativeOscillatorA_ : nativeOscillatorB_;
             oscillator.setFrequency(frequency);
@@ -242,7 +245,7 @@ float Voice::process() noexcept {
 
         float mixed = 0.0f;
         if (useA && useB) {
-            if (productOnly || modulation == 4u || modulation == 5u)
+            if (productOnly || modulation == 4u)
                 mixed = lineOut[0] * lineOut[1] * 2.0f;
             else
                 mixed = (lineOut[0] + lineOut[1]) * 0.5f;
