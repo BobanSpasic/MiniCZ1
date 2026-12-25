@@ -314,6 +314,34 @@ int main() {
     for (std::size_t i = 0; i < toneBytes.size(); ++i)
         require(parsedNative.tone.raw[i] == toneBytes[i], "native CZ tone SysEx round trip");
 
+
+    std::array<minicz::CZ1Tone, 2> toneBank{};
+    toneBank[0] = validTone;
+    toneBank[1] = validTone;
+    toneBank[1].raw[128] = 'B';
+    toneBank[1].raw[129] = 'A';
+    std::array<std::uint8_t, 590> encodedToneBank{};
+    std::size_t encodedToneBankSize = 0u;
+    require(minicz::CZ1SysEx::encodeToneBank(toneBank.data(), toneBank.size(), 2u,
+            minicz::CZ1SysExFormat::Native144, encodedToneBank.data(),
+            encodedToneBank.size(), encodedToneBankSize) && encodedToneBankSize == 590u,
+            "encode concatenated native CZ tone bank");
+    std::array<minicz::CZ1Tone, 64> decodedToneBank{};
+    std::size_t decodedToneCount = 0u;
+    require(minicz::CZ1SysEx::parseToneBank(encodedToneBank.data(), encodedToneBankSize,
+            decodedToneBank.data(), decodedToneBank.size(), decodedToneCount) &&
+            decodedToneCount == 2u &&
+            decodedToneBank[0].raw == toneBank[0].raw &&
+            decodedToneBank[1].raw == toneBank[1].raw,
+            "parse concatenated native CZ tone bank transactionally");
+    auto brokenToneBank = encodedToneBank;
+    brokenToneBank[300] = 0xF0u;
+    decodedToneCount = 99u;
+    require(!minicz::CZ1SysEx::parseToneBank(brokenToneBank.data(), encodedToneBankSize,
+            decodedToneBank.data(), decodedToneBank.size(), decodedToneCount) &&
+            decodedToneCount == 0u,
+            "reject malformed frame in concatenated tone bank without partial count");
+
     std::array<std::uint8_t, 263> legacyDump{};
     legacyDump[0] = 0xF0; legacyDump[1] = 0x44;
     legacyDump[2] = 0; legacyDump[3] = 0; legacyDump[4] = 0x70;
