@@ -17,8 +17,7 @@ public:
     CStdlibApp::TShutdownMode Run();
 
 private:
-    static constexpr unsigned FramesPerBlock = 128;
-    static constexpr unsigned QueueFrames = 512;
+    static constexpr unsigned MaxChunkWords = 4096;
 
     static void midiEventHandler(void* context, const minicz::MidiEvent& event) noexcept;
     void pollDINMidiInput() noexcept;
@@ -33,5 +32,6 @@ private:
     bool mHasReceivedTone;
     minicz::RuntimeConfig mConfig;
     minicz::Synth mSynth;
-    int16_t mPcm[FramesPerBlock * 2];
+    unsigned mChunkWords;
+    int16_t mPcm[MaxChunkWords];
 };
