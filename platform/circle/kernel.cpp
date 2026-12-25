@@ -424,18 +424,18 @@ bool CKernel::captureOperationMemory(
     operation.raw[6] = mConfig.pitchBendRange;
     operation.raw[7] = mConfig.afterTouchModDepth;
     operation.raw[8] = mConfig.afterTouchAmpRange;
-    operation.raw[9] = mConfig.chorusEnabled ? 0u : 1u;
+    operation.raw[9] = 0u; // Effect bitfields are retained for the later per-engine FX port.
     operation.raw[10] = mConfig.performanceMode;
 
     const std::uint8_t tone1 = mSynth.currentProgram();
     if (mConfig.performanceMode == 0u) {
-        operation.raw[11] = tone1;
+        operation.raw[11] = static_cast<std::uint8_t>(64u + tone1);
     } else if (mConfig.performanceMode == 1u) {
         if (mConfig.performanceTone2 < 1u || mConfig.performanceTone2 > 64u ||
             !mSynth.hasProgram(static_cast<std::uint8_t>(mConfig.performanceTone2 - 1u)))
             return false;
-        operation.raw[11] = tone1;
-        operation.raw[12] = static_cast<std::uint8_t>(mConfig.performanceTone2 - 1u);
+        operation.raw[11] = static_cast<std::uint8_t>(64u + tone1);
+        operation.raw[12] = static_cast<std::uint8_t>(63u + mConfig.performanceTone2);
         operation.raw[13] = mConfig.tone1Level;
         operation.raw[14] = mConfig.tone2Level;
     } else {
@@ -443,8 +443,8 @@ bool CKernel::captureOperationMemory(
             !mSynth.hasProgram(static_cast<std::uint8_t>(mConfig.performanceTone2 - 1u)))
             return false;
         operation.raw[13] = mConfig.splitPoint;
-        operation.raw[14] = tone1; // LOWER program
-        operation.raw[15] = static_cast<std::uint8_t>(mConfig.performanceTone2 - 1u);
+        operation.raw[14] = static_cast<std::uint8_t>(64u + tone1); // LOWER program
+        operation.raw[15] = static_cast<std::uint8_t>(63u + mConfig.performanceTone2);
         operation.raw[16] = mConfig.tone1Level;
         operation.raw[17] = mConfig.tone2Level;
         operation.raw[18] = 0u;
@@ -457,9 +457,13 @@ bool CKernel::applyOperationMemory(
     const minicz::CZ1OperationMemory& operation) noexcept {
     if (!operation.valid()) return false;
     const std::uint8_t mode = operation.mode();
-    const std::uint8_t tone1 = mode == 2u ? operation.raw[14] : operation.raw[11];
-    if (tone1 >= minicz::CZ1ToneBank::ProgramCount ||
-        !mSynth.selectProgram(tone1)) return false;
+    const std::uint8_t tone1Number = mode == 2u ? operation.raw[14] : operation.raw[11];
+    // Casio's operation-memory format numbers cartridge programs 0..63 and
+    // internal programs 64..127. MiniCZ1 currently implements the 64 internal
+    // slots, so translate the native 64..127 range to local bank indices.
+    if (tone1Number < 64u || tone1Number > 127u) return false;
+    const std::uint8_t tone1 = static_cast<std::uint8_t>(tone1Number - 64u);
+    if (!mSynth.selectProgram(tone1)) return false;
 
     mConfig.performanceMode = mode;
     mConfig.pitchBendRange = operation.raw[6];
@@ -471,19 +475,21 @@ bool CKernel::applyOperationMemory(
     mConfig.tone2Level = 15u;
 
     if (mode == 1u) {
-        const std::uint8_t tone2 = operation.raw[12];
+        const std::uint8_t tone2Number = operation.raw[12];
+        if (tone2Number < 64u || tone2Number > 127u) return false;
+        const std::uint8_t tone2 = static_cast<std::uint8_t>(tone2Number - 64u);
         minicz::CZ1Tone second{};
-        if (tone2 >= minicz::CZ1ToneBank::ProgramCount ||
-            !mSynth.copyProgramTone(tone2, second) ||
+        if (!mSynth.copyProgramTone(tone2, second) ||
             !mSynth.setSecondaryTone(second)) return false;
         mConfig.performanceTone2 = static_cast<std::uint8_t>(tone2 + 1u);
         mConfig.tone1Level = operation.raw[13];
         mConfig.tone2Level = operation.raw[14];
     } else if (mode == 2u) {
-        const std::uint8_t tone2 = operation.raw[15];
+        const std::uint8_t tone2Number = operation.raw[15];
+        if (tone2Number < 64u || tone2Number > 127u) return false;
+        const std::uint8_t tone2 = static_cast<std::uint8_t>(tone2Number - 64u);
         minicz::CZ1Tone second{};
-        if (tone2 >= minicz::CZ1ToneBank::ProgramCount ||
-            !mSynth.copyProgramTone(tone2, second) ||
+        if (!mSynth.copyProgramTone(tone2, second) ||
             !mSynth.setSecondaryTone(second)) return false;
         mConfig.performanceTone2 = static_cast<std::uint8_t>(tone2 + 1u);
         mConfig.splitPoint = operation.raw[13];
