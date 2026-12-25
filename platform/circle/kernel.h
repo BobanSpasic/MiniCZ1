@@ -6,6 +6,8 @@
 #include <circle/sound/soundbasedevice.h>
 #include <circle/serial.h>
 #include <circle/i2cmaster.h>
+#include <circle/gpiopin.h>
+#include <display/hd44780device.h>
 #include "minicz/config.h"
 #include "minicz/midi_parser.h"
 #include "minicz/cz1_sysex.h"
@@ -24,10 +26,18 @@ private:
     void loadRuntimeConfig() noexcept;
     void loadToneBank() noexcept;
     bool saveToneBank() noexcept;
+    bool initializeControlSurface() noexcept;
+    void pollControls() noexcept;
+    void updateDisplay() noexcept;
+    void stepProgram(int direction) noexcept;
 
     CSoundBaseDevice* mSound;
     CSerialDevice* mDINSerial;
     CI2CMaster* mI2CMaster;
+    CHD44780Device* mLCD;
+    CGPIOPin mEncoderA;
+    CGPIOPin mEncoderB;
+    CGPIOPin mEncoderButton;
     minicz::MidiParser mMidiParser;
     minicz::CZ1Tone mReceivedTone;
     bool mDINReady;
@@ -35,5 +45,9 @@ private:
     minicz::RuntimeConfig mConfig;
     minicz::Synth mSynth;
     unsigned mChunkWords;
+    int mEncoderState;
+    int mEncoderAccumulator;
+    bool mButtonWasPressed;
+    u64 mLastButtonTick;
     int16_t mPcm[MaxChunkWords];
 };
