@@ -171,6 +171,13 @@ bool parseRuntimeConfig(const char* data, std::size_t length,
             valid = booleanValue(value, config.lowerSustainEnabled);
         } else if (equalIgnoreCase(key, "UpperSustainEnabled")) {
             valid = booleanValue(value, config.upperSustainEnabled);
+        } else if (equalIgnoreCase(key, "OperationMemoryEnabled")) {
+            valid = booleanValue(value, config.operationMemoryEnabled);
+        } else if (equalIgnoreCase(key, "OperationMemorySlot")) {
+            valid = number(value, 1, 64, parsed);
+            if (valid) config.operationMemorySlot = static_cast<std::uint8_t>(parsed);
+        } else if (equalIgnoreCase(key, "OperationMemoryWrite")) {
+            valid = booleanValue(value, config.operationMemoryWrite);
         } else if (equalIgnoreCase(key, "LCDEnabled")) {
             valid = booleanValue(value, config.lcdEnabled);
         } else if (equalIgnoreCase(key, "I2CDevice")) {
