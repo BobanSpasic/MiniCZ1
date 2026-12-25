@@ -12,6 +12,7 @@
 #include "minicz/midi_parser.h"
 #include "minicz/cz1_sysex.h"
 #include "minicz/synth.h"
+#include "minicz/operation_memory.h"
 
 class CKernel : public CStdlibAppStdio {
 public:
@@ -26,6 +27,10 @@ private:
     void loadRuntimeConfig() noexcept;
     void loadToneBank() noexcept;
     bool saveToneBank() noexcept;
+    void loadOperationMemory() noexcept;
+    bool saveOperationMemory() noexcept;
+    bool captureOperationMemory(minicz::CZ1OperationMemory& operation) const noexcept;
+    bool applyOperationMemory(const minicz::CZ1OperationMemory& operation) noexcept;
     bool initializeControlSurface() noexcept;
     void pollControls() noexcept;
     void updateDisplay() noexcept;
@@ -45,6 +50,7 @@ private:
     bool mHasReceivedTone;
     minicz::RuntimeConfig mConfig;
     minicz::Synth mSynth;
+    minicz::CZ1OperationMemoryBank mOperationBank;
     unsigned mChunkWords;
     int mEncoderState;
     int mEncoderAccumulator;
