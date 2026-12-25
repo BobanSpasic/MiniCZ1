@@ -9,6 +9,7 @@ int main() {
         "# MiniDexed-compatible root INI\n"
         "SoundDevice=i2s\n"
         "SampleRate=44100\n"
+        "ChunkSize=512\n"
         "MIDIBaudRate=31250\n"
         "DINUARTDevice=1\n"
         "MIDIChannel=5\n"
@@ -23,6 +24,7 @@ int main() {
     assert(minicz::parseRuntimeConfig(ini, std::strlen(ini), config));
     assert(config.audioDevice == minicz::AudioDevice::I2S);
     assert(config.sampleRate == 44100);
+    assert(config.chunkSize == 512);
     assert(config.midiBaudRate == 31250);
     assert(config.dinUartDevice == 1);
     assert(config.midiChannel == 5);
@@ -46,6 +48,7 @@ int main() {
     minicz::RuntimeConfig defaults;
     assert(defaults.audioDevice == minicz::AudioDevice::Pwm);
     assert(defaults.sampleRate == 48000);
+    assert(defaults.chunkSize == 256);
     assert(defaults.midiChannel == 0);
     assert(defaults.masterVolume == 64);
     assert(!defaults.channelsSwapped);
