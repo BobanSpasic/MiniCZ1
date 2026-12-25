@@ -14,6 +14,7 @@ int main() {
         "MIDIChannel=5\n"
         "MasterVolume=96\n"
         "ChannelsSwapped=1\n"
+        "DACI2CAddress=0x27\n"
         "MIDIInputEnabled=0\n"
         "SysExEnabled=yes\n"
         "LCDEnabled=1\n"
@@ -27,6 +28,7 @@ int main() {
     assert(config.midiChannel == 5);
     assert(config.masterVolume == 96);
     assert(config.channelsSwapped);
+    assert(config.dacI2cAddress == 0x27);
     assert(!config.midiInputEnabled);
     assert(config.sysexEnabled);
 
@@ -47,5 +49,6 @@ int main() {
     assert(defaults.midiChannel == 0);
     assert(defaults.masterVolume == 64);
     assert(!defaults.channelsSwapped);
+    assert(defaults.dacI2cAddress == 0);
     return 0;
 }
