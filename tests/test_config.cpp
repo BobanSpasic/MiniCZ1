@@ -34,6 +34,11 @@ int main() {
     assert(config.masterVolume == 96);
     assert(config.sampleRate == 44100);
 
+    char oversized[256];
+    std::memset(oversized, 'x', sizeof(oversized));
+    oversized[sizeof(oversized) - 1] = '\n';
+    assert(!minicz::parseRuntimeConfig(oversized, sizeof(oversized), config));
+
     minicz::RuntimeConfig defaults;
     assert(defaults.audioDevice == minicz::AudioDevice::Pwm);
     assert(defaults.sampleRate == 48000);
