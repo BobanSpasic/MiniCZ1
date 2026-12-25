@@ -866,16 +866,22 @@ void CKernel::updateDisplay() noexcept {
                 case 35u: value = mToneEditStage; break;
                 case 36u: {
                     static constexpr std::uint8_t base[2][3] = {{55u,38u,21u},{112u,95u,78u}};
+                    const auto domain = static_cast<minicz::CZ1EnvelopeDomain>(mToneEditEnvelope % 3u);
                     const unsigned line = mToneEditEnvelope / 3u;
-                    const unsigned domain = mToneEditEnvelope % 3u;
-                    value = raw[base[line][domain] + 2u * mToneEditStage] & 0x7Fu;
+                    const std::uint8_t machine = raw[base[line][mToneEditEnvelope % 3u] + 2u * mToneEditStage] & 0x7Fu;
+                    std::uint16_t human = 0u;
+                    value = minicz::CZ1EnvelopeValueCodec::machineToHumanRate(domain, machine, human)
+                        ? human : machine;
                     break;
                 }
                 case 37u: {
                     static constexpr std::uint8_t base[2][3] = {{55u,38u,21u},{112u,95u,78u}};
+                    const auto domain = static_cast<minicz::CZ1EnvelopeDomain>(mToneEditEnvelope % 3u);
                     const unsigned line = mToneEditEnvelope / 3u;
-                    const unsigned domain = mToneEditEnvelope % 3u;
-                    value = raw[base[line][domain] + 2u * mToneEditStage + 1u] & 0x7Fu;
+                    const std::uint8_t machine = raw[base[line][mToneEditEnvelope % 3u] + 2u * mToneEditStage + 1u] & 0x7Fu;
+                    std::uint16_t human = 0u;
+                    value = minicz::CZ1EnvelopeValueCodec::machineToHumanLevel(domain, machine, human)
+                        ? human : machine;
                     break;
                 }
                 case 38u: {
@@ -1311,12 +1317,25 @@ void CKernel::adjustPerformanceParameter(int direction) noexcept {
             const unsigned line = mToneEditEnvelope / 3u;
             const unsigned domain = mToneEditEnvelope % 3u;
             const unsigned offset = base[line][domain] + 2u * mToneEditStage;
-            if (mEditorPage == 36u) {
-                const unsigned value = bounded(raw[offset] & 0x7Fu, 127u);
-                raw[offset] = static_cast<std::uint8_t>((raw[offset] & 0x80u) | value);
-            } else if (mEditorPage == 37u) {
-                const unsigned value = bounded(raw[offset + 1u] & 0x7Fu, 127u);
-                raw[offset + 1u] = static_cast<std::uint8_t>((raw[offset + 1u] & 0x80u) | value);
+            if (mEditorPage == 36u || mEditorPage == 37u) {
+                const auto domain = static_cast<minicz::CZ1EnvelopeDomain>(mToneEditEnvelope % 3u);
+                const bool rate = mEditorPage == 36u;
+                std::uint8_t& stored = raw[offset + (rate ? 0u : 1u)];
+                std::uint16_t human = 0u;
+                const bool decoded = rate
+                    ? minicz::CZ1EnvelopeValueCodec::machineToHumanRate(domain, stored & 0x7Fu, human)
+                    : minicz::CZ1EnvelopeValueCodec::machineToHumanLevel(domain, stored & 0x7Fu, human);
+                if (!decoded) human = 0u;
+                const std::uint16_t maximum = rate
+                    ? minicz::CZ1EnvelopeValueCodec::maximumHumanRate(domain)
+                    : minicz::CZ1EnvelopeValueCodec::maximumHumanLevel(domain);
+                const auto nextHuman = static_cast<std::uint16_t>(bounded(human, maximum));
+                std::uint8_t machine = 0u;
+                const bool encoded = rate
+                    ? minicz::CZ1EnvelopeValueCodec::humanToMachineRate(domain, nextHuman, machine)
+                    : minicz::CZ1EnvelopeValueCodec::humanToMachineLevel(domain, nextHuman, machine);
+                if (!encoded) return;
+                stored = static_cast<std::uint8_t>((stored & 0x80u) | machine);
             } else if (mEditorPage == 38u) {
                 const unsigned endOffset = end[line][domain];
                 const unsigned value = bounded(raw[endOffset] & 0x07u, 7u);
