@@ -195,6 +195,7 @@ void Voice::noteOn(std::uint8_t note, float velocity) noexcept {
     chipClockAccumulator_ = 0.0f;
     chipSampleCounter_ = 0u;
     noisePitchSemitones_ = 0.0f;
+    otherLinePitchSemitones_ = 0.0f;
     vibratoPhase_ = 0;
     vibratoTicks_ = 0;
     if (hasNativeTone_) {
@@ -289,13 +290,9 @@ float Voice::process() noexcept {
                 if (noisePitchSource) {
                     modulationPitch = noisePitchSemitones_;
                 } else {
-                    // MAME stores the preceding physical voice's signed
-                    // 12-bit-ish output as 7.9 semitone pitch modulation.
-                    // A normalized line sample maps to about 8 semitones at
-                    // full scale (the native DCA table peaks just below 1).
-                    // The latch is refreshed every 8 chip
-                    // samples below, not once per host sample.
-                    modulationPitch = std::clamp(lineOut[0] * 8.0f, -8.0f, 8.0f);
+                    // The alternate-line source is latched on the same
+                    // eight-chip-sample boundary as the noise source.
+                    modulationPitch = otherLinePitchSemitones_;
                 }
             }
 
@@ -339,20 +336,33 @@ float Voice::process() noexcept {
         // MAME's uPD933 stream runs at 40 kHz (4.48 MHz / 112 clocks).
         // Pitch/noise modulation latches a new pitch value every eight chip
         // samples, independent of the host's 44.1/48 kHz output rate.
-        if (pitchModEnabled && noisePitchSource && useB) {
+        if (pitchModEnabled && useB) {
             chipClockAccumulator_ += 40000.0f / sampleRate_;
             while (chipClockAccumulator_ >= 1.0f) {
                 if ((chipSampleCounter_ & 7u) == 0u) {
-                    noiseState_ ^= noiseState_ << 13u;
-                    noiseState_ ^= noiseState_ >> 17u;
-                    noiseState_ ^= noiseState_ << 5u;
-                    noisePitchSemitones_ = (noiseState_ & 1u) ? 32.0f : 0.0f;
+                    if (noisePitchSource) {
+                        noiseState_ ^= noiseState_ << 13u;
+                        noiseState_ ^= noiseState_ >> 17u;
+                        noiseState_ ^= noiseState_ << 5u;
+                        noisePitchSemitones_ = (noiseState_ & 1u) ? 32.0f : 0.0f;
+                        otherLinePitchSemitones_ = 0.0f;
+                    } else {
+                        // MAME latches m_last_sample into the paired voice's
+                        // signed 7.9 pitch accumulator every eight chip
+                        // samples. Capture line A here for line B's next
+                        // phase increment, rather than following it at audio
+                        // sample rate.
+                        otherLinePitchSemitones_ =
+                            std::clamp(lineOut[0] * 8.0f, -8.0f, 8.0f);
+                        noisePitchSemitones_ = 0.0f;
+                    }
                 }
                 ++chipSampleCounter_;
                 chipClockAccumulator_ -= 1.0f;
             }
         } else {
             noisePitchSemitones_ = 0.0f;
+            otherLinePitchSemitones_ = 0.0f;
         }
 
         const bool aDone = !useA || !nativeEnvelopes_[2].active();
