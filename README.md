@@ -80,7 +80,9 @@ The Circle image reads `minidexed.ini` first as a base hardware configuration, t
 | Setting | Default | Meaning |
 |---|---:|---|
 | `SoundDevice` | `pwm` | PWM and I2S (PCM5102A/PCM5122) are implemented; `hdmi` currently falls back to PWM with a warning |
-| `SampleRate` | `48000` | PWM output rate; supported values are 44100 and 48000 |
+| `SampleRate` | `48000` | PWM/I2S output rate; supported values are 44100 and 48000 |
+| `ChunkSize` | `256` | Interleaved stereo words per Circle audio DMA block (64–4096, even) |
+| `DACI2CAddress` | `0` | I2S DAC control address; 0 enables auto-detection / PCM5102A mode |
 | `MasterVolume` | `64` | Global output level, independent of MIDI CC7/CC11 |
 | `MIDIBaudRate` | `31250` | DIN MIDI UART baud rate |
 | `DINUARTDevice` | `0` | Circle UART device 0 or 1 |
