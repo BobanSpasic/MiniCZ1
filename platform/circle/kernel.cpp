@@ -847,7 +847,7 @@ void CKernel::updateDisplay() noexcept {
         if (page == 0u) value = mConfig.masterVolume;
         else if (page == 1u) value = mConfig.operationMemorySlot;
         else if (page == 24u) value = mToneEditSecondary ? 2u : 1u;
-        else if (page >= 25u && page <= 55u) {
+        else if (page >= 25u && page <= 58u) {
             minicz::CZ1Tone tone{};
             const std::uint8_t program = mToneEditSecondary
                 ? static_cast<std::uint8_t>(mPerformance.performanceTone2 - 1u)
@@ -861,9 +861,9 @@ void CKernel::updateDisplay() noexcept {
                 case 28u: value = raw[3]; break;
                 case 29u: value = raw[2] >> 2u; break;
                 case 30u: value = (raw[4] & 0x20u) ? 3u : (raw[4] & 0x08u) ? 2u : (raw[4] & 0x04u) ? 1u : 0u; break;
-                case 31u: value = static_cast<unsigned>(raw[6]) | (static_cast<unsigned>(raw[7]) << 8u); break;
-                case 32u: value = static_cast<unsigned>(raw[9]) | (static_cast<unsigned>(raw[10]) << 8u); break;
-                case 33u: value = static_cast<unsigned>(raw[12]) | (static_cast<unsigned>(raw[13]) << 8u); break;
+                case 31u: value = raw[5]; break;
+                case 32u: value = raw[8]; break;
+                case 33u: value = raw[11]; break;
                 case 34u: value = mToneEditEnvelope; break;
                 case 35u: value = mToneEditStage; break;
                 case 36u: {
@@ -1324,12 +1324,19 @@ void CKernel::adjustPerformanceParameter(int direction) noexcept {
             break;
         }
         case 31u: case 32u: case 33u: {
-            const unsigned low = mEditorPage == 31u ? 6u :
-                                 mEditorPage == 32u ? 9u : 12u;
-            unsigned value = read16(low);
-            value = direction > 0 ? (value == 65535u ? 65535u : value + 1u)
-                                  : (value == 0u ? 0u : value - 1u);
-            write16(low, value);
+            const unsigned displayOffset = mEditorPage == 31u ? 5u :
+                                           mEditorPage == 32u ? 8u : 11u;
+            const unsigned machineOffset = displayOffset + 1u;
+            const auto parameter = static_cast<minicz::CZ1VibratoParameter>(mEditorPage - 31u);
+            unsigned human = raw[displayOffset];
+            human = direction > 0 ? (human < 99u ? human + 1u : 99u)
+                                  : (human > 0u ? human - 1u : 0u);
+            std::uint16_t machine = 0u;
+            if (!minicz::CZ1VibratoValueCodec::humanToMachine(
+                    parameter, static_cast<std::uint8_t>(human), machine))
+                return;
+            raw[displayOffset] = static_cast<std::uint8_t>(human);
+            write16(machineOffset, machine);
             break;
         }
         case 34u:
