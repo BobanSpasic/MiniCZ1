@@ -15,7 +15,7 @@ The Circle platform target is now scaffolded under this directory. The portable 
 - `scripts/build-circle-pi4.sh` configures Circle for Raspberry Pi 4 and cross-builds the image.
 - `.github/workflows/circle-pi4.yml` performs the Pi 4 cross-build and uploads generated firmware artifacts.
 
-This remains an early hardware runtime, not a release-ready standalone instrument. PWM and DIN MIDI are the only implemented hardware paths. I2S/HDMI audio, USB MIDI host, MIDI transmit, tone-bank storage, display/editor, CZ-1 performance modes and physical hardware validation remain outstanding.
+This remains an early hardware runtime, not a release-ready standalone instrument. PWM and DIN MIDI are the only implemented hardware paths. HDMI audio, USB MIDI host, MIDI transmit, tone-bank storage, display/editor, CZ-1 performance modes and physical hardware validation remain outstanding.
 
 ## Build
 
