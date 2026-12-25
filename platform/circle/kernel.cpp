@@ -377,23 +377,23 @@ void CKernel::updateDisplay() noexcept {
     const unsigned columns = mConfig.lcdColumns;
     std::memset(line1, ' ', columns);
     std::memset(line2, ' ', columns);
-    line1[columns] = '\\0';
-    line2[columns] = '\\0';
+    line1[columns] = '\0';
+    line2[columns] = '\0';
 
     char label[41];
     std::snprintf(label, sizeof(label), "Program %02u/%02u",
                   static_cast<unsigned>(mSynth.currentProgram() + 1u), 64u);
     std::memcpy(line1, label, std::min<std::size_t>(std::strlen(label), columns));
     char toneName[17];
-    if (mSynth.currentToneName(toneName, sizeof(toneName)) && toneName[0] != '\\0')
+    if (mSynth.currentToneName(toneName, sizeof(toneName)) && toneName[0] != '\0')
         std::memcpy(line2, toneName, std::min<std::size_t>(std::strlen(toneName), columns));
     else
         std::memcpy(line2, "No tone loaded", 14u);
 
-    const char clear[] = "\\x1B[H\\x1B[J";
+    const char clear[] = "\x1B[H\x1B[J";
     mLCD->Write(clear, sizeof(clear) - 1u);
     mLCD->Write(line1, columns);
-    mLCD->Write("\\n", 1u);
+    mLCD->Write("\n", 1u);
     mLCD->Write(line2, columns);
 }
 
