@@ -464,13 +464,29 @@ int main() {
         return samples;
     };
     const auto additive = renderNativeModulation(0u);
+    const auto noModAlias = renderNativeModulation(1u);
     const auto noiseOne = renderNativeModulation(3u);
     const auto ringOne = renderNativeModulation(4u);
+    const auto ringAlias = renderNativeModulation(5u);
+    const auto noiseOneRepeat = renderNativeModulation(3u);
     float noiseDifference = 0.0f, ringDifference = 0.0f;
     for (std::size_t i = 0; i < additive.size(); ++i) {
         noiseDifference += std::fabs(additive[i] - noiseOne[i]);
         ringDifference += std::fabs(additive[i] - ringOne[i]);
     }
+    float noModAliasDifference = 0.0f, ringAliasDifference = 0.0f;
+    float noiseRepeatDifference = 0.0f;
+    for (std::size_t i = 0; i < additive.size(); ++i) {
+        noModAliasDifference += std::fabs(additive[i] - noModAlias[i]);
+        ringAliasDifference += std::fabs(ringOne[i] - ringAlias[i]);
+        noiseRepeatDifference += std::fabs(noiseOne[i] - noiseOneRepeat[i]);
+    }
+    require(noModAliasDifference < 1.0e-6f,
+            "native CZ modulation selector 1 is an alias of no modulation");
+    require(ringAliasDifference < 1.0e-6f,
+            "native CZ modulation selector 5 is an alias of Ring-1");
+    require(noiseRepeatDifference < 1.0e-6f,
+            "native CZ noise pitch sequence is deterministic for repeatable tests");
     require(noiseDifference > 0.01f,
             "native CZ Noise-1 modulation perturbs line-B phase increments");
     require(ringDifference > 0.01f,
