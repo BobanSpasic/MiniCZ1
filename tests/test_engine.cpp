@@ -587,6 +587,31 @@ int main() {
     require(wheelZeroEnergy > 0.0f && wheelFullEnergy > 0.0f,
             "MIDI modulation wheel preserves native voice output");
 
+    auto renderLiveWheelChange = [](bool moveWheel) {
+        minicz::CZ1Tone tone{};
+        tone.raw[0] = 0u;
+        tone.raw[4] = 0x04u;
+        tone.raw[9] = 0x00u; tone.raw[10] = 0x20u; tone.raw[13] = 0x01u;
+        tone.raw[54] = 1u; tone.raw[55] = 0x7Fu; tone.raw[56] = 0x80u;
+        tone.raw[37] = 1u; tone.raw[38] = 0x7Fu; tone.raw[39] = 0xFFu;
+        tone.raw[20] = 1u; tone.raw[21] = 0x7Fu; tone.raw[22] = 0xFFu;
+        tone.raw[23] = 0x7Fu; tone.raw[24] = 0u;
+        minicz::Synth liveSynth;
+        liveSynth.setSampleRate(48000.0f);
+        liveSynth.setTone(tone);
+        liveSynth.noteOn(60u, 110u);
+        for (unsigned i = 0; i < 256u; ++i) liveSynth.process();
+        if (moveWheel) liveSynth.setModulationWheel(127u);
+        float energy = 0.0f;
+        for (unsigned i = 0; i < 512u; ++i)
+            energy += std::fabs(liveSynth.process());
+        return energy;
+    };
+    const float liveWheelBase = renderLiveWheelChange(false);
+    const float liveWheelMoved = renderLiveWheelChange(true);
+    require(std::fabs(liveWheelBase - liveWheelMoved) > 1.0e-5f,
+            "MIDI CC1 updates vibrato depth on voices that are already sounding");
+
     std::cout << "MiniCZ1 engine smoke tests passed\n";
     return 0;
 }
