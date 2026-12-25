@@ -36,6 +36,12 @@ struct RuntimeConfig {
     std::uint8_t afterTouchModDepth = 50;
     std::uint8_t afterTouchAmpRange = 0;
     std::uint8_t pitchBendRange = 3;
+    bool portamentoEnabled = false;
+    std::uint8_t portamentoTime = 30;
+    bool portamentoSweep = false;
+    bool glideEnabled = false;
+    std::int8_t glideNote = -2;
+    std::uint8_t glideTime = 30;
     bool lowerSustainEnabled = true;
     bool upperSustainEnabled = true;
     bool operationMemoryEnabled = true;
