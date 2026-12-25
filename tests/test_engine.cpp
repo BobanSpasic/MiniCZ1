@@ -146,6 +146,7 @@ int main() {
 
     // Exercise every operation-memory slot, including the final slot and clear semantics.
     minicz::CZ1OperationMemoryBank completeOperationBank{};
+    std::array<minicz::CZ1OperationMemory, minicz::CZ1OperationMemoryBank::SlotCount> completeOperationExpected{};
     for (std::uint8_t slot = 0u; slot < minicz::CZ1OperationMemoryBank::SlotCount; ++slot) {
         minicz::CZ1OperationMemory operation{};
         operation.raw[0] = static_cast<std::uint8_t>(slot % 3u);
@@ -164,6 +165,7 @@ int main() {
             operation.raw[16] = 8u; operation.raw[17] = 12u;
             operation.raw[18] = 0x81u; operation.raw[19] = 0x82u;
         }
+        completeOperationExpected[slot] = operation;
         require(completeOperationBank.set(slot, operation),
                 "store every valid operation-memory slot");
     }
@@ -182,8 +184,8 @@ int main() {
     for (std::uint8_t slot = 0u; slot < minicz::CZ1OperationMemoryBank::SlotCount; ++slot) {
         minicz::CZ1OperationMemory actual{};
         require(completeBankRestored.get(slot, actual) &&
-                actual.raw == (slot % 3u == 0u ? normalOperation.raw : actual.raw),
-                "restore every populated operation-memory slot");
+                actual.raw == completeOperationExpected[slot].raw,
+                "restore every populated operation-memory slot byte-exactly");
     }
     require(completeBankRestored.clear(63u) && !completeBankRestored.has(63u) &&
             !completeBankRestored.clear(64u),
