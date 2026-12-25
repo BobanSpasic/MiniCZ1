@@ -4,6 +4,7 @@
 #include <array>
 #include <cstdint>
 #include <fstream>
+#include <filesystem>
 #include <iostream>
 #include <string>
 #include <vector>
@@ -93,18 +94,22 @@ int main(int argc, char** argv) {
 
     if (command == "import-record") {
         std::vector<std::uint8_t> existing;
-        std::ifstream existingFile(argv[2], std::ios::binary);
-        if (existingFile) {
-            existingFile.close();
+        std::error_code existenceError;
+        const bool bankExists = std::filesystem::exists(argv[2], existenceError);
+        if (existenceError) {
+            std::cerr << "Could not inspect existing operation-bank path\n";
+            return 1;
+        }
+        if (bankExists) {
             if (!readFile(argv[2], existing,
                           minicz::CZ1OperationMemoryBank::SerializedSize) ||
                 !bank.decode(existing.data(), existing.size())) {
-                std::cerr << "Existing operation bank is invalid; refusing to overwrite it\\n";
+                std::cerr << "Existing operation bank is unreadable or invalid; refusing to overwrite it\n";
                 return 1;
             }
         }
         if (!readFile(argv[4], bytes, minicz::CZ1OperationMemory::Size)) {
-            std::cerr << "Record input must contain exactly 20 bytes\\n";
+            std::cerr << "Record input must contain exactly 20 bytes\n";
             return 1;
         }
         minicz::CZ1OperationMemory operation{};
