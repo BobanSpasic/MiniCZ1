@@ -47,4 +47,4 @@ The script uses the pinned Circle stdlib revision and the Pi 4 build options tes
 
 ## MiniDexed-style INI configuration
 
-Copy the repository-root `minicz1.ini` to the root of the FAT SD card. Supported keys are `SoundDevice`, `SampleRate`, `MasterVolume`, `MIDIBaudRate`, `DINUARTDevice`, `MIDIInputEnabled`, `MIDIChannel` and `SysExEnabled`. Unknown MiniDexed keys are ignored. The current Circle audio backend is PWM only; selecting I2S or HDMI logs a warning and safely falls back to PWM. Display and hardware override settings are not yet connected.
+The runtime loads `minidexed.ini` first when present, then applies `minicz1.ini` as a project-specific override. Copy the repository-root `minicz1.ini` to the root of the FAT SD card; an existing MiniDexed INI can be reused as the base hardware file. Supported keys are `SoundDevice`, `SampleRate`, `MasterVolume`, `MIDIBaudRate`, `DINUARTDevice`, `MIDIInputEnabled`, `MIDIChannel` and `SysExEnabled`. Unknown MiniDexed keys are ignored. The current Circle audio backend is PWM only; selecting I2S or HDMI logs a warning and safely falls back to PWM. Display and hardware override settings are not yet connected.
