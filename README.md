@@ -94,7 +94,7 @@ The Circle image reads `minidexed.ini` first as a base hardware configuration, t
 | `LCDEnabled` | `0` | Enable HD44780 I2C status display and rotary encoder program navigation |
 | `I2CDevice` | `1` | Circle I2C controller (Pi 4 supports 0–6; bus 1 uses GPIO2/3) |
 | `LCDI2CAddress` | `0x27` | HD44780 I2C backpack address (commonly `0x27` or `0x3F`) |
-| `LCDColumns` / `LCDRows` | `16` / `2` | Character display geometry (8–40 columns, 1–4 rows; UI uses first two rows) |
+| `LCDColumns` / `LCDRows` | `16` / `2` | Character display geometry (8–40 columns, 2–4 rows; UI uses first two rows) |
 | `EncoderPinA` / `EncoderPinB` | `22` / `23` | Rotary encoder quadrature GPIO inputs, pulled up internally |
 | `EncoderButtonPin` | `24` | Encoder push-button GPIO input, pulled up internally |
 
