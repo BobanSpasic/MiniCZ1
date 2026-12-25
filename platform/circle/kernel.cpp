@@ -112,6 +112,8 @@ CStdlibApp::TShutdownMode CKernel::Run() {
                       performance == minicz::CZ1PerformanceMode::KeySplit ? "KEY SPLIT" : "NORMAL",
                       static_cast<unsigned>(mConfig.performanceTone2));
     }
+    mSynth.setSplitSustainEnabled(mConfig.lowerSustainEnabled,
+                                  mConfig.upperSustainEnabled);
     mLogger.Write(GetKernelName(), LogNotice,
                   "Audio: %s at %u Hz, master volume %u/128",
                   mConfig.audioDevice == minicz::AudioDevice::I2S ? "I2S" : "PWM",
