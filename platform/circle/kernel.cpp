@@ -279,8 +279,9 @@ void CKernel::midiEventHandler(void* context, const minicz::MidiEvent& event) no
 void CKernel::loadToneBank() noexcept {
     constexpr std::size_t Size = minicz::CZ1ToneBank::SerializedSize;
     std::array<std::uint8_t, Size> bytes{};
-    const char* paths[] = {"minicz1.bank", "minicz1.bank.bak"};
-    for (const char* path : paths) {
+    const char* paths[] = {"minicz1.bank", "minicz1.bank.bak", "minicz1.bank.tmp"};
+    for (unsigned pathIndex = 0; pathIndex < 3u; ++pathIndex) {
+        const char* path = paths[pathIndex];
         FILE* file = std::fopen(path, "rb");
         if (file == nullptr) continue;
         const std::size_t count = std::fread(bytes.data(), 1u, bytes.size(), file);
@@ -290,6 +291,9 @@ void CKernel::loadToneBank() noexcept {
             mLogger.Write(GetKernelName(), LogNotice,
                           "Restored 64-slot tone bank from %s (program %u selected)",
                           path, static_cast<unsigned>(mSynth.currentProgram() + 1u));
+            if (pathIndex == 2u && !saveToneBank())
+                mLogger.Write(GetKernelName(), LogWarning,
+                              "Recovered temporary tone bank but could not promote it");
             return;
         }
         mLogger.Write(GetKernelName(), LogWarning,
@@ -314,12 +318,38 @@ bool CKernel::saveToneBank() noexcept {
         return false;
     }
 
-    // Keep the previous valid bank as a recovery copy while promoting the
-    // fully written temporary file. CRC validation is performed at startup.
-    std::remove("minicz1.bank.bak");
-    const bool hadPrimary = std::rename("minicz1.bank", "minicz1.bank.bak") == 0;
+    // Rotate the primary into the backup only if it is a valid bank.
+    // This preserves a known-good backup when recovering from a corrupt primary.
+    auto isValidBankFile = [](const char* path) noexcept {
+        std::array<std::uint8_t, Size> candidateBytes{};
+        FILE* candidateFile = std::fopen(path, "rb");
+        if (candidateFile == nullptr) return false;
+        const std::size_t count = std::fread(candidateBytes.data(), 1u, candidateBytes.size(), candidateFile);
+        const bool exact = count == candidateBytes.size() && std::fgetc(candidateFile) == EOF;
+        std::fclose(candidateFile);
+        minicz::CZ1ToneBank candidateBank;
+        return exact && candidateBank.decode(candidateBytes.data(), candidateBytes.size());
+    };
+    const bool primaryValid = isValidBankFile("minicz1.bank");
+    const bool backupValid = isValidBankFile("minicz1.bank.bak");
+    bool movedPrimary = false;
+    if (primaryValid) {
+        std::remove("minicz1.bank.bak");
+        if (std::rename("minicz1.bank", "minicz1.bank.bak") != 0) {
+            std::remove("minicz1.bank.tmp");
+            return false;
+        }
+        movedPrimary = true;
+    } else {
+        // Keep the backup untouched when it is the only known-good copy.
+        std::remove("minicz1.bank");
+    }
+
     if (std::rename("minicz1.bank.tmp", "minicz1.bank") != 0) {
-        if (hadPrimary) std::rename("minicz1.bank.bak", "minicz1.bank");
+        if (movedPrimary) {
+            std::remove("minicz1.bank");
+            std::rename("minicz1.bank.bak", "minicz1.bank");
+        }
         std::remove("minicz1.bank.tmp");
         return false;
     }
