@@ -67,7 +67,6 @@ int main() {
     assert(config.tone1Enabled && !config.tone2Enabled);
     assert(config.afterTouchModDepth == 73u && config.afterTouchAmpRange == 12u);
     assert(config.pitchBendRange == 7u);
-    assert(config.pitchBendRange == 7u);
     assert(!config.lowerSustainEnabled && config.upperSustainEnabled);
     assert(config.lcdEnabled);
     assert(config.i2cDevice == 1);
@@ -84,6 +83,7 @@ int main() {
     assert(config.performanceMode == 2u && config.performanceTone2 == 7u);
     assert(config.tone1Level == 12u);
     assert(config.afterTouchModDepth == 73u && config.afterTouchAmpRange == 12u);
+    assert(config.pitchBendRange == 7u);
 
     char oversized[256];
     std::memset(oversized, 'x', sizeof(oversized));
