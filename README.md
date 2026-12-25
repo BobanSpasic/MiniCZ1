@@ -85,13 +85,6 @@ The Circle image reads `minidexed.ini` first as a base hardware configuration, t
 | `DACI2CAddress` | `0` | I2S DAC control address; 0 enables auto-detection / PCM5102A mode |
 | `MasterVolume` | `64` | Global output level, independent of MIDI CC7/CC11 |
 | `PitchBendRange` | `3` | MIDI pitch bend range in semitones, 0–12 (CZ-1 default ±3) |
-| `PortamentoEnabled` | `0` | Enable portamento between successive notes |
-| `PortamentoTime` | `30` | CZ-1 portamento time setting, 0–99; current conversion is provisionally 10 ms per step |
-| `PortamentoSweep` | `0` | `0` uses a fixed duration; `1` scales duration with semitone distance as on the CZ-1 |
-| `GlideEnabled` | `0` | Enable pitch glide from the configured offset to the played note; mutually exclusive with portamento |
-| `UpperPortamentoEnabled` / `UpperGlideEnabled` | `0` / `0` | Independent upper-zone effect switches for Key Split mode |
-| `GlideNote` | `-2` | Initial glide offset in semitones, −12..+12 |
-| `GlideTime` | `30` | CZ-1 glide time setting, 0–99; current conversion is provisionally 10 ms per step |
 | `MIDIBaudRate` | `31250` | DIN MIDI UART baud rate |
 | `DINUARTDevice` | `0` | Circle UART device 0 or 1 |
 | `MIDIChannel` | `0` | 0 accepts all channels; 1–16 filters channel voice and tone SysEx |
