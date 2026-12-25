@@ -106,6 +106,8 @@ int main() {
             std::fabs(minicz::CZ1KeyFollowCodec::dcaRateScale(95u, 72u) - 2.0f) < 1.0e-6f &&
             std::fabs(minicz::CZ1KeyFollowCodec::dcaRateScale(95u, 48u) - 0.5f) < 1.0e-6f,
             "CZ DCA key follow uses the native exponential coefficient curve");
+    require(std::fabs(minicz::CZ1KeyFollowCodec::dcaRateScale(255u, 72u) - 2.0f) < 1.0e-6f,
+            "CZ DCA key-follow conversion bounds malformed coefficients to the native maximum");
     require(std::fabs(minicz::CZ1KeyFollowCodec::dcwScale(255u, 36u) - 1.0f) < 1.0e-6f &&
             std::fabs(minicz::CZ1KeyFollowCodec::dcwScale(255u, 60u) - 0.5f) < 1.0e-6f &&
             std::fabs(minicz::CZ1KeyFollowCodec::dcwScale(255u, 84u)) < 1.0e-6f &&
