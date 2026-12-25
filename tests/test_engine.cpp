@@ -83,6 +83,18 @@ int main() {
     std::array<std::uint8_t, minicz::CZ1Tone::Size> toneBytes{};
     for (std::size_t i = 0; i < toneBytes.size(); ++i)
         toneBytes[i] = static_cast<std::uint8_t>((i * 37u + 11u) & 0xFFu);
+    // Keep the synthetic native frame within the CZ-1 machine-value ranges.
+    toneBytes[0] = 0u; toneBytes[1] = 0u; toneBytes[2] &= 0xFCu; toneBytes[3] %= 48u;
+    for (const std::size_t off : {std::size_t{0}, std::size_t{57}}) {
+        toneBytes[16u + off] = 0xE9u;
+        toneBytes[18u + off] = 9u;
+    }
+    for (const std::size_t end : {std::size_t{20}, std::size_t{37}, std::size_t{54},
+                                  std::size_t{77}, std::size_t{94}, std::size_t{111}})
+        toneBytes[end] &= 0xF7u;
+    minicz::CZ1Tone validTone{};
+    validTone.raw = toneBytes;
+    require(validTone.validNative(), "valid native CZ-1 fixture passes machine-value validation");
     std::array<std::uint8_t, 288> toneNibbles{};
     require(minicz::CZ1NibbleCodec::encode(toneBytes.data(), toneBytes.size(),
             toneNibbles.data(), toneNibbles.size()), "encode native CZ tone payload");
@@ -96,6 +108,11 @@ int main() {
     require(parsedNative.valid(), "parse direct native CZ-1 tone dump");
     require(parsedNative.format == minicz::CZ1SysExFormat::Native144, "native CZ-1 dump format");
     require(parsedNative.channel == 3u, "CZ-1 SysEx channel nibble");
+    auto invalidNativeDump = directDump;
+    invalidNativeDump[7] = 0x0Fu; // raw byte 0 becomes 0xF0: reserved high bits set.
+    require(minicz::CZ1SysEx::parseToneDump(invalidNativeDump.data(), invalidNativeDump.size()).status ==
+            minicz::CZ1SysExStatus::InvalidTone,
+            "reject native CZ tone with out-of-range machine fields");
     for (std::size_t i = 0; i < toneBytes.size(); ++i)
         require(parsedNative.tone.raw[i] == toneBytes[i], "native CZ tone SysEx round trip");
 
