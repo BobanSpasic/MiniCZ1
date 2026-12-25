@@ -25,6 +25,12 @@ void Synth::clearTone() noexcept {
     for (auto& voice : voices_) voice.clearTone();
 }
 
+void Synth::setPitchBend(float semitones) noexcept {
+    if (!std::isfinite(semitones)) return;
+    pitchBendSemitones_ = std::clamp(semitones, -24.0f, 24.0f);
+    for (auto& voice : voices_) voice.setPitchBend(pitchBendSemitones_);
+}
+
 void Synth::noteOn(std::uint8_t note, std::uint8_t velocity) noexcept {
     if (velocity == 0) {
         noteOff(note);
@@ -47,6 +53,7 @@ void Synth::noteOn(std::uint8_t note, std::uint8_t velocity) noexcept {
     }
 
     voices_[selected].setParameters(parameters_);
+    voices_[selected].setPitchBend(pitchBendSemitones_);
     if (hasTone_) voices_[selected].setTone(tone_);
     voices_[selected].noteOn(note, static_cast<float>(velocity) / 127.0f);
     age_[selected] = ++ageCounter_;
