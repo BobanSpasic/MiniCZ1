@@ -16,6 +16,7 @@ add_library(minicz_engine
     src/engine/envelope.cpp
     src/engine/voice.cpp
     src/engine/synth.cpp
+    src/engine/tone_bank.cpp
 )
 target_include_directories(minicz_engine PUBLIC include)
 target_compile_options(minicz_engine PRIVATE -Wall -Wextra -Wpedantic)
@@ -31,4 +32,8 @@ if(MINICZ1_BUILD_TESTS)
     target_link_libraries(minicz_config_tests PRIVATE minicz_engine)
     target_compile_options(minicz_config_tests PRIVATE -Wall -Wextra -Wpedantic)
     add_test(NAME minicz_config_tests COMMAND minicz_config_tests)
+    add_executable(minicz_tone_bank_tests tests/test_tone_bank.cpp)
+    target_link_libraries(minicz_tone_bank_tests PRIVATE minicz_engine)
+    target_compile_options(minicz_tone_bank_tests PRIVATE -Wall -Wextra -Wpedantic)
+    add_test(NAME minicz_tone_bank_tests COMMAND minicz_tone_bank_tests)
 endif()
