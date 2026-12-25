@@ -15,9 +15,11 @@ CKernel::CKernel()
   mHasReceivedTone(false),
   mConfig(),
   mSynth(),
+  mChunkWords(256),
   mPcm{} {
     mSynth.setSampleRate(static_cast<float>(mConfig.sampleRate));
     mSynth.setMasterVolume(mConfig.masterVolume);
+    mChunkWords = mConfig.chunkSize;
 }
 
 void CKernel::loadRuntimeConfig() noexcept {
@@ -56,6 +58,7 @@ void CKernel::loadRuntimeConfig() noexcept {
     }
     mSynth.setSampleRate(static_cast<float>(mConfig.sampleRate));
     mSynth.setMasterVolume(mConfig.masterVolume);
+    mChunkWords = mConfig.chunkSize;
 }
 
 CStdlibApp::TShutdownMode CKernel::Run() {
@@ -98,13 +101,13 @@ CStdlibApp::TShutdownMode CKernel::Run() {
         // Circle probes PCM512x/WM8960 when I2C is available; address 0
         // permits automatic detection and PCM5102A operation without control.
         mSound = new CI2SSoundBaseDevice(&mInterrupt, mConfig.sampleRate,
-                                         FramesPerBlock * 2u, FALSE,
+                                         mChunkWords, FALSE,
                                          mI2CMaster, mConfig.dacI2cAddress);
     } else {
         mSound = new CPWMSoundBaseDevice(&mInterrupt, mConfig.sampleRate,
-                                         FramesPerBlock * 2u);
+                                         mChunkWords);
     }
-    if (!mSound->AllocateQueueFrames(QueueFrames)) {
+    if (!mSound->AllocateQueueFrames((mChunkWords / 2u) * 4u)) {
         mLogger.Write(GetKernelName(), LogPanic, "Cannot allocate PWM audio queue");
         delete mSound;
         mSound = nullptr;
@@ -116,8 +119,8 @@ CStdlibApp::TShutdownMode CKernel::Run() {
     }
     mSound->SetWriteFormat(SoundFormatSigned16, 2);
 
-    while (mSound->GetQueueFramesAvail() + FramesPerBlock <= QueueFrames) {
-        for (unsigned i = 0; i < FramesPerBlock; ++i) {
+    while (mSound->GetQueueFramesAvail() + (mChunkWords / 2u) <= (mChunkWords * 2u)) {
+        for (unsigned i = 0; i < (mChunkWords / 2u); ++i) {
             const float sample = mSynth.process();
             const float bounded = std::isfinite(sample)
                 ? (sample < -1.0f ? -1.0f : sample > 1.0f ? 1.0f : sample)
@@ -127,7 +130,7 @@ CStdlibApp::TShutdownMode CKernel::Run() {
             mPcm[2u * i + left] = pcm;
             mPcm[2u * i + (left ^ 1u)] = pcm;
         }
-        if (mSound->Write(mPcm, sizeof(mPcm)) != static_cast<int>(sizeof(mPcm)))
+        if (mSound->Write(mPcm, mChunkWords * sizeof(std::int16_t)) != static_cast<int>(mChunkWords * sizeof(std::int16_t)))
             break;
     }
 
