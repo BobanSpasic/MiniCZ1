@@ -38,6 +38,7 @@
 - [x] MIDI CC7 channel volume and CC11 expression, including live output attenuation and Reset All Controllers defaults.
 - [x] MIDI CC1 modulation wheel scales the programmed native vibrato depth; physical controller validation remains.
 - [x] MIDI CC64 sustain pedal with deferred per-voice note-off and release on pedal-up; host regression test included.
+- [x] 64-slot volatile tone bank; incoming tone dumps populate the selected slot and MIDI Program Change selects populated slots.
 - [ ] Channel/poly aftertouch, USB MIDI host and broader CZ controller mapping.
 - [x] Implement direct 0x30 legacy/native tone SysEx encoding with strict format checks and round-trip tests.
 - [x] Separate direct tone payload parsing from 0x10/0x11 and 0x20/0x21 request/control messages; request/acknowledgement sequencing remains unimplemented.
