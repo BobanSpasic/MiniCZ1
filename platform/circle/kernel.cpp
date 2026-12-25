@@ -900,13 +900,13 @@ void CKernel::updateDisplay() noexcept {
                 }
                 case 40u: value = (static_cast<unsigned>(raw[14]) << 8u | raw[15]) >> 13u & 7u; break;
                 case 41u: value = (static_cast<unsigned>(raw[14]) << 8u | raw[15]) >> 10u & 7u; break;
-                case 42u: value = (raw[15] & 0x02u) != 0u; break;
+                case 42u: value = (raw[14] & 0x02u) != 0u; break;
                 case 43u: value = (static_cast<unsigned>(raw[14]) << 8u | raw[15]) >> 6u & 7u; break;
                 case 44u: value = (static_cast<unsigned>(raw[14]) << 8u | raw[15]) >> 3u & 7u; break;
                 case 45u: value = (raw[15] & 0x04u) != 0u; break;
                 case 46u: value = (static_cast<unsigned>(raw[71]) << 8u | raw[72]) >> 13u & 7u; break;
                 case 47u: value = (static_cast<unsigned>(raw[71]) << 8u | raw[72]) >> 10u & 7u; break;
-                case 48u: value = (raw[72] & 0x02u) != 0u; break;
+                case 48u: value = (raw[71] & 0x02u) != 0u; break;
                 case 49u: value = (static_cast<unsigned>(raw[71]) << 8u | raw[72]) >> 6u & 7u; break;
                 case 50u: value = mToneNameIndex; break;
                 case 51u: value = raw[128u + mToneNameIndex]; break;
