@@ -22,6 +22,8 @@ private:
     static void midiEventHandler(void* context, const minicz::MidiEvent& event) noexcept;
     void pollDINMidiInput() noexcept;
     void loadRuntimeConfig() noexcept;
+    void loadToneBank() noexcept;
+    bool saveToneBank() noexcept;
 
     CSoundBaseDevice* mSound;
     CSerialDevice* mDINSerial;
