@@ -388,10 +388,10 @@ int main() {
     require(minicz::CZ1SysEx::parseToneDump(encodedLegacy.data(), encodedLegacySize).valid(),
             "legacy CZ-1 SysEx encoder output parses back");
     auto requestFrame = directDump;
-    requestFrame[5] = 0x21u;
+    requestFrame[5] = 0x22u;
     require(minicz::CZ1SysEx::parseToneDump(requestFrame.data(), requestFrame.size()).status ==
             minicz::CZ1SysExStatus::WrongCommand,
-            "do not mistake CZ receive-request control frames for tone dumps");
+            "reject unsupported CZ tone command");
 
     auto badDump = directDump;
     badDump[10] = 0x10;
