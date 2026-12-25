@@ -140,6 +140,20 @@ int main(int argc, char** argv) {
                 std::vector<std::uint8_t>(mix.raw.begin(), mix.raw.end()),
             "exported record matches all 20 imported bytes");
 
+    const fs::path newBankPath = directory / "new.ops";
+    require(run(executable, "import-record " + quote(newBankPath) +
+                " 3 " + quote(recordPath)) == 0,
+            "CLI creates a new bank when destination does not exist");
+    minicz::CZ1OperationMemoryBank newBank;
+    const auto newBankBytes = readBytes(newBankPath);
+    require(newBankBytes.size() == minicz::CZ1OperationMemoryBank::SerializedSize &&
+            newBank.decode(newBankBytes.data(), newBankBytes.size()) &&
+            newBank.get(2u, actual) && actual.raw == mix.raw,
+            "new bank contains imported record in requested slot");
+    require(run(executable, "export-record " + quote(newBankPath) +
+                " 1 " + quote(exportPath)) != 0,
+            "CLI refuses to export an empty slot");
+
     const fs::path malformedPath = directory / "malformed.ops";
     const std::array<std::uint8_t, 3> malformed{{0x4Du, 0x43u, 0x5Au}};
     require(writeBytes(malformedPath, malformed.data(), malformed.size()),
