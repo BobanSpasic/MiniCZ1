@@ -24,7 +24,7 @@ int main() {
     normal.raw[6] = 3u;
     normal.raw[7] = 50u;
     normal.raw[8] = 0u;
-    normal.raw[11] = 5u;
+    normal.raw[11] = 69u; // Internal bank A-6, native CZ-1 program number 64+5.
     require(normal.valid(), "validate CZ-1 NORMAL operation record");
     require(bank.set(0u, normal), "store NORMAL operation memory");
 
@@ -34,8 +34,9 @@ int main() {
     mix.raw[6] = 3u;
     mix.raw[7] = 50u;
     mix.raw[8] = 0u;
-    mix.raw[11] = 2u;
-    mix.raw[12] = 7u;
+    mix.raw[10] = 1u;
+    mix.raw[11] = 66u;
+    mix.raw[12] = 70u;
     mix.raw[13] = 15u;
     mix.raw[14] = 12u;
     mix.raw[15] = 32u;
@@ -49,9 +50,12 @@ int main() {
     split.raw[6] = 3u;
     split.raw[7] = 50u;
     split.raw[8] = 0u;
+    split.raw[10] = 2u;
+    split.raw[11] = 1u; // Upper-side chorus flag.
+    split.raw[12] = 2u; // KEY SPLIT mode flag.
     split.raw[13] = 24u;
-    split.raw[14] = 3u;
-    split.raw[15] = 9u;
+    split.raw[14] = 67u;
+    split.raw[15] = 73u;
     split.raw[16] = 15u;
     split.raw[17] = 11u;
     split.raw[18] = 1u;
