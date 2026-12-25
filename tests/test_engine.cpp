@@ -648,11 +648,13 @@ int main() {
         0xF8,                       // realtime clock does not cancel running status
         0xF0, 0x44, 0xF8, 0x00, 0xF7, // realtime byte is excluded from SysEx payload
         0xF2, 1, 2,                 // Song Position Pointer
-        0xC0, 5                     // one-byte Program Change
+        0xC0, 5,                    // one-byte Program Change
+        0xD0, 90,                   // channel pressure
+        0xA0, 60, 70                // polyphonic key pressure
     };
     for (const auto byte : midiBytes)
         midi.feedByte(byte, captureMidi, &midiCapture);
-    require(midiCapture.count == 7u, "MIDI parser emits channel, realtime and SysEx events");
+    require(midiCapture.count == 9u, "MIDI parser emits channel, realtime and SysEx events");
     require(midiCapture.events[0].type == minicz::MidiEventType::ChannelVoice &&
             midiCapture.events[0].status == 0x90u &&
             midiCapture.events[0].data1 == 60u &&
@@ -675,6 +677,29 @@ int main() {
     require(midiCapture.events[6].type == minicz::MidiEventType::ChannelVoice &&
             midiCapture.events[6].status == 0xC0u &&
             midiCapture.events[6].dataLength == 1u, "MIDI program change length");
+    require(midiCapture.events[7].status == 0xD0u &&
+            midiCapture.events[7].data1 == 90u &&
+            midiCapture.events[7].dataLength == 1u, "MIDI channel aftertouch decode");
+    require(midiCapture.events[8].status == 0xA0u &&
+            midiCapture.events[8].data1 == 60u &&
+            midiCapture.events[8].data2 == 70u, "MIDI polyphonic aftertouch decode");
+
+    minicz::Synth untouchedSynth, pressedSynth;
+    untouchedSynth.setSampleRate(48000.0f);
+    pressedSynth.setSampleRate(48000.0f);
+    untouchedSynth.setAftertouchParameters(99u, 15u);
+    pressedSynth.setAftertouchParameters(99u, 15u);
+    untouchedSynth.noteOn(60u, 100u);
+    pressedSynth.noteOn(60u, 100u);
+    pressedSynth.setChannelAftertouch(127u);
+    float untouchedEnergy = 0.0f, pressedEnergy = 0.0f;
+    for (unsigned i = 0; i < 512u; ++i) {
+        untouchedEnergy += std::fabs(untouchedSynth.process());
+        pressedEnergy += std::fabs(pressedSynth.process());
+    }
+    require(pressedEnergy > untouchedEnergy * 1.5f,
+            "CZ-1 amplitude aftertouch range increases voice output");
+    pressedSynth.resetAftertouch();
 
     minicz::PdOscillator osc;
     osc.setSampleRate(48000.0f);
