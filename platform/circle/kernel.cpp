@@ -944,7 +944,7 @@ void CKernel::updateDisplay() noexcept {
         else if (page == 24u)
             std::snprintf(label, sizeof(label), "TONE %u", value);
         else if (page == 25u)
-            std::snprintf(label, sizeof(label), "%s", value == 1u ? "LINE 2 ONLY" : value == 2u ? "DUAL DUP A" : "LINE 1 ONLY");
+            std::snprintf(label, sizeof(label), "%s", value == 1u ? "LINE 2 ONLY" : value == 2u ? "LINE1+1 PRIME" : value == 3u ? "DUAL LINE" : "LINE 1 ONLY");
         else if (page == 26u)
             std::snprintf(label, sizeof(label), "%s", value == 1u ? "+12" : value == 2u ? "-12" : "0");
         else if (page == 27u)
@@ -1244,7 +1244,7 @@ void CKernel::adjustPerformanceParameter(int direction) noexcept {
             raw[low + 1u] = static_cast<std::uint8_t>((value >> 8u) & 0xFFu);
         };
         switch (mEditorPage) {
-        case 25u: raw[0] = static_cast<std::uint8_t>((raw[0] & 0xFCu) | (((raw[0] & 0x03u) + 1u) % 3u)); break;
+        case 25u: raw[0] = static_cast<std::uint8_t>((raw[0] & 0xFCu) | (((raw[0] & 0x03u) + 1u) % 4u)); break;
         case 26u: {
             unsigned octave = (raw[0] >> 2u) & 3u;
             octave = (octave + 1u) % 3u;
