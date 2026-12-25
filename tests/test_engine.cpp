@@ -53,6 +53,18 @@ int main() {
     require(sustainSynth.activeVoiceCount() == 0u,
             "lifting sustain pedal must release deferred notes");
 
+    minicz::Synth allNotesSynth;
+    allNotesSynth.setSampleRate(8000.0f);
+    allNotesSynth.noteOn(64u, 100u);
+    allNotesSynth.setSustainPedal(true);
+    allNotesSynth.allNotesOff();
+    for (unsigned i = 0; i < 80000u; ++i) (void)allNotesSynth.process();
+    require(allNotesSynth.activeVoiceCount() == 1u,
+            "all-notes-off must honor an active sustain pedal");
+    allNotesSynth.panic();
+    require(allNotesSynth.activeVoiceCount() == 0u,
+            "panic must immediately silence sustained voices");
+
     // Casio low-nibble-first known vector: logical 0xA4 -> 0x04, 0x0A.
     const std::uint8_t knownIn[] = {0xA4, 0x12, 0x5C, 0x08};
     std::uint8_t knownEncoded[8]{};
