@@ -178,6 +178,8 @@ bool parseRuntimeConfig(const char* data, std::size_t length,
             if (valid) config.operationMemorySlot = static_cast<std::uint8_t>(parsed);
         } else if (equalIgnoreCase(key, "OperationMemoryWrite")) {
             valid = booleanValue(value, config.operationMemoryWrite);
+        } else if (equalIgnoreCase(key, "OperationMemoryProgramChange")) {
+            valid = booleanValue(value, config.operationMemoryProgramChange);
         } else if (equalIgnoreCase(key, "LCDEnabled")) {
             valid = booleanValue(value, config.lcdEnabled);
         } else if (equalIgnoreCase(key, "I2CDevice")) {
