@@ -21,7 +21,6 @@ struct RuntimeConfig {
     bool midiInputEnabled = true;
     bool sysexEnabled = true;
     bool toneBankEnabled = true;
-    // 0=Normal, 1=Tone Mix, 2=Key Split. PerformanceTone2 is 1-based.
     bool operationMemoryEnabled = true;
     std::uint8_t operationMemorySlot = 1;
     bool operationMemoryWrite = false;
