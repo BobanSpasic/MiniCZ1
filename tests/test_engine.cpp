@@ -476,6 +476,23 @@ int main() {
     require(ringDifference > 0.01f,
             "native CZ Ring-1 modulation selects the line-product output");
 
+    const auto otherPitch = renderNativeModulation(2u);
+    const auto ringOtherPitch = renderNativeModulation(6u);
+    const auto ringNoise = renderNativeModulation(7u);
+    float otherPitchDifference = 0.0f, ringOtherPitchDifference = 0.0f;
+    float ringNoiseDifference = 0.0f;
+    for (std::size_t i = 0; i < additive.size(); ++i) {
+        otherPitchDifference += std::fabs(additive[i] - otherPitch[i]);
+        ringOtherPitchDifference += std::fabs(ringOne[i] - ringOtherPitch[i]);
+        ringNoiseDifference += std::fabs(ringOne[i] - ringNoise[i]);
+    }
+    require(otherPitchDifference > 0.01f,
+            "native CZ pitch-modulation source 2 follows the preceding line output");
+    require(ringOtherPitchDifference > 0.01f,
+            "native CZ Ring-3 combines ring multiplication and line pitch modulation");
+    require(ringNoiseDifference > 0.01f,
+            "native CZ Noise-2 combines ring multiplication and clocked noise pitch modulation");
+
     // MIDI pitch bend is applied to active voices and inherited by newly allocated voices.
     auto renderPitchBend = [](float bend) {
         minicz::Voice bendVoice;
