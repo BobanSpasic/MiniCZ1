@@ -178,7 +178,7 @@ CStdlibApp::TShutdownMode CKernel::Run() {
     }
     mSound->SetWriteFormat(SoundFormatSigned16, 2);
 
-    while (mSound->GetQueueFramesAvail() + (mChunkWords / 2u) <= (mChunkWords * 2u)) {
+    while (mSound->GetQueueFramesAvail() + (mChunkWords / 2u) <= mSound->GetQueueSizeFrames()) {
         for (unsigned i = 0; i < (mChunkWords / 2u); ++i) {
             float leftSample = 0.0f, rightSample = 0.0f;
             mSynth.processStereo(leftSample, rightSample);
@@ -214,16 +214,35 @@ CStdlibApp::TShutdownMode CKernel::Run() {
     }
     mLogger.Write(GetKernelName(), LogNotice, "%s stereo audio running",
                   mConfig.audioDevice == minicz::AudioDevice::I2S ? "I2S" : "PWM");
+    const unsigned chunkFrames = mChunkWords / 2u;
+    const std::uint64_t chunkDeadlineUs =
+        (static_cast<std::uint64_t>(chunkFrames) * 1000000u) / mConfig.sampleRate;
     while (mSound->IsActive()) {
         pollDINMidiInput();
         pollUSBMidiDevices();
         pollControls();
-        while (mSound->GetQueueFramesAvail() + (mChunkWords / 2u) <= (mChunkWords * 2u)) {
-            for (unsigned i = 0; i < (mChunkWords / 2u); ++i) {
+        while (mSound->GetQueueFramesAvail() + chunkFrames <= mSound->GetQueueSizeFrames()) {
+            const unsigned queuedFrames = mSound->GetQueueFramesAvail();
+            if (queuedFrames < chunkFrames && !mAudioQueueWarningIssued) {
+                mLogger.Write(GetKernelName(), LogWarning,
+                    "Audio queue fell below one render chunk (%u/%u frames); check CPU load and ChunkSize",
+                    queuedFrames, chunkFrames);
+                mAudioQueueWarningIssued = true;
+            }
+            const u64 renderStartUs = CTimer::GetClockTicks64();
+            for (unsigned i = 0; i < chunkFrames; ++i) {
                 float leftSample = 0.0f, rightSample = 0.0f;
                 mSynth.processStereo(leftSample, rightSample);
                 minicz::convertStereoToPcm16(leftSample, rightSample,
                     mConfig.channelsSwapped, &mPcm[2u * i], &mAudioStats);
+            }
+            const u64 renderElapsedUs = CTimer::GetClockTicks64() - renderStartUs;
+            if (renderElapsedUs > chunkDeadlineUs && !mAudioDeadlineWarningIssued) {
+                mLogger.Write(GetKernelName(), LogWarning,
+                    "Audio render chunk exceeded its %.2f ms deadline (%.2f ms); increase ChunkSize or reduce DSP load",
+                    static_cast<double>(chunkDeadlineUs) / 1000.0,
+                    static_cast<double>(renderElapsedUs) / 1000.0);
+                mAudioDeadlineWarningIssued = true;
             }
             if (mAudioStats.clippedSamples != 0u && !mAudioClipWarningIssued) {
                 mLogger.Write(GetKernelName(), LogWarning,
@@ -237,8 +256,11 @@ CStdlibApp::TShutdownMode CKernel::Run() {
                 mAudioNonFiniteWarningIssued = true;
             }
             if (mSound->Write(mPcm, mChunkWords * sizeof(std::int16_t)) !=
-                static_cast<int>(mChunkWords * sizeof(std::int16_t)))
+                static_cast<int>(mChunkWords * sizeof(std::int16_t))) {
+                mLogger.Write(GetKernelName(), LogWarning,
+                    "Audio queue rejected a render chunk; output may underrun");
                 break;
+            }
         }
     }
     mSound->Cancel();
