@@ -15,7 +15,8 @@ enum class CZ1SysExStatus : std::uint8_t {
     WrongManufacturer,
     WrongModel,
     WrongCommand,
-    InvalidNibble
+    InvalidNibble,
+    InvalidTone
 };
 
 enum class CZ1SysExFormat : std::uint8_t {
