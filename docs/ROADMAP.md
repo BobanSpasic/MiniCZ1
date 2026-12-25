@@ -82,7 +82,7 @@
 - [x] Pin Circle stdlib submodule and its nested Circle/Newlib revisions.
 - [x] Reproducible Circle Pi 4 cross-build and artifact upload in CI.
 - [x] Circle PWM stereo audio render loop and first Pi 4 cross-build/artifact.
-- [x] Shared, host-tested float-stereo to PCM16 conversion with channel swap, clipping detection and non-finite sample muting; Circle reports the first occurrence of each audio fault without flooding the log.
+- [x] Shared, host-tested float-stereo to PCM16 conversion with channel swap, clipping detection and non-finite sample muting; Circle reports audio faults, queue low-water events and render-deadline overruns without flooding the log.
 - [ ] Measure render deadlines and underruns on physical Pi 4 hardware.
 - [x] DIN MIDI UART note input and CZ tone-dump receive path (tones stored in selected SD-backed program slot).
 - [x] USB MIDI host input through Circle's class driver, hot-plug polling and MIDI parser routing.
