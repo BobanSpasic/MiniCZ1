@@ -33,6 +33,8 @@ CKernel::CKernel()
   mPcm{} {
     mSynth.setSampleRate(static_cast<float>(mConfig.sampleRate));
     mSynth.setMasterVolume(mConfig.masterVolume);
+    mSynth.setChorusParameters(mConfig.chorusEnabled, mConfig.chorusRate,
+                               mConfig.chorusDepth, mConfig.chorusMix);
     mChunkWords = mConfig.chunkSize;
 }
 
@@ -72,6 +74,8 @@ void CKernel::loadRuntimeConfig() noexcept {
     }
     mSynth.setSampleRate(static_cast<float>(mConfig.sampleRate));
     mSynth.setMasterVolume(mConfig.masterVolume);
+    mSynth.setChorusParameters(mConfig.chorusEnabled, mConfig.chorusRate,
+                               mConfig.chorusDepth, mConfig.chorusMix);
     mChunkWords = mConfig.chunkSize;
 }
 
@@ -141,14 +145,19 @@ CStdlibApp::TShutdownMode CKernel::Run() {
 
     while (mSound->GetQueueFramesAvail() + (mChunkWords / 2u) <= (mChunkWords * 2u)) {
         for (unsigned i = 0; i < (mChunkWords / 2u); ++i) {
-            const float sample = mSynth.process();
-            const float bounded = std::isfinite(sample)
-                ? (sample < -1.0f ? -1.0f : sample > 1.0f ? 1.0f : sample)
+            float leftSample = 0.0f, rightSample = 0.0f;
+            mSynth.processStereo(leftSample, rightSample);
+            const float boundedLeft = std::isfinite(leftSample)
+                ? (leftSample < -1.0f ? -1.0f : leftSample > 1.0f ? 1.0f : leftSample)
                 : 0.0f;
-            const int16_t pcm = static_cast<int16_t>(bounded * 32767.0f);
+            const float boundedRight = std::isfinite(rightSample)
+                ? (rightSample < -1.0f ? -1.0f : rightSample > 1.0f ? 1.0f : rightSample)
+                : 0.0f;
+            const int16_t pcmLeft = static_cast<int16_t>(boundedLeft * 32767.0f);
+            const int16_t pcmRight = static_cast<int16_t>(boundedRight * 32767.0f);
             const unsigned left = mConfig.channelsSwapped ? 1u : 0u;
-            mPcm[2u * i + left] = pcm;
-            mPcm[2u * i + (left ^ 1u)] = pcm;
+            mPcm[2u * i + left] = pcmLeft;
+            mPcm[2u * i + (left ^ 1u)] = pcmRight;
         }
         if (mSound->Write(mPcm, mChunkWords * sizeof(std::int16_t)) != static_cast<int>(mChunkWords * sizeof(std::int16_t)))
             break;
@@ -173,14 +182,19 @@ CStdlibApp::TShutdownMode CKernel::Run() {
         pollControls();
         while (mSound->GetQueueFramesAvail() + (mChunkWords / 2u) <= (mChunkWords * 2u)) {
             for (unsigned i = 0; i < (mChunkWords / 2u); ++i) {
-                const float sample = mSynth.process();
-                const float bounded = std::isfinite(sample)
-                    ? (sample < -1.0f ? -1.0f : sample > 1.0f ? 1.0f : sample)
+                float leftSample = 0.0f, rightSample = 0.0f;
+                mSynth.processStereo(leftSample, rightSample);
+                const float boundedLeft = std::isfinite(leftSample)
+                    ? (leftSample < -1.0f ? -1.0f : leftSample > 1.0f ? 1.0f : leftSample)
                     : 0.0f;
-                const int16_t pcm = static_cast<int16_t>(bounded * 32767.0f);
+                const float boundedRight = std::isfinite(rightSample)
+                    ? (rightSample < -1.0f ? -1.0f : rightSample > 1.0f ? 1.0f : rightSample)
+                    : 0.0f;
+                const int16_t pcmLeft = static_cast<int16_t>(boundedLeft * 32767.0f);
+                const int16_t pcmRight = static_cast<int16_t>(boundedRight * 32767.0f);
                 const unsigned left = mConfig.channelsSwapped ? 1u : 0u;
-                mPcm[2u * i + left] = pcm;
-                mPcm[2u * i + (left ^ 1u)] = pcm;
+                mPcm[2u * i + left] = pcmLeft;
+                mPcm[2u * i + (left ^ 1u)] = pcmRight;
             }
             if (mSound->Write(mPcm, mChunkWords * sizeof(std::int16_t)) !=
                 static_cast<int>(mChunkWords * sizeof(std::int16_t)))
