@@ -800,6 +800,28 @@ int main() {
     }
     require(doubledEnergy > 0.01f, "LINE1+1' mode renders audible duplicated line");
 
+    // The four CZ line configurations include LINE 2 only (code 1) and
+    // independent LINE 1 + LINE 2 (code 3), in addition to LINE 1 and LINE1+1'.
+    auto renderLineMode = [](std::uint8_t mode) {
+        minicz::CZ1Tone tone{};
+        tone.raw[0] = mode;
+        for (const std::uint8_t offset : {std::uint8_t{0}, std::uint8_t{57}}) {
+            tone.raw[54u + offset] = 1u; tone.raw[55u + offset] = 0x7Fu; tone.raw[56u + offset] = 0x80u;
+            tone.raw[37u + offset] = 1u; tone.raw[38u + offset] = 0x7Fu; tone.raw[39u + offset] = 0x80u;
+            tone.raw[20u + offset] = 1u; tone.raw[21u + offset] = 0x7Fu; tone.raw[22u + offset] = 0xFFu;
+            tone.raw[23u + offset] = 0x7Fu; tone.raw[24u + offset] = 0u;
+        }
+        minicz::Voice voice;
+        voice.setSampleRate(48000.0f);
+        voice.setTone(tone);
+        voice.noteOn(60u, 1.0f);
+        float energy = 0.0f;
+        for (unsigned i = 0; i < 512u; ++i) energy += std::fabs(voice.process());
+        return energy;
+    };
+    require(renderLineMode(1u) > 0.01f, "LINE 2-only mode renders audible output");
+    require(renderLineMode(3u) > 0.01f, "independent dual-line mode renders audible output");
+
     // MIDI byte stream: channel running status, real-time interleaving and SysEx.
     minicz::MidiParser midi;
     MidiCapture midiCapture{};
