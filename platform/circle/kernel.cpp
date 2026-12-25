@@ -1025,6 +1025,12 @@ void CKernel::adjustPerformanceParameter(int direction) noexcept {
     case 13u: {
         const std::uint8_t previousMode = mCurrentOperation.mode();
         const std::uint8_t nextMode = static_cast<std::uint8_t>((previousMode + 1u) % 3u);
+        const bool lowerPortamento = (op[9] & (previousMode == 0u ? 0x08u : 0x10u)) != 0u;
+        const bool lowerGlide = (op[9] & (previousMode == 0u ? 0x10u : 0x20u)) != 0u;
+        const bool upperPortamento = previousMode == 2u
+            ? (op[11] & 0x10u) != 0u : lowerPortamento;
+        const bool upperGlide = previousMode == 2u
+            ? (op[11] & 0x20u) != 0u : lowerGlide;
         mPerformance.performanceMode = nextMode;
         if (nextMode != 0u &&
             (mPerformance.performanceTone2 < 1u || mPerformance.performanceTone2 > 64u ||
@@ -1042,6 +1048,17 @@ void CKernel::adjustPerformanceParameter(int direction) noexcept {
             return;
         }
         for (unsigned i = 1u; i <= 8u; ++i) converted.raw[i] = op[i];
+        if (nextMode == 0u) {
+            if (lowerPortamento) converted.raw[9] |= 0x08u;
+            if (lowerGlide) converted.raw[9] |= 0x10u;
+        } else {
+            if (lowerPortamento) converted.raw[9] |= 0x10u;
+            if (lowerGlide) converted.raw[9] |= 0x20u;
+            if (nextMode == 2u) {
+                if (upperPortamento) converted.raw[11] |= 0x10u;
+                if (upperGlide) converted.raw[11] |= 0x20u;
+            }
+        }
         if (!converted.valid() || !applyOperationMemory(converted)) {
             mPerformance.performanceMode = previousMode;
             return;
