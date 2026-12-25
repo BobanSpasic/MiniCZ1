@@ -82,8 +82,14 @@ void CKernel::midiEventHandler(void* context, const minicz::MidiEvent& event) no
             const float bend = (static_cast<float>(value) - 8192.0f) *
                 (2.0f / 8192.0f);
             self->mSynth.setPitchBend(bend);
+        } else if (kind == 0xB0u && event.data1 == 7u) {
+            self->mSynth.setMidiVolume(event.data2);
+        } else if (kind == 0xB0u && event.data1 == 11u) {
+            self->mSynth.setMidiExpression(event.data2);
         } else if (kind == 0xB0u && event.data1 == 121u) {
             self->mSynth.setPitchBend(0.0f);
+            self->mSynth.setMidiVolume(127u);
+            self->mSynth.setMidiExpression(127u);
         } else if (kind == 0xB0u && event.data1 == 123u) {
             self->mSynth.allNotesOff();
         } else if (kind == 0xB0u && event.data1 == 120u) {
