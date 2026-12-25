@@ -54,6 +54,7 @@ public:
     void processStereo(float& left, float& right) noexcept;
 
     std::size_t activeVoiceCount() const noexcept;
+    std::size_t deferredVoiceCount() const noexcept;
 
 private:
     std::array<Voice, VoiceCount> voices_{};
