@@ -17,7 +17,7 @@ Bare-metal Casio CZ-1 Phase Distortion synthesizer for Raspberry Pi 4, using Cir
 
 The current codebase is an expanding prototype, not a complete CZ-1 implementation:
 
-- Lossless 144-byte native CZ tone container, low-nibble-first Casio codec and hidden waveform/window/modulation control-word decoder.
+- Host-side `minicz_ops` utility to list the 64-slot MCZO operation bank and import/export validated decoded 20-byte NORMAL/TONE MIX/KEY SPLIT records. It preserves other slots when importing and refuses to overwrite a malformed existing bank; raw record files are not SysEx and do not imply request-frame support.\n- Lossless 144-byte native CZ tone container, low-nibble-first Casio codec and hidden waveform/window/modulation control-word decoder.
 - Direct 0x30 tone-dump and slot-addressed 0x20/0x21 receive-frame parser/encoder for legacy 128-byte and native 144-byte payloads, with framing, slot, length, nibble and native-field validation; concatenated 0x30 `.syx` tone banks can be imported/exported.
 - Standalone uPD933-derived phase-transfer/window oscillator and native DCO/DCW/DCA envelope decoder/state machine.
 - Six native envelope states integrated into the voice renderer, with provisional/calibration-pending mappings for pitch, phase distortion and amplitude.
