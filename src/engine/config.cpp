@@ -126,6 +126,29 @@ bool parseRuntimeConfig(const char* data, std::size_t length,
             valid = booleanValue(value, config.sysexEnabled);
         } else if (equalIgnoreCase(key, "ToneBankEnabled")) {
             valid = booleanValue(value, config.toneBankEnabled);
+        } else if (equalIgnoreCase(key, "LCDEnabled")) {
+            valid = booleanValue(value, config.lcdEnabled);
+        } else if (equalIgnoreCase(key, "I2CDevice")) {
+            valid = number(value, 0, 6, parsed);
+            if (valid) config.i2cDevice = static_cast<std::uint8_t>(parsed);
+        } else if (equalIgnoreCase(key, "LCDI2CAddress")) {
+            valid = number(value, 0x03, 0x77, parsed);
+            if (valid) config.lcdI2cAddress = static_cast<std::uint8_t>(parsed);
+        } else if (equalIgnoreCase(key, "LCDColumns")) {
+            valid = number(value, 8, 40, parsed);
+            if (valid) config.lcdColumns = static_cast<std::uint8_t>(parsed);
+        } else if (equalIgnoreCase(key, "LCDRows")) {
+            valid = number(value, 1, 4, parsed);
+            if (valid) config.lcdRows = static_cast<std::uint8_t>(parsed);
+        } else if (equalIgnoreCase(key, "EncoderPinA")) {
+            valid = number(value, 0, 53, parsed);
+            if (valid) config.encoderPinA = static_cast<std::uint8_t>(parsed);
+        } else if (equalIgnoreCase(key, "EncoderPinB")) {
+            valid = number(value, 0, 53, parsed);
+            if (valid) config.encoderPinB = static_cast<std::uint8_t>(parsed);
+        } else if (equalIgnoreCase(key, "EncoderButtonPin")) {
+            valid = number(value, 0, 53, parsed);
+            if (valid) config.encoderButtonPin = static_cast<std::uint8_t>(parsed);
         } else {
             recognized = false;
         }
