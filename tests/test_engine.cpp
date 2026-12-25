@@ -109,29 +109,22 @@ int main() {
     require(parsedNative.format == minicz::CZ1SysExFormat::Native144, "native CZ-1 dump format");
     require(parsedNative.channel == 3u, "CZ-1 SysEx channel nibble");
 
-    std::array<std::uint8_t, 296> encodedNative{};
+    std::array<std::uint8_t, 295> encodedNative{};
     std::size_t encodedNativeSize = 0u;
     require(minicz::CZ1SysEx::encodeToneDump(validTone, 3u,
             minicz::CZ1SysExFormat::Native144, 0x30u,
-            encodedDirect.data(), encodedDirect.size(), encodedNativeSize),
+            encodedNative.data(), encodedNative.size(), encodedNativeSize),
             "encode native CZ-1 direct tone dump");
-    require(encodedNativeSize == encodedDirect.size() &&
-            minicz::CZ1SysEx::parseToneDump(encodedDirect.data(), encodedNativeSize).valid(),
+    require(encodedNativeSize == encodedNative.size() &&
+            minicz::CZ1SysEx::parseToneDump(encodedNative.data(), encodedNativeSize).valid(),
             "native CZ-1 SysEx encoder output parses back");
-    std::array<std::uint8_t, 295> encodedDirect{};
-    std::size_t encodedDirectSize = 0u;
-    require(minicz::CZ1SysEx::encodeToneDump(validTone, 3u,
-            minicz::CZ1SysExFormat::Native144, 0x30u,
-            encodedDirect.data(), encodedDirect.size(), encodedDirectSize) &&
-            encodedDirectSize == encodedDirect.size(),
-            "encode direct native CZ-1 dump");
     require(!minicz::CZ1SysEx::encodeToneDump(validTone, 3u,
             minicz::CZ1SysExFormat::Legacy128, 0x21u,
-            encodedDirect.data(), encodedDirect.size(), encodedDirectSize),
+            encodedNative.data(), encodedNative.size(), encodedNativeSize),
             "reject request/control command as a tone payload");
     require(!minicz::CZ1SysEx::encodeToneDump(validTone, 3u,
             static_cast<minicz::CZ1SysExFormat>(0x7Fu), 0x30u,
-            encodedDirect.data(), encodedDirect.size(), encodedDirectSize),
+            encodedNative.data(), encodedNative.size(), encodedNativeSize),
             "reject unknown tone format enum");
     auto invalidNativeDump = directDump;
     invalidNativeDump[7] = 0x0Fu; // raw byte 0 becomes 0xF0: reserved high bits set.
@@ -162,7 +155,7 @@ int main() {
             minicz::CZ1SysExFormat::Legacy128, 0x30u,
             encodedLegacy.data(), encodedLegacy.size(), encodedLegacySize) &&
             encodedLegacySize == encodedLegacy.size(),
-            "encode legacy CZ transfer-response tone dump");
+            "encode legacy CZ direct tone dump");
     require(minicz::CZ1SysEx::parseToneDump(encodedLegacy.data(), encodedLegacySize).valid(),
             "legacy CZ-1 SysEx encoder output parses back");
     auto requestFrame = directDump;
