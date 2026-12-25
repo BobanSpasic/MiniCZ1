@@ -43,6 +43,7 @@ public:
                                std::uint8_t portamentoTime, bool portamentoSweep,
                                std::int8_t glideNote, std::uint8_t glideTime) noexcept;
     void setModulationWheel(std::uint8_t value) noexcept;
+    void setModulationEnabled(bool enabled) noexcept;
     void setAftertouchParameters(std::uint8_t modulationDepth, std::uint8_t amplitudeRange) noexcept;
     void setChannelAftertouch(std::uint8_t value) noexcept;
     void setPolyAftertouch(std::uint8_t note, std::uint8_t value) noexcept;
@@ -95,6 +96,7 @@ private:
     float tone1PitchOffsetSemitones_ = 0.0f;
     float tone2PitchOffsetSemitones_ = 0.0f;
     float modulationWheel_ = 0.0f;
+    bool modulationEnabled_ = true;
     float channelAftertouch_ = 0.0f;
     std::array<float, 128> polyAftertouch_{};
     std::uint8_t aftertouchModulationDepth_ = 50u;
