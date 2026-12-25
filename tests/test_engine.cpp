@@ -583,10 +583,19 @@ int main() {
         modWheelDifference += std::fabs(wheelOff[i] - wheelFull[i]);
     require(modWheelDifference > 0.01f,
             "MIDI modulation wheel increases native patch vibrato depth");
+    minicz::CZ1Tone synthModTone{};
+    synthModTone.raw[0] = 0u;
+    synthModTone.raw[4] = 0x04u;
+    synthModTone.raw[10] = 0x20u;
+    synthModTone.raw[13] = 0x01u;
+    synthModTone.raw[54] = 1u; synthModTone.raw[55] = 0x7Fu; synthModTone.raw[56] = 0x80u;
+    synthModTone.raw[37] = 1u; synthModTone.raw[38] = 0x7Fu; synthModTone.raw[39] = 0xFFu;
+    synthModTone.raw[20] = 1u; synthModTone.raw[21] = 0x7Fu; synthModTone.raw[22] = 0xFFu;
+    synthModTone.raw[23] = 0x7Fu; synthModTone.raw[24] = 0u;
     auto renderSynthModWheel = [&](bool enabled) {
         minicz::Synth synth;
         synth.setSampleRate(48000.0f);
-        synth.setTone(tone);
+        synth.setTone(synthModTone);
         synth.setModulationWheel(127u);
         synth.setModulationEnabled(enabled);
         synth.noteOn(60u, 100u);
