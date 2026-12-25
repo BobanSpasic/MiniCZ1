@@ -31,7 +31,8 @@
 - [x] Integrate single-line, dual-line and duplicated-line voice modes with separate phase and envelope state; validate all native mode semantics against CZ-1.
 - [x] Implement all uPD933 modulation control combinations (ring, alternate-line pitch, noise pitch and subtract-previous output) in the paired-line voice path.
 - [ ] CZ-1 multi-tone performance modes and physical validation of modulation levels.
-- [ ] Chorus and output conditioning.
+- [x] Optional configurable stereo chorus in the output path (digital approximation; analog CZ-1 circuit parity remains unverified).
+- [ ] Match the CZ-1 analog stereo chorus response and complete output conditioning.
 - [ ] Velocity, aftertouch, CZ operation memories and deeper controller mapping; the initial 64-slot user tone bank and CRC-protected SD persistence are implemented; full CZ operation-memory semantics remain pending.
 - [ ] Regression tests against documented reference vectors.
 
