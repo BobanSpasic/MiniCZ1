@@ -874,12 +874,15 @@ void CKernel::adjustPerformanceParameter(int direction) noexcept {
         mConfig.operationMemorySlot = static_cast<std::uint8_t>(slot < 1 ? 64 : slot > 64 ? 1 : slot);
         const std::uint8_t index = static_cast<std::uint8_t>(mConfig.operationMemorySlot - 1u);
         minicz::CZ1OperationMemory selected{};
-        if (mOperationBank.get(index, selected) && applyOperationMemory(selected)) {
+        if (mOperationBank.get(index, selected)) {
+            if (applyOperationMemory(selected)) {
+                mCurrentOperation = selected;
+                mHasCurrentOperation = true;
+            } else mHasCurrentOperation = false;
+        } else if (captureOperationMemory(selected)) {
             mCurrentOperation = selected;
             mHasCurrentOperation = true;
-        } else {
-            mHasCurrentOperation = false;
-        }
+        } else mHasCurrentOperation = false;
         mOperationBank.setSelectedSlot(index);
         if (mConfig.operationMemoryEnabled && !saveOperationMemory())
             mLogger.Write(GetKernelName(), LogWarning, "Could not save selected operation-memory slot");
