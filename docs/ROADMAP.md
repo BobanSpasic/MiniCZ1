@@ -39,10 +39,10 @@
 
 ## Milestone 2 — MIDI and compatibility
 - [x] DIN UART MIDI input, running status, realtime-safe SysEx framing, note on/off, all-notes-off and panic.
-- [x] Pitch bend (14-bit MIDI input, provisional ±2-semitone range) and Reset All Controllers.
+- [x] Pitch bend (14-bit MIDI input, configurable 0–12 semitones; CZ-1 default ±3) and Reset All Controllers.
 - [x] MIDI CC7 channel volume and CC11 expression, including live output attenuation and Reset All Controllers defaults.
 - [x] MIDI CC1 modulation wheel scales the programmed native vibrato depth; physical controller validation remains.
-- [x] MIDI CC64 sustain pedal with deferred per-voice note-off and release on pedal-up; host regression test included.
+- [x] MIDI CC64 sustain pedal with deferred per-voice note-off, plus independent Key Split lower/upper sustain enable flags; host regression test included.
 - [x] 64-slot volatile tone bank; incoming tone dumps populate the selected slot and MIDI Program Change selects populated slots.
 - [x] Channel/poly aftertouch input and configurable modulation/amplitude response (hardware calibration remains).
 - [ ] USB MIDI host and broader CZ controller mapping.
