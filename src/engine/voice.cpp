@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
 #include "minicz/voice.h"
 
 #include <algorithm>
@@ -16,6 +17,48 @@ void configureDefaultEnvelope(Envelope& env, float sr) noexcept {
     env.setStage(6, 0.0f, 0.75f);
     env.setStage(7, 0.35f, 0.0f);
     env.setSustainStage(2);
+}
+
+// uPD933 logarithmic DCA transfer table, retained from the BSD-3-Clause
+// MAME-derived native CZ implementation (Devin Acker; see LICENSES/).
+constexpr float kCZAmplitude[128] = {
+    0,4,5,5,5,6,6,7,7,8,8,9,9,10,11,12,
+    12,13,14,15,16,18,19,20,22,23,25,27,29,31,33,36,
+    38,41,44,47,51,54,58,63,67,72,77,83,89,96,103,110,
+    118,127,136,146,157,168,180,194,208,223,239,257,275,296,317,340,
+    365,392,421,451,484,520,558,598,642,689,739,793,851,914,980,1052,
+    1129,1212,1300,1395,1497,1606,1724,1850,1985,2130,2286,2453,2632,2824,3031,3252,
+    3490,3745,4019,4313,4628,4966,5329,5718,6136,6585,7066,7582,8136,8731,9369,10054,
+    10789,11577,12423,13331,14305,15351,16473,17676,18968,20355,21842,23438,25151,26990,28962,31079
+};
+
+float nativeAmplitude(float level, std::uint8_t attenuation,
+                      std::uint8_t velocitySense, float velocity) noexcept {
+    const float bounded = std::clamp(level, 0.0f, 127.0f);
+    const auto index = static_cast<unsigned>(bounded);
+    float amplitude = kCZAmplitude[index];
+    if (index < 127u)
+        amplitude += (kCZAmplitude[index + 1u] - amplitude) * (bounded - static_cast<float>(index));
+    const float vel = std::clamp(velocity, 0.0f, 127.0f);
+    const float sensitivity = 1.0f -
+        ((127.0f - vel) * static_cast<float>(velocitySense)) / (127.0f * 15.0f);
+    return (amplitude / 32768.0f) *
+           (static_cast<float>(15u - std::min<std::uint8_t>(attenuation, 15u)) / 15.0f) *
+           std::clamp(sensitivity, 0.0f, 1.0f);
+}
+
+CZ1WaveConfig lineWaveConfig(const CZ1Tone& tone, std::uint8_t line) noexcept {
+    const std::size_t offset = line == 0u ? 14u : 71u;
+    const std::uint16_t word = static_cast<std::uint16_t>(
+        (static_cast<std::uint16_t>(tone.raw[offset]) << 8u) | tone.raw[offset + 1u]);
+    CZ1WaveConfig config = CZ1WaveConfig::decode(word);
+    // Each oscillator instance represents one physical line. Its own phase
+    // accumulator supplies the line's cycle; do not toggle waveforms halfway.
+    config.line1 = line == 0u
+        ? static_cast<CZ1Wave>((word >> 13u) & 7u)
+        : static_cast<CZ1Wave>((word >> 13u) & 7u);
+    config.line2Enabled = false;
+    return config;
 }
 }
 
@@ -43,13 +86,25 @@ void Voice::configureNativeEnvelopes() noexcept {
     }
 }
 
+void Voice::configureNativeOscillators() noexcept {
+    nativeOscillatorA_.setSampleRate(sampleRate_);
+    nativeOscillatorB_.setSampleRate(sampleRate_);
+    nativeOscillatorA_.setControl(lineWaveConfig(nativeTone_, 0u));
+    nativeOscillatorB_.setControl(lineWaveConfig(nativeTone_, 1u));
+}
+
 void Voice::setSampleRate(float sampleRate) noexcept {
     if (!std::isfinite(sampleRate) || sampleRate <= 1.0f) return;
     sampleRate_ = sampleRate;
     oscillatorA_.setSampleRate(sampleRate);
     oscillatorB_.setSampleRate(sampleRate);
+    nativeOscillatorA_.setSampleRate(sampleRate);
+    nativeOscillatorB_.setSampleRate(sampleRate);
     configureDefaultEnvelopes();
-    if (hasNativeTone_) configureNativeEnvelopes();
+    if (hasNativeTone_) {
+        configureNativeEnvelopes();
+        configureNativeOscillators();
+    }
 }
 
 void Voice::setParameters(const VoiceParameters& parameters) noexcept {
@@ -60,6 +115,7 @@ bool Voice::setTone(const CZ1Tone& tone) noexcept {
     nativeTone_ = tone;
     hasNativeTone_ = true;
     configureNativeEnvelopes();
+    configureNativeOscillators();
     return true;
 }
 
@@ -84,6 +140,10 @@ void Voice::noteOn(std::uint8_t note, float velocity) noexcept {
     oscillatorB_.setDistortion(parameters_.lineB.distortion);
     oscillatorA_.reset();
     oscillatorB_.reset();
+    nativeOscillatorA_.reset();
+    nativeOscillatorB_.reset();
+    nativeDcA_ = nativeDcB_ = 0.0f;
+    noiseState_ = 0x6D2B79F5u ^ (static_cast<std::uint32_t>(note_) << 16u);
     if (hasNativeTone_) {
         for (auto& envelope : nativeEnvelopes_) envelope.noteOn();
     } else {
@@ -106,36 +166,92 @@ void Voice::kill() noexcept {
     dcoA_.reset(); dcwA_.reset(); dcaA_.reset();
     dcoB_.reset(); dcwB_.reset(); dcaB_.reset();
     for (auto& envelope : nativeEnvelopes_) envelope.setDefinition(CZ1EnvelopeDefinition{});
+    nativeDcA_ = nativeDcB_ = 0.0f;
     active_ = false;
 }
 
 float Voice::process() noexcept {
     if (!active_) return 0.0f;
     if (hasNativeTone_) {
-        const float pitchA = nativeEnvelopes_[0].process();
-        const float warpA = nativeEnvelopes_[1].process();
-        const float ampA = nativeEnvelopes_[2].process();
-        const float pitchB = nativeEnvelopes_[3].process();
-        const float warpB = nativeEnvelopes_[4].process();
-        const float ampB = nativeEnvelopes_[5].process();
-        const float baseHz = midiNoteToHz(note_);
-        oscillatorA_.setFrequency(baseHz * std::pow(2.0f, pitchA / 12.0f));
-        oscillatorB_.setFrequency(baseHz * std::pow(2.0f, pitchB / 12.0f));
-        // Until the native CZ phase renderer is connected, DCW is mapped to
-        // the prototype oscillator's normalized phase-warp control. DCA stays
-        // in its native 0..127 domain until this final output scaling.
-        oscillatorA_.setDistortion(std::clamp(warpA / 1023.0f, 0.0f, 1.0f));
-        oscillatorB_.setDistortion(std::clamp(warpB / 1023.0f, 0.0f, 1.0f));
         const std::uint8_t lineMode = nativeTone_.raw[0] & 0x03u;
         const bool useA = lineMode != 1u;
-        const bool useB = lineMode >= 2u || lineMode == 1u;
-        const float a = useA ? oscillatorA_.process() * (ampA / 127.0f) *
-                                      parameters_.lineA.level : 0.0f;
-        const float b = useB ? oscillatorB_.process() * (ampB / 127.0f) *
-                                      parameters_.lineB.level : 0.0f;
-        if (!nativeEnvelopes_[2].active() && !nativeEnvelopes_[5].active())
-            active_ = false;
-        return std::clamp((a + b) * velocity_ * parameters_.masterLevel, -1.0f, 1.0f);
+        const bool useB = lineMode >= 2u;
+        const bool duplicateLineA = lineMode == 2u;
+        const float velocity = velocity_ * 127.0f;
+        const float octave = ((nativeTone_.raw[0] >> 2u) & 3u) == 1u ? 12.0f :
+                             ((nativeTone_.raw[0] >> 2u) & 3u) == 2u ? -12.0f : 0.0f;
+        const std::uint16_t controlWord = static_cast<std::uint16_t>(
+            (static_cast<std::uint16_t>(nativeTone_.raw[14]) << 8u) | nativeTone_.raw[15]);
+        const std::uint8_t modulation = static_cast<std::uint8_t>((controlWord >> 3u) & 7u);
+        const bool productOnly = (controlWord & 0x0004u) != 0u;
+
+        float lineOut[2] = {0.0f, 0.0f};
+        for (std::uint8_t line = 0; line < 2u; ++line) {
+            if ((line == 0u && !useA) || (line == 1u && !useB)) continue;
+            const std::uint8_t sourceLine = duplicateLineA ? 0u : line;
+            const std::size_t offset = sourceLine == 0u ? 0u : 57u;
+            const std::size_t envIndex = static_cast<std::size_t>(sourceLine) * 3u;
+            const float pitchEnv = nativeEnvelopes_[envIndex].process();
+            const float dcwEnv = nativeEnvelopes_[envIndex + 1u].process();
+            const float dcaEnv = nativeEnvelopes_[envIndex + 2u].process();
+
+            const std::uint8_t pitchSense = static_cast<std::uint8_t>(
+                15u - (nativeTone_.raw[54u + offset] >> 4u));
+            const std::uint8_t waveSense = static_cast<std::uint8_t>(
+                15u - (nativeTone_.raw[37u + offset] >> 4u));
+            const float pitch = pitchEnv *
+                (1.0f - ((127.0f - velocity) * pitchSense) / (127.0f * 15.0f));
+            float dcw = dcwEnv *
+                (1.0f - ((127.0f - velocity) * waveSense) / (127.0f * 15.0f));
+            const std::uint8_t keyFollow = nativeTone_.raw[18u + offset];
+            const unsigned keyDistance = note_ > 36u ? note_ - 36u : 0u;
+            if (keyFollow != 0u && keyDistance != 0u)
+                dcw *= 96.0f / static_cast<float>(96u + keyFollow * keyDistance);
+
+            float detune = 0.0f;
+            if (line == 1u && !duplicateLineA) {
+                detune = (static_cast<float>(nativeTone_.raw[3]) +
+                          static_cast<float>(nativeTone_.raw[2] >> 2u) * (1.0f / 64.0f)) *
+                         (nativeTone_.raw[1] ? -1.0f : 1.0f);
+            }
+            float frequency = midiNoteToHz(note_) *
+                std::pow(2.0f, (octave + pitch + detune) / 12.0f);
+            if (line == 1u && (modulation == 3u || modulation == 7u)) {
+                noiseState_ ^= noiseState_ << 13u;
+                noiseState_ ^= noiseState_ >> 17u;
+                noiseState_ ^= noiseState_ << 5u;
+                if (noiseState_ & 1u) frequency *= modulation == 3u ? 1.25f : 1.5f;
+            }
+            auto& oscillator = line == 0u ? nativeOscillatorA_ : nativeOscillatorB_;
+            oscillator.setFrequency(frequency);
+            oscillator.setDcw(dcw);
+            float sample = oscillator.process();
+
+            float& dc = line == 0u ? nativeDcA_ : nativeDcB_;
+            dc += (sample - dc) * (1.0f / 1024.0f);
+            sample = (sample - dc) * 0.5f;
+
+            const std::uint8_t attenuation = static_cast<std::uint8_t>(
+                nativeTone_.raw[16u + offset] >> 4u);
+            const std::uint8_t ampSense = static_cast<std::uint8_t>(
+                15u - (nativeTone_.raw[20u + offset] >> 4u));
+            lineOut[line] = sample * nativeAmplitude(dcaEnv, attenuation, ampSense, velocity);
+        }
+
+        float mixed = 0.0f;
+        if (useA && useB) {
+            if (productOnly || modulation == 4u || modulation == 5u)
+                mixed = lineOut[0] * lineOut[1] * 2.0f;
+            else
+                mixed = (lineOut[0] + lineOut[1]) * 0.5f;
+        } else if (!productOnly) {
+            mixed = useA ? lineOut[0] : useB ? lineOut[1] : 0.0f;
+        }
+
+        const bool aDone = !useA || !nativeEnvelopes_[(duplicateLineA ? 0u : 0u) + 2u].active();
+        const bool bDone = !useB || !nativeEnvelopes_[(duplicateLineA ? 2u : 5u)].active();
+        if (aDone && bDone) active_ = false;
+        return std::clamp(mixed * parameters_.masterLevel, -1.0f, 1.0f);
     }
 
     const float pitchA = dcoA_.process();
