@@ -30,6 +30,7 @@ private:
     void pollControls() noexcept;
     void updateDisplay() noexcept;
     void stepProgram(int direction) noexcept;
+    void adjustMasterVolume(int direction) noexcept;
 
     CSoundBaseDevice* mSound;
     CSerialDevice* mDINSerial;
@@ -48,6 +49,9 @@ private:
     int mEncoderState;
     int mEncoderAccumulator;
     bool mButtonWasPressed;
+    bool mLongPressHandled;
+    bool mVolumeEditMode;
+    u64 mButtonDownTick;
     u64 mLastButtonTick;
     int16_t mPcm[MaxChunkWords];
 };
