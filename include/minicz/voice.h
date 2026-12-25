@@ -32,6 +32,7 @@ public:
     bool setTone(const CZ1Tone& tone) noexcept;
     void clearTone() noexcept;
     void setPitchBend(float semitones) noexcept;
+    void setModulationWheel(float amount) noexcept;
     void noteOn(std::uint8_t note, float velocity) noexcept;
     void noteOff() noexcept;
     void kill() noexcept;
@@ -71,6 +72,7 @@ private:
     std::uint8_t note_ = 0;
     float velocity_ = 0.0f;
     float pitchBendSemitones_ = 0.0f;
+    float modulationWheel_ = 0.0f;
     bool active_ = false;
 };
 
