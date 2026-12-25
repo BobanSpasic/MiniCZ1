@@ -241,12 +241,14 @@ float Voice::process() noexcept {
                              ((nativeTone_.raw[0] >> 2u) & 3u) == 2u ? -12.0f : 0.0f;
         const std::uint16_t controlWord = static_cast<std::uint16_t>(
             (static_cast<std::uint16_t>(nativeTone_.raw[14]) << 8u) | nativeTone_.raw[15]);
-        const std::uint8_t modulation = static_cast<std::uint8_t>((controlWord >> 3u) & 7u);
-        const bool productOnly = (controlWord & 0x0004u) != 0u;
-        const bool ringEnabled = (modulation & 0x04u) != 0u;
-        const std::uint8_t pitchModSource = modulation & 0x03u;
-        const bool noisePitchMod = pitchModSource == 3u;
-        const bool otherLinePitchMod = pitchModSource == 2u;
+        // MAME's uPD933 register model makes the modulation bits in the
+        // line-A waveform word control the paired line-B voice. The bits are
+        // independent: ring enable (5), pitch enable (4), pitch source (3),
+        // and subtract/mute-previous (2).
+        const bool ringEnabled = (controlWord & 0x0020u) != 0u;
+        const bool pitchModEnabled = (controlWord & 0x0010u) != 0u;
+        const bool noisePitchSource = (controlWord & 0x0008u) != 0u;
+        const bool mutePrevious = (controlWord & 0x0004u) != 0u;
         const float vibrato = nativeVibrato();
 
         float lineOut[2] = {0.0f, 0.0f};
@@ -281,13 +283,21 @@ float Voice::process() noexcept {
                    static_cast<float>(nativeTone_.raw[2] >> 2u) * (1.0f / 64.0f)) *
                   (nativeTone_.raw[1] ? -1.0f : 1.0f)
                 : 0.0f;
+
             float modulationPitch = 0.0f;
-            if (line == 1u && noisePitchMod)
-                modulationPitch = noisePitchSemitones_;
-            else if (line == 1u && otherLinePitchMod)
-                // MAME's uPD933 pitch-mod source 2 is the preceding line's
-                // signed output sample, expressed in 1/512-semitone units.
-                modulationPitch = std::clamp(lineOut[0] * 16.0f, -7.5f, 7.5f);
+            if (line == 1u && pitchModEnabled) {
+                if (noisePitchSource) {
+                    modulationPitch = noisePitchSemitones_;
+                } else {
+                    // MAME stores the preceding physical voice's signed
+                    // 12-bit-ish output as 7.9 semitone pitch modulation.
+                    // A normalized line sample therefore spans approximately
+                    // +/-7.5 semitones. The latch is refreshed every 8 chip
+                    // samples below, not once per host sample.
+                    modulationPitch = std::clamp(lineOut[0] * 7.5f, -7.5f, 7.5f);
+                }
+            }
+
             const float frequency = midiNoteToHz(note_) *
                 std::pow(2.0f, (octave + pitch + detune + vibrato +
                                 pitchBendSemitones_ + modulationPitch) / 12.0f);
@@ -305,22 +315,28 @@ float Voice::process() noexcept {
             const std::uint8_t ampSense = static_cast<std::uint8_t>(
                 15u - (nativeTone_.raw[20u + offset] >> 4u));
             lineOut[line] = sample * nativeAmplitude(dcaEnv, attenuation, ampSense, velocity);
+
+            // The uPD933 ring multiplier is applied to the second physical
+            // voice using the immediately preceding voice's output sample.
+            if (line == 1u && ringEnabled && useA)
+                lineOut[1] *= lineOut[0];
         }
 
         float mixed = 0.0f;
         if (useA && useB) {
-            if (productOnly || ringEnabled)
-                mixed = lineOut[0] * lineOut[1];
-            else
-                mixed = (lineOut[0] + lineOut[1]) * 0.5f;
-        } else if (!productOnly) {
+            // MAME sums A and B. The "mute previous" bit subtracts A from
+            // B's contribution, so the pair sum becomes B (or A*B in ring
+            // mode). A common 0.5 pair normalization keeps MiniCZ1's
+            // polyphonic headroom policy unchanged.
+            mixed = mutePrevious ? lineOut[1] : (lineOut[0] + lineOut[1]) * 0.5f;
+        } else if (!mutePrevious) {
             mixed = useA ? lineOut[0] : useB ? lineOut[1] : 0.0f;
         }
 
-        // The uPD933 clocks its noise pitch latch at 40 kHz and chooses a
-        // new 0/+32-semitone offset every eighth chip sample (MAME update()).
-        // This remains correct at 44.1/48 kHz host rates.
-        if (noisePitchMod) {
+        // MAME's uPD933 stream runs at 40 kHz (4.48 MHz / 112 clocks).
+        // Pitch/noise modulation latches a new pitch value every eight chip
+        // samples, independent of the host's 44.1/48 kHz output rate.
+        if (pitchModEnabled && noisePitchSource && useB) {
             chipClockAccumulator_ += 40000.0f / sampleRate_;
             while (chipClockAccumulator_ >= 1.0f) {
                 if ((chipSampleCounter_ & 7u) == 0u) {
