@@ -179,6 +179,7 @@ void Synth::noteOn(std::uint8_t note, std::uint8_t velocity) noexcept {
 
     auto allocate = [this, note, velocity](std::size_t first, std::size_t last,
                                            const CZ1Tone& selectedTone,
+                                           bool selectedToneValid,
                                            float gain) noexcept {
         std::size_t selected = last;
         for (std::size_t i = first; i < last; ++i) {
@@ -193,27 +194,28 @@ void Synth::noteOn(std::uint8_t note, std::uint8_t velocity) noexcept {
         voices_[selected].setPitchBend(pitchBendSemitones_);
         voices_[selected].setModulationWheel(modulationWheel_);
         voices_[selected].setOutputGain(gain);
-        voices_[selected].setTone(selectedTone);
+        if (selectedToneValid) voices_[selected].setTone(selectedTone);
+        else voices_[selected].clearTone();
         voices_[selected].noteOn(note, static_cast<float>(velocity) / 127.0f);
         age_[selected] = ++ageCounter_;
     };
 
     if (performanceMode_ == CZ1PerformanceMode::ToneMix) {
         if (tone1Enabled_)
-            allocate(0u, ToneMixVoiceCount, tone_, tone1Gain_);
+            allocate(0u, ToneMixVoiceCount, tone_, hasTone_, tone1Gain_);
         if (tone2Enabled_)
             allocate(VoiceCount / 2u, VoiceCount / 2u + ToneMixVoiceCount,
-                     secondaryTone_, tone2Gain_);
+                     secondaryTone_, hasSecondaryTone_, tone2Gain_);
     } else if (performanceMode_ == CZ1PerformanceMode::KeySplit) {
         const std::uint8_t splitMidiNote = static_cast<std::uint8_t>(23u + splitPoint_);
         if (note <= splitMidiNote) {
             if (tone1Enabled_)
-                allocate(0u, VoiceCount / 2u, tone_, tone1Gain_);
+                allocate(0u, VoiceCount / 2u, tone_, hasTone_, tone1Gain_);
         } else if (tone2Enabled_) {
-            allocate(VoiceCount / 2u, VoiceCount, secondaryTone_, tone2Gain_);
+            allocate(VoiceCount / 2u, VoiceCount, secondaryTone_, hasSecondaryTone_, tone2Gain_);
         }
     } else if (tone1Enabled_) {
-        allocate(0u, VoiceCount, tone_, tone1Gain_);
+        allocate(0u, VoiceCount, tone_, hasTone_, tone1Gain_);
     }
 }
 
