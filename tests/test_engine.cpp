@@ -41,6 +41,34 @@ void require(bool condition, const char* message) {
 }
 
 int main() {
+    // Human/machine envelope conversions follow the published CZ-1 integer tables.
+    for (unsigned d = 0u; d < 3u; ++d) {
+        const auto domain = static_cast<minicz::CZ1EnvelopeDomain>(d);
+        for (std::uint16_t human = 0u;
+             human <= minicz::CZ1EnvelopeValueCodec::maximumHumanRate(domain); ++human) {
+            std::uint8_t machine = 0u;
+            std::uint16_t roundTrip = 0u;
+            require(minicz::CZ1EnvelopeValueCodec::humanToMachineRate(domain, human, machine) &&
+                    minicz::CZ1EnvelopeValueCodec::machineToHumanRate(domain, machine, roundTrip) &&
+                    roundTrip == human, "CZ envelope rate conversion round-trips every human value");
+        }
+        for (std::uint16_t human = 0u;
+             human <= minicz::CZ1EnvelopeValueCodec::maximumHumanLevel(domain); ++human) {
+            std::uint8_t machine = 0u;
+            std::uint16_t roundTrip = 0u;
+            require(minicz::CZ1EnvelopeValueCodec::humanToMachineLevel(domain, human, machine) &&
+                    minicz::CZ1EnvelopeValueCodec::machineToHumanLevel(domain, machine, roundTrip) &&
+                    roundTrip == human, "CZ envelope level conversion round-trips every human value");
+        }
+    }
+    std::uint8_t encodedRate = 0u;
+    require(minicz::CZ1EnvelopeValueCodec::humanToMachineRate(
+                minicz::CZ1EnvelopeDomain::DCA, 106u, encodedRate) && encodedRate == 127u,
+            "DCA rate exposes the documented extended human maximum");
+    require(!minicz::CZ1EnvelopeValueCodec::humanToMachineRate(
+                minicz::CZ1EnvelopeDomain::DCO, 100u, encodedRate),
+            "DCO rate rejects values above its documented human maximum");
+
     // MIDI sustain pedal defers note release until CC64 is lifted.
     minicz::Synth sustainSynth;
     sustainSynth.setSampleRate(8000.0f);
