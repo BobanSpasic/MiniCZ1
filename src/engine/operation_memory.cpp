@@ -28,8 +28,10 @@ std::uint32_t get32(const std::uint8_t* p) noexcept {
 } // namespace
 
 bool CZ1OperationMemory::valid() const noexcept {
-    if (raw[0] > 2u || raw[1] > 99u || raw[3] > 99u ||
-        raw[6] > 12u || raw[7] > 99u || raw[8] > 15u)
+    const std::uint8_t glideMagnitude = static_cast<std::uint8_t>(raw[4] & 0x3Fu);
+    if (raw[0] > 2u || raw[1] > 99u || raw[2] > 1u || raw[3] > 99u ||
+        (raw[4] & 0x80u) != 0u || glideMagnitude > 12u ||
+        raw[5] > 1u || raw[6] > 12u || raw[7] > 99u || raw[8] > 15u)
         return false;
 
     if (raw[0] == 1u) { // TONE MIX
@@ -37,7 +39,7 @@ bool CZ1OperationMemory::valid() const noexcept {
         const std::uint8_t coarse = static_cast<std::uint8_t>(raw[16] & 0x3Fu);
         const bool coarseSignValid = (raw[16] & 0x80u) == 0u &&
             (coarse <= 47u);
-        return (raw[10] & 0x07u) == 1u &&
+        return (raw[10] & 0x07u) == 1u && raw[9] <= 63u &&
                raw[11] < 128u && raw[12] < 128u &&
                raw[13] >= 1u && raw[13] <= 15u &&
                raw[14] >= 1u && raw[14] <= 15u &&
@@ -48,15 +50,15 @@ bool CZ1OperationMemory::valid() const noexcept {
         const auto octaveShiftValid = [](std::uint8_t value) noexcept {
             return value == 0u || value == 0x81u || value == 0x82u;
         };
-        return (raw[10] & 0x07u) == 2u &&
-               (raw[12] & 0x07u) == 2u &&
+        return (raw[10] & 0x07u) == 2u && raw[9] <= 63u &&
+               raw[11] <= 63u && (raw[12] & 0x07u) == 2u &&
                raw[13] >= 1u && raw[13] <= 60u &&
                raw[14] < 128u && raw[15] < 128u &&
                raw[16] >= 1u && raw[16] <= 15u &&
                raw[17] >= 1u && raw[17] <= 15u &&
                octaveShiftValid(raw[18]) && octaveShiftValid(raw[19]);
     }
-    return (raw[10] & 0x07u) == 0u && raw[11] < 128u;
+    return (raw[10] & 0x07u) == 0u && raw[9] <= 31u && raw[11] < 128u;
 }
 
 bool CZ1OperationMemoryBank::set(std::uint8_t slot,
