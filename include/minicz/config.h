@@ -21,23 +21,7 @@ struct RuntimeConfig {
     bool midiInputEnabled = true;
     bool sysexEnabled = true;
     bool toneBankEnabled = true;
-    bool chorusEnabled = false;
-    std::uint8_t chorusRate = 34;
-    std::uint8_t chorusDepth = 64;
-    std::uint8_t chorusMix = 45;
     // 0=Normal, 1=Tone Mix, 2=Key Split. PerformanceTone2 is 1-based.
-    std::uint8_t performanceMode = 0;
-    std::uint8_t performanceTone2 = 2;
-    std::uint8_t splitPoint = 24; // CZ-1 keyboard key number, 1..60.
-    std::uint8_t tone1Level = 15;
-    std::uint8_t tone2Level = 15;
-    bool tone1Enabled = true;
-    bool tone2Enabled = true;
-    std::uint8_t afterTouchModDepth = 50;
-    std::uint8_t afterTouchAmpRange = 0;
-    std::uint8_t pitchBendRange = 3;
-    bool lowerSustainEnabled = true;
-    bool upperSustainEnabled = true;
     bool operationMemoryEnabled = true;
     std::uint8_t operationMemorySlot = 1;
     bool operationMemoryWrite = false;
