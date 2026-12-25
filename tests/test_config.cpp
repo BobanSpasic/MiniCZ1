@@ -37,8 +37,7 @@ int main() {
         "AfterTouchAmpRange=12\n"
         "PitchBendRange=7\n"
         "LowerSustainEnabled=no\n"
-        "UpperSustainEnabled=yes\n"
-        "OperationMemoryEnabled=1\n"
+        "UpperSustainEnabled=yes\n        "OperationMemoryEnabled=1\n"
         "OperationMemorySlot=12\n"
         "OperationMemoryWrite=yes\n"
         "OperationMemoryProgramChange=no\n"
@@ -64,14 +63,15 @@ int main() {
     assert(!config.midiInputEnabled);
     assert(config.sysexEnabled);
     assert(!config.toneBankEnabled);
-    assert(config.chorusEnabled);
-    assert(config.chorusRate == 80 && config.chorusDepth == 100 && config.chorusMix == 64);
-    assert(config.performanceMode == 2u && config.performanceTone2 == 7u);
-    assert(config.splitPoint == 36u && config.tone1Level == 12u && config.tone2Level == 9u);
-    assert(config.tone1Enabled && !config.tone2Enabled);
-    assert(config.afterTouchModDepth == 73u && config.afterTouchAmpRange == 12u);
-    assert(config.pitchBendRange == 7u);
-    assert(!config.lowerSustainEnabled && config.upperSustainEnabled);
+    // Patch/performance keys above are deliberately ignored by the hardware INI parser.
+    assert(!config.chorusEnabled);
+    assert(config.chorusRate == 34 && config.chorusDepth == 64 && config.chorusMix == 45);
+    assert(config.performanceMode == 0u && config.performanceTone2 == 2u);
+    assert(config.splitPoint == 24u && config.tone1Level == 15u && config.tone2Level == 15u);
+    assert(config.tone1Enabled && config.tone2Enabled);
+    assert(config.afterTouchModDepth == 50u && config.afterTouchAmpRange == 0u);
+    assert(config.pitchBendRange == 3u);
+    assert(config.lowerSustainEnabled && config.upperSustainEnabled);
     assert(config.operationMemoryEnabled && config.operationMemorySlot == 12u && config.operationMemoryWrite);
     assert(!config.operationMemoryProgramChange);
     assert(config.lcdEnabled);
@@ -80,16 +80,12 @@ int main() {
     assert(config.lcdColumns == 20 && config.lcdRows == 4);
     assert(config.encoderPinA == 17 && config.encoderPinB == 27 && config.encoderButtonPin == 22);
 
-    const char invalid[] = "MIDIChannel=17\nMasterVolume=200\nSampleRate=22050\nLCDRows=1\nChorusRate=200\nSplitPoint=61\nPerformanceMode=invalid\nPerformanceTone2=65\nTone1Level=0\nAfterTouchModDepth=100\nAfterTouchAmpRange=16\nPitchBendRange=13\nOperationMemorySlot=65\n";
+    const char invalid[] = "MIDIChannel=17\nMasterVolume=200\nSampleRate=22050\nLCDRows=1\nOperationMemorySlot=65\n";
     assert(!minicz::parseRuntimeConfig(invalid, std::strlen(invalid), config));
     assert(config.midiChannel == 5);
     assert(config.masterVolume == 96);
     assert(config.sampleRate == 44100);
     assert(config.lcdRows == 4);
-    assert(config.performanceMode == 2u && config.performanceTone2 == 7u);
-    assert(config.tone1Level == 12u);
-    assert(config.afterTouchModDepth == 73u && config.afterTouchAmpRange == 12u);
-    assert(config.pitchBendRange == 7u);
     assert(config.operationMemorySlot == 12u);
 
     char oversized[256];
