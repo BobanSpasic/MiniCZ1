@@ -116,7 +116,10 @@ float Voice::nativeVibrato() noexcept {
     } else {
         wave = x < 32768 ? -32768 : 32767;
     }
-    return static_cast<float>(wave) * static_cast<float>(depth) *
+    // CC1 adds up to one extra copy of the patch-programmed vibrato depth.
+    // The patch's own vibrato remains active with the wheel at zero.
+    const float depthScale = 1.0f + modulationWheel_;
+    return static_cast<float>(wave) * static_cast<float>(depth) * depthScale *
            (1.0f / 8388608.0f);
 }
 
@@ -165,6 +168,11 @@ float Voice::midiNoteToHz(std::uint8_t note) noexcept {
 void Voice::setPitchBend(float semitones) noexcept {
     if (!std::isfinite(semitones)) return;
     pitchBendSemitones_ = std::clamp(semitones, -24.0f, 24.0f);
+}
+
+void Voice::setModulationWheel(float amount) noexcept {
+    if (!std::isfinite(amount)) return;
+    modulationWheel_ = std::clamp(amount, 0.0f, 1.0f);
 }
 
 void Voice::noteOn(std::uint8_t note, float velocity) noexcept {
