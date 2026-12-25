@@ -279,7 +279,7 @@ void CKernel::midiEventHandler(void* context, const minicz::MidiEvent& event) no
 void CKernel::loadToneBank() noexcept {
     constexpr std::size_t Size = minicz::CZ1ToneBank::SerializedSize;
     std::array<std::uint8_t, Size> bytes{};
-    const char* paths[] = {"minicz1.bank", "minicz1.bank.bak", "minicz1.bank.tmp"};
+    const char* paths[] = {"minicz1.bank", "minicz1.bank.tmp", "minicz1.bank.bak"};
     for (unsigned pathIndex = 0; pathIndex < 3u; ++pathIndex) {
         const char* path = paths[pathIndex];
         FILE* file = std::fopen(path, "rb");
@@ -291,7 +291,7 @@ void CKernel::loadToneBank() noexcept {
             mLogger.Write(GetKernelName(), LogNotice,
                           "Restored 64-slot tone bank from %s (program %u selected)",
                           path, static_cast<unsigned>(mSynth.currentProgram() + 1u));
-            if (pathIndex == 2u && !saveToneBank())
+            if (pathIndex == 1u && !saveToneBank())
                 mLogger.Write(GetKernelName(), LogWarning,
                               "Recovered temporary tone bank but could not promote it");
             return;
