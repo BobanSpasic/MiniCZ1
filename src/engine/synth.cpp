@@ -41,6 +41,23 @@ bool Synth::hasProgram(std::uint8_t program) const noexcept {
     return programBank_.has(program);
 }
 
+bool Synth::currentToneName(char* output, std::size_t capacity) const noexcept {
+    if (output == nullptr || capacity == 0u) return false;
+    output[0] = '\\0';
+    if (!hasTone_) return false;
+    constexpr std::size_t NameOffset = 128u;
+    constexpr std::size_t NameLength = 16u;
+    std::size_t length = NameLength < capacity - 1u ? NameLength : capacity - 1u;
+    while (length > 0u && (tone_.raw[NameOffset + length - 1u] == ' ' ||
+           tone_.raw[NameOffset + length - 1u] == 0u)) --length;
+    for (std::size_t i = 0; i < length; ++i) {
+        const unsigned char ch = tone_.raw[NameOffset + i];
+        output[i] = (ch >= 32u && ch <= 126u) ? static_cast<char>(ch) : '?';
+    }
+    output[length] = '\\0';
+    return true;
+}
+
 bool Synth::exportToneBank(std::uint8_t* output, std::size_t capacity) const noexcept {
     return programBank_.encode(output, capacity);
 }
