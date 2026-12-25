@@ -34,7 +34,8 @@
 - [x] Optional configurable stereo chorus in the output path (digital approximation; analog CZ-1 circuit parity remains unverified).
 - [ ] Match the CZ-1 analog stereo chorus response and complete output conditioning.
 - [x] MIDI channel/poly aftertouch routed to native vibrato depth and amplitude range using CZ-1 global depth settings (amplitude mapping still needs hardware calibration).
-- [ ] Velocity response calibration, CZ Operation Memory (64 performance snapshots) and deeper controller mapping; the initial 64-slot user tone bank and CRC-protected SD persistence are implemented.
+- [x] 64-slot CZ-1 operation-memory record model and CRC-protected MiniCZ1 SD file; selected-slot startup recall and INI-based snapshot write are implemented.
+- [ ] Full CZ operation-memory editor, native SysEx request/response transfer and physical round-trip validation; velocity response calibration remains.
 - [ ] Regression tests against documented reference vectors.
 
 ## Milestone 2 — MIDI and compatibility
@@ -54,7 +55,8 @@
 - [x] Preserve raw hidden waveform/window/modulation fields in the tone container; apply all native tone fields to the renderer remains unfinished.
 - [ ] Voice dump encode, transfer sequencing and physical-device round-trip tests.
 - [x] 64-slot user tone bank binary serialization with version, validity map, selected-program metadata and CRC32; host round-trip/corruption and v1-compatibility tests, plus native-tone validation on store and restore.
-- [ ] Full CZ operation-memory semantics, bank/program SysEx transfer and standalone import/export tooling.
+- [x] Portable 64-slot operation-memory bank with the native 20-byte NORMAL/TONE MIX/KEY SPLIT record layouts and CRC-protected SD persistence; selected slot can be captured from INI and recalled at startup.
+- [ ] Native operation-memory SysEx framing/transfer, interactive panel editing, full 128-slot cartridge/internal mapping and standalone import/export tooling.
 - [ ] Validate against a physical CZ-1 or known-good user-supplied SysEx corpus.
 
 ## Milestone 3 — Circle / Raspberry Pi 4
