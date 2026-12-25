@@ -123,11 +123,21 @@ int main() {
     validTone.raw = toneBytes;
     require(validTone.validNative(), "valid native CZ-1 fixture passes machine-value validation");
 
+    minicz::CZ1Tone pitchTone{};
+    pitchTone.raw[0] = 0u;
+    pitchTone.raw[4] = 0x04u;
+    pitchTone.raw[9] = 0x00u;
+    pitchTone.raw[10] = 0x20u;
+    pitchTone.raw[13] = 0x01u;
+    pitchTone.raw[54] = 1u; pitchTone.raw[55] = 0x7Fu; pitchTone.raw[56] = 0x80u;
+    pitchTone.raw[37] = 1u; pitchTone.raw[38] = 0x7Fu; pitchTone.raw[39] = 0xFFu;
+    pitchTone.raw[20] = 1u; pitchTone.raw[21] = 0x7Fu; pitchTone.raw[22] = 0xFFu;
+    pitchTone.raw[23] = 0x7Fu; pitchTone.raw[24] = 0u;
     minicz::Voice pitchBaseVoice;
     minicz::Voice pitchShiftedVoice;
     pitchBaseVoice.setSampleRate(8000.0f);
     pitchShiftedVoice.setSampleRate(8000.0f);
-    require(pitchBaseVoice.setTone(validTone) && pitchShiftedVoice.setTone(validTone),
+    require(pitchBaseVoice.setTone(pitchTone) && pitchShiftedVoice.setTone(pitchTone),
             "performance pitch fixture loads the same native tone");
     pitchShiftedVoice.setPerformancePitchOffset(12.0f);
     pitchBaseVoice.noteOn(60u, 1.0f);
