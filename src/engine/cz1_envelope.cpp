@@ -56,7 +56,7 @@ bool CZ1EnvelopeValueCodec::humanToMachineRate(CZ1EnvelopeDomain domain,
     case CZ1EnvelopeDomain::DCW:
     case CZ1EnvelopeDomain::DCA:
         value = static_cast<std::uint32_t>(human) * 119u / 99u;
-        if (domain == CZ1EnvelopeDomain::DCW || human != 0u) value += 8u;
+        if (domain == CZ1EnvelopeDomain::DCW) value += 8u;
         break;
     default: return false;
     }
