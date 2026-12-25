@@ -424,7 +424,10 @@ bool CKernel::captureOperationMemory(
     operation.raw[6] = mConfig.pitchBendRange;
     operation.raw[7] = mConfig.afterTouchModDepth;
     operation.raw[8] = mConfig.afterTouchAmpRange;
-    operation.raw[9] = 0u; // Effect bitfields are retained for the later per-engine FX port.
+    operation.raw[9] = mConfig.performanceMode == 0u
+        ? (mConfig.chorusEnabled ? 0u : 1u)
+        : (mConfig.performanceMode == 1u ? (mConfig.chorusEnabled ? 3u : 0u)
+                                         : (mConfig.chorusEnabled ? 1u : 0u));
     operation.raw[10] = mConfig.performanceMode;
 
     const std::uint8_t tone1 = mSynth.currentProgram();
@@ -442,6 +445,8 @@ bool CKernel::captureOperationMemory(
         if (mConfig.performanceTone2 < 1u || mConfig.performanceTone2 > 64u ||
             !mSynth.hasProgram(static_cast<std::uint8_t>(mConfig.performanceTone2 - 1u)))
             return false;
+        operation.raw[11] = mConfig.chorusEnabled ? 1u : 0u; // UPPER effect flags.
+        operation.raw[12] = 2u; // KEY SPLIT mode flag.
         operation.raw[13] = mConfig.splitPoint;
         operation.raw[14] = static_cast<std::uint8_t>(64u + tone1); // LOWER program
         operation.raw[15] = static_cast<std::uint8_t>(63u + mConfig.performanceTone2);
@@ -469,6 +474,10 @@ bool CKernel::applyOperationMemory(
     mConfig.pitchBendRange = operation.raw[6];
     mConfig.afterTouchModDepth = operation.raw[7];
     mConfig.afterTouchAmpRange = operation.raw[8];
+    if (mode == 0u) mConfig.chorusEnabled = (operation.raw[9] & 1u) == 0u;
+    else if (mode == 1u) mConfig.chorusEnabled = (operation.raw[9] & 3u) != 0u;
+    else mConfig.chorusEnabled = (operation.raw[9] & 1u) != 0u ||
+                                 (operation.raw[11] & 1u) != 0u;
     mConfig.tone1Enabled = true;
     mConfig.tone2Enabled = true;
     mConfig.tone1Level = 15u;
@@ -498,6 +507,8 @@ bool CKernel::applyOperationMemory(
     }
     mSynth.setAftertouchParameters(mConfig.afterTouchModDepth,
                                    mConfig.afterTouchAmpRange);
+    mSynth.setChorusParameters(mConfig.chorusEnabled, mConfig.chorusRate,
+                               mConfig.chorusDepth, mConfig.chorusMix);
     return true;
 }
 
