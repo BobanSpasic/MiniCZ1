@@ -121,6 +121,21 @@ int main() {
     minicz::CZ1Tone validTone{};
     validTone.raw = toneBytes;
     require(validTone.validNative(), "valid native CZ-1 fixture passes machine-value validation");
+
+    minicz::Synth bankSynth;
+    require(bankSynth.storeProgramTone(0u, validTone),
+            "tone bank accepts a valid native tone in program zero");
+    auto alternateTone = validTone;
+    alternateTone.raw[128] = 'B';
+    require(bankSynth.storeProgramTone(5u, alternateTone),
+            "tone bank accepts a valid native tone in another program");
+    require(bankSynth.hasProgram(0u) && bankSynth.hasProgram(5u) &&
+            !bankSynth.hasProgram(1u), "tone bank tracks populated program slots");
+    require(bankSynth.selectProgram(5u) && bankSynth.currentProgram() == 5u,
+            "program selection loads the requested tone slot");
+    require(!bankSynth.selectProgram(1u) && bankSynth.currentProgram() == 5u,
+            "empty program selection leaves the current tone unchanged");
+
     std::array<std::uint8_t, 288> toneNibbles{};
     require(minicz::CZ1NibbleCodec::encode(toneBytes.data(), toneBytes.size(),
             toneNibbles.data(), toneNibbles.size()), "encode native CZ tone payload");
