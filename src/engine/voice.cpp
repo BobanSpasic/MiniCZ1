@@ -192,6 +192,9 @@ void Voice::noteOn(std::uint8_t note, float velocity) noexcept {
     nativeOscillatorB_.reset();
     nativeDcA_ = nativeDcB_ = 0.0f;
     noiseState_ = 0x6D2B79F5u ^ (static_cast<std::uint32_t>(note_) << 16u);
+    chipClockAccumulator_ = 0.0f;
+    chipSampleCounter_ = 0u;
+    noisePitchSemitones_ = 0.0f;
     vibratoPhase_ = 0;
     vibratoTicks_ = 0;
     if (hasNativeTone_) {
@@ -240,6 +243,10 @@ float Voice::process() noexcept {
             (static_cast<std::uint16_t>(nativeTone_.raw[14]) << 8u) | nativeTone_.raw[15]);
         const std::uint8_t modulation = static_cast<std::uint8_t>((controlWord >> 3u) & 7u);
         const bool productOnly = (controlWord & 0x0004u) != 0u;
+        const bool ringEnabled = (modulation & 0x04u) != 0u;
+        const std::uint8_t pitchModSource = modulation & 0x03u;
+        const bool noisePitchMod = pitchModSource == 3u;
+        const bool otherLinePitchMod = pitchModSource == 2u;
         const float vibrato = nativeVibrato();
 
         float lineOut[2] = {0.0f, 0.0f};
@@ -264,24 +271,26 @@ float Voice::process() noexcept {
                 (1.0f - ((127.0f - velocity) * pitchSense) / (127.0f * 15.0f));
             float dcw = dcwEnv *
                 (1.0f - ((127.0f - velocity) * waveSense) / (127.0f * 15.0f));
-            const std::uint8_t keyFollow = nativeTone_.raw[18u + offset];
-            if (keyFollow != 0u && keyDistance != 0u)
-                dcw *= 96.0f / static_cast<float>(96u + keyFollow * keyDistance);
-
-            float detune = 0.0f;
-            if (line == 1u && !duplicateLineA) {
-                detune = (static_cast<float>(nativeTone_.raw[3]) +
-                          static_cast<float>(nativeTone_.raw[2] >> 2u) * (1.0f / 64.0f)) *
-                         (nativeTone_.raw[1] ? -1.0f : 1.0f);
-            }
-            float frequency = midiNoteToHz(note_) *
-                std::pow(2.0f, (octave + pitch + detune + vibrato + pitchBendSemitones_) / 12.0f);
-            if (line == 1u && modulation == 3u) {
-                noiseState_ ^= noiseState_ << 13u;
-                noiseState_ ^= noiseState_ >> 17u;
-                noiseState_ ^= noiseState_ << 5u;
-                if (noiseState_ & 1u) frequency *= (1625.0f / 256.0f);
-            }
+            const std::uint8_t dcwKeyFollow = nativeTone_.raw[18u + offset];
+            if (dcwKeyFollow != 0u && keyDistance != 0u)
+                dcw *= std::max(0.0f, 1.0f -
+                    (static_cast<float>(dcwKeyFollow) * static_cast<float>(keyDistance)) /
+                    (255.0f * 48.0f));
+            const float detune = (line == 1u && !duplicateLineA)
+                ? (static_cast<float>(nativeTone_.raw[3]) +
+                   static_cast<float>(nativeTone_.raw[2] >> 2u) * (1.0f / 64.0f)) *
+                  (nativeTone_.raw[1] ? -1.0f : 1.0f)
+                : 0.0f;
+            float modulationPitch = 0.0f;
+            if (line == 1u && noisePitchMod)
+                modulationPitch = noisePitchSemitones_;
+            else if (line == 1u && otherLinePitchMod)
+                // MAME's uPD933 pitch-mod source 2 is the preceding line's
+                // signed output sample, expressed in 1/512-semitone units.
+                modulationPitch = std::clamp(lineOut[0] * 16.0f, -7.5f, 7.5f);
+            const float frequency = midiNoteToHz(note_) *
+                std::pow(2.0f, (octave + pitch + detune + vibrato +
+                                pitchBendSemitones_ + modulationPitch) / 12.0f);
             auto& oscillator = line == 0u ? nativeOscillatorA_ : nativeOscillatorB_;
             oscillator.setFrequency(frequency);
             oscillator.setDcw(dcw);
@@ -300,12 +309,31 @@ float Voice::process() noexcept {
 
         float mixed = 0.0f;
         if (useA && useB) {
-            if (productOnly || modulation == 4u)
-                mixed = lineOut[0] * lineOut[1] * 2.0f;
+            if (productOnly || ringEnabled)
+                mixed = lineOut[0] * lineOut[1];
             else
                 mixed = (lineOut[0] + lineOut[1]) * 0.5f;
         } else if (!productOnly) {
             mixed = useA ? lineOut[0] : useB ? lineOut[1] : 0.0f;
+        }
+
+        // The uPD933 clocks its noise pitch latch at 40 kHz and chooses a
+        // new 0/+32-semitone offset every eighth chip sample (MAME update()).
+        // This remains correct at 44.1/48 kHz host rates.
+        if (noisePitchMod) {
+            chipClockAccumulator_ += 40000.0f / sampleRate_;
+            while (chipClockAccumulator_ >= 1.0f) {
+                if ((chipSampleCounter_ & 7u) == 0u) {
+                    noiseState_ ^= noiseState_ << 13u;
+                    noiseState_ ^= noiseState_ >> 17u;
+                    noiseState_ ^= noiseState_ << 5u;
+                    noisePitchSemitones_ = (noiseState_ & 1u) ? 32.0f : 0.0f;
+                }
+                ++chipSampleCounter_;
+                chipClockAccumulator_ -= 1.0f;
+            }
+        } else {
+            noisePitchSemitones_ = 0.0f;
         }
 
         const bool aDone = !useA || !nativeEnvelopes_[2].active();
