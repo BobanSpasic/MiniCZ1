@@ -2,6 +2,25 @@
 
 namespace minicz {
 
+bool CZ1Tone::validNative() const noexcept {
+    const auto* b = raw.data();
+    if ((b[0] & 0xF0u) != 0u || (b[0] >> 2u) > 2u ||
+        b[1] > 1u || (b[2] & 0x03u) != 0u || b[3] > 47u)
+        return false;
+    constexpr std::uint8_t endOffsets[2][3] = {{54u, 37u, 20u}, {111u, 94u, 77u}};
+    for (std::size_t line = 0; line < 2u; ++line) {
+        const std::size_t offset = line == 0u ? 0u : 57u;
+        const std::uint8_t attenuation = b[16u + offset];
+        if ((attenuation & 0x0Fu) > 9u || (attenuation >> 4u) > 14u ||
+            b[18u + offset] > 9u)
+            return false;
+        for (const auto endOffset : endOffsets[line])
+            if ((b[endOffset] & 0x08u) != 0u) return false;
+    }
+    return true;
+}
+
+
 bool CZ1NibbleCodec::encode(const std::uint8_t* in, std::size_t n,
                             std::uint8_t* out, std::size_t cap) noexcept {
     if ((!in && n) || (!out && n) || cap < encodedSize(n)) return false;
