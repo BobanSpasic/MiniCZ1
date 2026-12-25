@@ -828,7 +828,7 @@ void CKernel::updateDisplay() noexcept {
             "EDIT TONE", "LINE MODE", "TONE OCTAVE", "DETUNE SIGN",
             "DETUNE COARSE", "DETUNE FINE", "VIBRATO WAVE", "VIBRATO DELAY",
             "VIBRATO RATE", "VIBRATO DEPTH", "ENVELOPE SELECT", "ENVELOPE STAGE",
-            "ENVELOPE RATE", "ENVELOPE LEVEL", "ENVELOPE END", "ENVELOPE SUSTAIN"
+            "ENV RATE RAW", "ENV LEVEL RAW", "ENV END STAGE", "ENV SUSTAIN"
         };
         const unsigned page = mEditorPage < 40u ? mEditorPage : 0u;
         if (mCurrentOperation.mode() == 2u && page == 10u)
