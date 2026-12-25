@@ -19,6 +19,7 @@ public:
     bool storeProgramTone(std::uint8_t program, const CZ1Tone& tone) noexcept;
     bool selectProgram(std::uint8_t program) noexcept;
     std::uint8_t currentProgram() const noexcept { return currentProgram_; }
+    bool currentToneName(char* output, std::size_t capacity) const noexcept;
     bool hasProgram(std::uint8_t program) const noexcept;
     bool exportToneBank(std::uint8_t* output, std::size_t capacity) const noexcept;
     bool importToneBank(const std::uint8_t* input, std::size_t length) noexcept;
