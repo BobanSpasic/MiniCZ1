@@ -187,7 +187,6 @@ float Synth::process() noexcept {
 void Synth::processStereo(float& left, float& right) noexcept {
     const float dry = process();
     constexpr float twoPi = 6.2831853071795864769f;
-    constexpr float halfPi = 1.5707963267948966192f;
     constexpr float baseDelayMs = 18.0f;
     const float lfoLeft = std::sin(chorus_.phase);
     const float lfoRight = std::sin(chorus_.phase + twoPi * 0.5f);
@@ -221,7 +220,6 @@ void Synth::processStereo(float& left, float& right) noexcept {
     chorus_.writeIndex = (chorus_.writeIndex + 1u) & (ChorusState::BufferSize - 1u);
     chorus_.phase += twoPi * chorus_.rateHz / chorus_.sampleRate;
     if (chorus_.phase >= twoPi) chorus_.phase -= twoPi;
-    (void)halfPi;
 }
 
 std::size_t Synth::activeVoiceCount() const noexcept {
