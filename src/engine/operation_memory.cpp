@@ -1,4 +1,5 @@
 #include "minicz/operation_memory.h"
+#include "minicz/cz1_tone.h"
 
 #include <algorithm>
 
@@ -59,6 +60,23 @@ bool CZ1OperationMemory::valid() const noexcept {
                octaveShiftValid(raw[18]) && octaveShiftValid(raw[19]);
     }
     return (raw[10] & 0x07u) == 0u && raw[9] <= 31u && raw[11] < 128u;
+}
+
+
+bool CZ1OperationMemory::encodeData(std::uint8_t* output,
+                                    std::size_t capacity) const noexcept {
+    if (!output || capacity < EncodedDataBytes || !valid()) return false;
+    return CZ1NibbleCodec::encode(raw.data(), raw.size(), output, capacity);
+}
+
+bool CZ1OperationMemory::decodeData(const std::uint8_t* input,
+                                    std::size_t length) noexcept {
+    if (!input || length != EncodedDataBytes) return false;
+    CZ1OperationMemory candidate{};
+    if (!CZ1NibbleCodec::decode(input, length, candidate.raw.data(), candidate.raw.size()) ||
+        !candidate.valid()) return false;
+    *this = candidate;
+    return true;
 }
 
 bool CZ1OperationMemoryBank::set(std::uint8_t slot,
