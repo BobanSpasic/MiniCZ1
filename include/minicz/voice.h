@@ -33,6 +33,7 @@ public:
     void clearTone() noexcept;
     void setPitchBend(float semitones) noexcept;
     void setPerformancePitchOffset(float semitones) noexcept;
+    void setPitchTransition(float initialOffsetSemitones, std::uint32_t durationSamples) noexcept;
     void setModulationWheel(float amount) noexcept;
     void setOutputGain(float gain) noexcept;
     void setAftertouch(float amount) noexcept;
@@ -85,6 +86,9 @@ private:
     float velocity_ = 0.0f;
     float pitchBendSemitones_ = 0.0f;
     float performancePitchOffsetSemitones_ = 0.0f;
+    float pitchTransitionSemitones_ = 0.0f;
+    float pitchTransitionStep_ = 0.0f;
+    std::uint32_t pitchTransitionSamples_ = 0u;
     float modulationWheel_ = 0.0f;
     float outputGain_ = 1.0f;
     float aftertouch_ = 0.0f;
