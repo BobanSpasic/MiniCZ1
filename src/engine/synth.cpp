@@ -95,7 +95,11 @@ void Synth::noteOff(std::uint8_t note) noexcept {
 }
 
 void Synth::allNotesOff() noexcept {
-    for (auto& voice : voices_) voice.noteOff();
+    for (auto& voice : voices_) {
+        if (!voice.active()) continue;
+        if (sustainPedal_) voice.deferNoteOff();
+        else voice.noteOff();
+    }
 }
 
 void Synth::panic() noexcept {
