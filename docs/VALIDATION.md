@@ -58,3 +58,8 @@ The host build now produces `minicz_render`. It accepts one direct CZ 0x30 tone 
 ## PCM output conversion and runtime diagnostics
 
 The Circle audio path and host renderer share the portable `convertStereoToPcm16` converter. It provides deterministic signed PCM16 interleaving, optional L/R swap, hard full-scale limiting and replacement of NaN/Inf samples with silence. The Circle target records frame count, peak, clipped samples and non-finite samples, and reports the first clipping/non-finite fault in the system log. Host regression coverage is in `tests/test_audio_output.cpp`. These tests validate conversion behavior, not the electrical output level or DAC performance; those still require physical Pi 4 testing.
+
+
+## USB MIDI host input
+
+The Circle Pi 4 target initializes Circle's xHCI host controller when `USBMIDIEnabled=1` (default). It discovers up to four USB Audio Class MIDI 1.0 devices (`umidi1` through `umidi4`), registers packet handlers, polls plug-and-play changes in the main task loop, and maintains an independent MIDI byte parser for each device. MIDI cable 0 is routed through the same event handler as DIN input. Connect USB MIDI devices before boot or hot-plug them after startup. This is a build-level implementation; actual adapter/controller interoperability still requires Pi 4 testing.
