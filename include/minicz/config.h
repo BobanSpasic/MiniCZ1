@@ -10,6 +10,7 @@ enum class AudioDevice : std::uint8_t { Pwm, I2S, HDMI };
 struct RuntimeConfig {
     AudioDevice audioDevice = AudioDevice::Pwm;
     std::uint32_t sampleRate = 48000;
+    std::uint16_t chunkSize = 256; // Interleaved stereo sample words, MiniDexed convention.
     std::uint32_t midiBaudRate = 31250;
     std::uint8_t dinUartDevice = 0;
     // 0 means omni; 1..16 select a single MIDI channel.
