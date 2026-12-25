@@ -4,12 +4,18 @@
 #include <array>
 #include <cmath>
 #include <cstdio>
+#include <cstring>
+#include <algorithm>
 
 CKernel::CKernel()
 : CStdlibAppStdio("MiniCZ1"),
   mSound(nullptr),
   mDINSerial(nullptr),
   mI2CMaster(nullptr),
+  mLCD(nullptr),
+  mEncoderA(),
+  mEncoderB(),
+  mEncoderButton(),
   mMidiParser(),
   mReceivedTone(),
   mDINReady(false),
@@ -17,6 +23,10 @@ CKernel::CKernel()
   mConfig(),
   mSynth(),
   mChunkWords(256),
+  mEncoderState(0),
+  mEncoderAccumulator(0),
+  mButtonWasPressed(false),
+  mLastButtonTick(0),
   mPcm{} {
     mSynth.setSampleRate(static_cast<float>(mConfig.sampleRate));
     mSynth.setMasterVolume(mConfig.masterVolume);
@@ -83,9 +93,9 @@ CStdlibApp::TShutdownMode CKernel::Run() {
                   mDINReady ? "31250 baud active" :
                       (mConfig.midiInputEnabled ? "unavailable" : "disabled"));
 
-    if (mConfig.audioDevice == minicz::AudioDevice::I2S) {
-        // I2C bus 1 is the standard Pi 4 GPIO2/3 bus used by MiniDexed DACs.
-        mI2CMaster = new CI2CMaster(1);
+    if (mConfig.audioDevice == minicz::AudioDevice::I2S || mConfig.lcdEnabled) {
+        // Bus 1 is the standard Pi 4 GPIO2/3 bus; other buses are configurable.
+        mI2CMaster = new CI2CMaster(mConfig.i2cDevice);
         if (!mI2CMaster->Initialize()) {
             delete mI2CMaster;
             mI2CMaster = nullptr;
@@ -98,6 +108,8 @@ CStdlibApp::TShutdownMode CKernel::Run() {
             mConfig.audioDevice = minicz::AudioDevice::Pwm;
         }
     }
+
+    if (mConfig.lcdEnabled) initializeControlSurface();
 
     if (mConfig.audioDevice == minicz::AudioDevice::I2S) {
         // Circle probes PCM512x/WM8960 when I2C is available; address 0
@@ -115,6 +127,8 @@ CStdlibApp::TShutdownMode CKernel::Run() {
         mSound = nullptr;
         delete mDINSerial;
         mDINSerial = nullptr;
+        delete mLCD;
+        mLCD = nullptr;
         delete mI2CMaster;
         mI2CMaster = nullptr;
         return ShutdownHalt;
@@ -150,6 +164,7 @@ CStdlibApp::TShutdownMode CKernel::Run() {
                   mConfig.audioDevice == minicz::AudioDevice::I2S ? "I2S" : "PWM");
     while (mSound->IsActive()) {
         pollDINMidiInput();
+        pollControls();
         while (mSound->GetQueueFramesAvail() + (mChunkWords / 2u) <= (mChunkWords * 2u)) {
             for (unsigned i = 0; i < (mChunkWords / 2u); ++i) {
                 const float sample = mSynth.process();
@@ -171,6 +186,8 @@ CStdlibApp::TShutdownMode CKernel::Run() {
     mSound = nullptr;
     delete mDINSerial;
     mDINSerial = nullptr;
+    delete mLCD;
+    mLCD = nullptr;
     delete mI2CMaster;
     mI2CMaster = nullptr;
     return ShutdownHalt;
@@ -196,6 +213,7 @@ void CKernel::midiEventHandler(void* context, const minicz::MidiEvent& event) no
                         self->mLogger.Write(self->GetKernelName(), LogWarning,
                                             "Could not persist selected program");
                     }
+                    self->updateDisplay();
                 } else {
                     self->mLogger.Write(self->GetKernelName(), LogNotice,
                                         "MIDI Program Change %u ignored (tone slot empty)",
@@ -241,6 +259,7 @@ void CKernel::midiEventHandler(void* context, const minicz::MidiEvent& event) no
                 self->mLogger.Write(self->GetKernelName(), LogWarning,
                                     "Could not persist tone bank to SD card");
             }
+            self->updateDisplay();
             self->mLogger.Write(self->GetKernelName(), LogNotice,
                                 "Received CZ tone into program %u (%s, MIDI channel %u)",
                                 static_cast<unsigned>(self->mSynth.currentProgram() + 1u),
@@ -302,6 +321,127 @@ bool CKernel::saveToneBank() noexcept {
         return false;
     }
     return true;
+}
+
+bool CKernel::initializeControlSurface() noexcept {
+    if (mI2CMaster == nullptr) {
+        mLogger.Write(GetKernelName(), LogWarning,
+                      "LCD requested but I2C master is unavailable");
+        return false;
+    }
+    if (mConfig.encoderPinA == mConfig.encoderPinB ||
+        mConfig.encoderPinA == mConfig.encoderButtonPin ||
+        mConfig.encoderPinB == mConfig.encoderButtonPin) {
+        mLogger.Write(GetKernelName(), LogWarning,
+                      "Rotary encoder pins must be three distinct GPIOs");
+        return false;
+    }
+
+    mLCD = new CHD44780Device(mI2CMaster, mConfig.lcdI2cAddress,
+                              mConfig.lcdColumns, mConfig.lcdRows);
+    if (!mLCD->Initialize()) {
+        mLogger.Write(GetKernelName(), LogWarning,
+                      "HD44780 LCD at I2C address 0x%02X did not initialize",
+                      static_cast<unsigned>(mConfig.lcdI2cAddress));
+        delete mLCD;
+        mLCD = nullptr;
+        return false;
+    }
+
+    mEncoderA.AssignPin(mConfig.encoderPinA);
+    mEncoderB.AssignPin(mConfig.encoderPinB);
+    mEncoderButton.AssignPin(mConfig.encoderButtonPin);
+    mEncoderA.SetMode(GPIOModeInputPullUp);
+    mEncoderB.SetMode(GPIOModeInputPullUp);
+    mEncoderButton.SetMode(GPIOModeInputPullUp);
+    mEncoderState = static_cast<int>((mEncoderA.Read() << 1u) |
+                                     mEncoderB.Read());
+    mEncoderAccumulator = 0;
+    mButtonWasPressed = false;
+    mLastButtonTick = 0;
+    updateDisplay();
+    mLogger.Write(GetKernelName(), LogNotice,
+                  "HD44780 %ux%u ready; encoder GPIO %u/%u, button %u",
+                  static_cast<unsigned>(mConfig.lcdColumns),
+                  static_cast<unsigned>(mConfig.lcdRows),
+                  static_cast<unsigned>(mConfig.encoderPinA),
+                  static_cast<unsigned>(mConfig.encoderPinB),
+                  static_cast<unsigned>(mConfig.encoderButtonPin));
+    return true;
+}
+
+void CKernel::updateDisplay() noexcept {
+    if (mLCD == nullptr) return;
+    char line1[41];
+    char line2[41];
+    const unsigned columns = mConfig.lcdColumns;
+    std::memset(line1, ' ', columns);
+    std::memset(line2, ' ', columns);
+    line1[columns] = '\\0';
+    line2[columns] = '\\0';
+
+    char label[41];
+    std::snprintf(label, sizeof(label), "Program %02u/%02u",
+                  static_cast<unsigned>(mSynth.currentProgram() + 1u), 64u);
+    std::memcpy(line1, label, std::min<std::size_t>(std::strlen(label), columns));
+    char toneName[17];
+    if (mSynth.currentToneName(toneName, sizeof(toneName)) && toneName[0] != '\\0')
+        std::memcpy(line2, toneName, std::min<std::size_t>(std::strlen(toneName), columns));
+    else
+        std::memcpy(line2, "No tone loaded", 14u);
+
+    const char clear[] = "\\x1B[H\\x1B[J";
+    mLCD->Write(clear, sizeof(clear) - 1u);
+    mLCD->Write(line1, columns);
+    mLCD->Write("\\n", 1u);
+    mLCD->Write(line2, columns);
+}
+
+void CKernel::stepProgram(int direction) noexcept {
+    if (direction == 0) return;
+    const int current = static_cast<int>(mSynth.currentProgram());
+    for (int step = 1; step <= 64; ++step) {
+        int candidate = (current + (direction > 0 ? step : -step)) % 64;
+        if (candidate < 0) candidate += 64;
+        if (mSynth.hasProgram(static_cast<std::uint8_t>(candidate)) &&
+            mSynth.selectProgram(static_cast<std::uint8_t>(candidate))) {
+            if (mConfig.toneBankEnabled && !saveToneBank())
+                mLogger.Write(GetKernelName(), LogWarning,
+                              "Could not persist selected program");
+            updateDisplay();
+            return;
+        }
+    }
+}
+
+void CKernel::pollControls() noexcept {
+    if (mLCD == nullptr) return;
+    static const int8_t transitions[16] = {
+         0, -1,  1,  0,
+         1,  0,  0, -1,
+        -1,  0,  0,  1,
+         0,  1, -1,  0
+    };
+    const int state = static_cast<int>((mEncoderA.Read() << 1u) |
+                                       mEncoderB.Read());
+    const unsigned index = static_cast<unsigned>((mEncoderState << 2) | state);
+    mEncoderAccumulator += transitions[index];
+    mEncoderState = state;
+    if (mEncoderAccumulator >= 4) {
+        stepProgram(1);
+        mEncoderAccumulator = 0;
+    } else if (mEncoderAccumulator <= -4) {
+        stepProgram(-1);
+        mEncoderAccumulator = 0;
+    }
+
+    const bool pressed = mEncoderButton.Read() == LOW;
+    const u64 now = CTimer::GetClockTicks64();
+    if (pressed && !mButtonWasPressed && now - mLastButtonTick >= 200000u) {
+        stepProgram(1);
+        mLastButtonTick = now;
+    }
+    mButtonWasPressed = pressed;
 }
 
 void CKernel::pollDINMidiInput() noexcept {
