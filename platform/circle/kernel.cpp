@@ -821,9 +821,11 @@ void CKernel::updateDisplay() noexcept {
         static const char* pages[] = {
             "MASTER VOLUME", "OP MEMORY SLOT", "BEND RANGE", "AFTERTOUCH MOD",
             "AFTERTOUCH AMP", "PORTAMENTO TIME", "PORTAMENTO SWEEP",
-            "GLIDE TIME", "GLIDE NOTE", "MODULATION", "PORTAMENTO", "GLIDE", "CHORUS"
+            "GLIDE TIME", "GLIDE NOTE", "MODULATION", "PORTAMENTO", "GLIDE", "CHORUS",
+            "PERFORMANCE MODE", "TONE 2 PROGRAM", "TONE 1 LEVEL", "TONE 2 LEVEL",
+            "SPLIT POINT", "TONE 2 FINE", "TONE 2 COARSE", "LOWER OCTAVE", "UPPER OCTAVE"
         };
-        const unsigned page = mEditorPage < 13u ? mEditorPage : 0u;
+        const unsigned page = mEditorPage < 22u ? mEditorPage : 0u;
         std::snprintf(label, sizeof(label), "%s", pages[page]);
         std::memcpy(line1, label, std::min<std::size_t>(std::strlen(label), columns));
         unsigned value = 0u;
@@ -842,6 +844,15 @@ void CKernel::updateDisplay() noexcept {
             case 10u: value = (mCurrentOperation.raw[9] & (mCurrentOperation.mode() == 0u ? 0x08u : 0x10u)) != 0u; break;
             case 11u: value = (mCurrentOperation.raw[9] & (mCurrentOperation.mode() == 0u ? 0x10u : 0x20u)) != 0u; break;
             case 12u: value = mPerformance.chorusEnabled ? 1u : 0u; break;
+            case 13u: value = mCurrentOperation.mode(); break;
+            case 14u: value = mPerformance.performanceTone2; break;
+            case 15u: value = mCurrentOperation.mode() == 1u ? mCurrentOperation.raw[13] : mCurrentOperation.raw[16]; break;
+            case 16u: value = mCurrentOperation.mode() == 1u ? mCurrentOperation.raw[14] : mCurrentOperation.raw[17]; break;
+            case 17u: value = mCurrentOperation.raw[13]; break;
+            case 18u: value = (mCurrentOperation.raw[15] >> 4u) * 15u + (mCurrentOperation.raw[15] & 0x0Fu) - 1u; break;
+            case 19u: value = mCurrentOperation.raw[16] & 0x3Fu; break;
+            case 20u: value = mCurrentOperation.raw[18] == 0x81u ? 1u : mCurrentOperation.raw[18] == 0x82u ? 2u : 0u; break;
+            case 21u: value = mCurrentOperation.raw[19] == 0x81u ? 1u : mCurrentOperation.raw[19] == 0x82u ? 2u : 0u; break;
             default: break;
             }
         }
@@ -853,6 +864,20 @@ void CKernel::updateDisplay() noexcept {
             std::snprintf(label, sizeof(label), "%03u/128", value);
         else if (page == 6u || page == 9u || page == 10u || page == 11u || page == 12u)
             std::snprintf(label, sizeof(label), "%s", value ? "ON" : "OFF");
+        else if (page == 13u)
+            std::snprintf(label, sizeof(label), "%s", value == 1u ? "TONE MIX" : value == 2u ? "KEY SPLIT" : "NORMAL");
+        else if (page == 14u)
+            std::snprintf(label, sizeof(label), "%02u/64", value);
+        else if (page == 15u || page == 16u)
+            std::snprintf(label, sizeof(label), "%02u/15", value);
+        else if (page == 17u)
+            std::snprintf(label, sizeof(label), "%02u", value);
+        else if (page == 18u)
+            std::snprintf(label, sizeof(label), "%02u/60", value);
+        else if (page == 19u)
+            std::snprintf(label, sizeof(label), "%s%u", (mCurrentOperation.raw[16] & 0x40u) ? "-" : "+", value);
+        else if (page == 20u || page == 21u)
+            std::snprintf(label, sizeof(label), "%s", value == 0u ? "0" : value == 1u ? "-12" : "-24");
         else
             std::snprintf(label, sizeof(label), "%u", value);
         std::memcpy(line2, label, std::min<std::size_t>(std::strlen(label), columns));
@@ -997,6 +1022,89 @@ void CKernel::adjustPerformanceParameter(int direction) noexcept {
         }
         break;
     }
+    case 13u: {
+        const std::uint8_t previousMode = mCurrentOperation.mode();
+        const std::uint8_t nextMode = static_cast<std::uint8_t>((previousMode + 1u) % 3u);
+        mPerformance.performanceMode = nextMode;
+        if (nextMode != 0u &&
+            (mPerformance.performanceTone2 < 1u || mPerformance.performanceTone2 > 64u ||
+             !mSynth.hasProgram(static_cast<std::uint8_t>(mPerformance.performanceTone2 - 1u)))) {
+            for (std::uint8_t candidate = 0u; candidate < 64u; ++candidate) {
+                if (candidate != mSynth.currentProgram() && mSynth.hasProgram(candidate)) {
+                    mPerformance.performanceTone2 = static_cast<std::uint8_t>(candidate + 1u);
+                    break;
+                }
+            }
+        }
+        minicz::CZ1OperationMemory converted{};
+        if (!captureOperationMemory(converted)) {
+            mPerformance.performanceMode = previousMode;
+            return;
+        }
+        for (unsigned i = 1u; i <= 8u; ++i) converted.raw[i] = op[i];
+        if (!converted.valid() || !applyOperationMemory(converted)) {
+            mPerformance.performanceMode = previousMode;
+            return;
+        }
+        mCurrentOperation = converted;
+        commitPerformanceEdit();
+        updateDisplay();
+        return;
+    }
+    case 14u: {
+        const int current = static_cast<int>(mPerformance.performanceTone2);
+        for (int step = 1; step <= 64; ++step) {
+            int candidate = (current - 1 + (direction > 0 ? step : -step) + 64) % 64;
+            if (candidate != static_cast<int>(mSynth.currentProgram()) &&
+                mSynth.hasProgram(static_cast<std::uint8_t>(candidate))) {
+                mPerformance.performanceTone2 = static_cast<std::uint8_t>(candidate + 1);
+                if (mCurrentOperation.mode() == 1u) op[12] = static_cast<std::uint8_t>(64u + candidate);
+                else if (mCurrentOperation.mode() == 2u) op[15] = static_cast<std::uint8_t>(64u + candidate);
+                break;
+            }
+        }
+        break;
+    }
+    case 15u:
+        if (mCurrentOperation.mode() == 1u) op[13] = static_cast<std::uint8_t>(std::max(1u, bounded(op[13], 15u)));
+        else if (mCurrentOperation.mode() == 2u) op[16] = static_cast<std::uint8_t>(std::max(1u, bounded(op[16], 15u)));
+        else return;
+        break;
+    case 16u:
+        if (mCurrentOperation.mode() == 1u) op[14] = static_cast<std::uint8_t>(std::max(1u, bounded(op[14], 15u)));
+        else if (mCurrentOperation.mode() == 2u) op[17] = static_cast<std::uint8_t>(std::max(1u, bounded(op[17], 15u)));
+        else return;
+        break;
+    case 17u:
+        if (mCurrentOperation.mode() != 2u) return;
+        op[13] = static_cast<std::uint8_t>(std::max(1u, std::min(60u, bounded(op[13], 60u))));
+        break;
+    case 18u: {
+        if (mCurrentOperation.mode() != 1u) return;
+        unsigned fine = (op[15] >> 4u) * 15u + (op[15] & 0x0Fu) - 1u;
+        fine = direction > 0 ? std::min(60u, fine + 1u) : (fine == 0u ? 0u : fine - 1u);
+        const unsigned encodedFine = fine + 1u;
+        op[15] = static_cast<std::uint8_t>(((encodedFine / 15u) << 4u) | (encodedFine % 15u));
+        break;
+    }
+    case 19u: {
+        if (mCurrentOperation.mode() != 1u) return;
+        int coarse = static_cast<int>(op[16] & 0x3Fu);
+        if (op[16] & 0x40u) coarse = -coarse;
+        coarse += direction;
+        if (coarse < -47) coarse = -47;
+        if (coarse > 47) coarse = 47;
+        op[16] = static_cast<std::uint8_t>((coarse < 0 ? 0x40u : 0u) | (coarse < 0 ? -coarse : coarse));
+        break;
+    }
+    case 20u: case 21u: {
+        if (mCurrentOperation.mode() != 2u) return;
+        std::uint8_t& shift = op[mEditorPage == 20u ? 18u : 19u];
+        int value = shift == 0x81u ? 1 : shift == 0x82u ? 2 : 0;
+        value = (value + direction + 3) % 3;
+        shift = value == 1 ? 0x81u : value == 2 ? 0x82u : 0u;
+        break;
+    }
     default: return;
     }
     if (!mCurrentOperation.valid()) return;
@@ -1044,7 +1152,7 @@ void CKernel::pollControls() noexcept {
     if (!pressed && mButtonWasPressed && !mLongPressHandled &&
         now - mLastButtonTick >= 200000u) {
         if (mPerformanceEditMode) {
-            mEditorPage = static_cast<std::uint8_t>((mEditorPage + 1u) % 13u);
+            mEditorPage = static_cast<std::uint8_t>((mEditorPage + 1u) % 22u);
             updateDisplay();
         } else if (mVolumeEditMode) {
             mVolumeEditMode = false;
