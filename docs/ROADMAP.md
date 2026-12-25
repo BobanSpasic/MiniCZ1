@@ -56,8 +56,7 @@
 - [ ] Voice dump encode, transfer sequencing and physical-device round-trip tests.
 - [x] 64-slot user tone bank binary serialization with version, validity map, selected-program metadata and CRC32; host round-trip/corruption and v1-compatibility tests, plus native-tone validation on store and restore.
 - [x] Portable 64-slot operation-memory bank with the native 20-byte NORMAL/TONE MIX/KEY SPLIT record layouts and CRC-protected SD persistence; selected slot can be captured from INI and recalled at startup.
-- [x] Direct 0x31 operation-memory SysEx 20-byte nibble codec and selected-slot receive/persistence path.
-- [ ] SEND/RECEIVE REQUEST 3 sequencing, bulk 64-slot transfer, interactive panel editing, full 128-slot cartridge/internal mapping and standalone import/export tooling.
+- [ ] Identify and implement the native operation-memory SysEx data frame and SEND/RECEIVE REQUEST 3 sequencing, bulk 64-slot transfer, interactive panel editing, full 128-slot cartridge/internal mapping and standalone import/export tooling.
 - [ ] Validate against a physical CZ-1 or known-good user-supplied SysEx corpus.
 
 ## Milestone 3 — Circle / Raspberry Pi 4
