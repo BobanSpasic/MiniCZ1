@@ -29,7 +29,7 @@
 - [x] Integrate single-line, dual-line and duplicated-line voice modes with separate phase and envelope state; validate all native mode semantics against CZ-1.
 - [ ] Ring/noise modulation and CZ performance modes.
 - [ ] Chorus and output conditioning.
-- [ ] Velocity, aftertouch, CZ operation memories and deeper controller mapping; the initial 64-slot user tone bank is implemented in volatile RAM.
+- [ ] Velocity, aftertouch, CZ operation memories and deeper controller mapping; the initial 64-slot user tone bank and CRC-protected SD persistence are implemented; full CZ operation-memory semantics remain pending.
 - [ ] Regression tests against documented reference vectors.
 
 ## Milestone 2 — MIDI and compatibility
