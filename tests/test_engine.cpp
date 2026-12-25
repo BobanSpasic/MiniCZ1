@@ -348,6 +348,34 @@ int main() {
     require(vibratoDifference > 0.01f,
             "native CZ vibrato rate and depth alter the rendered pitch");
 
+    auto renderModWheel = [](std::uint8_t wheel) {
+        minicz::CZ1Tone tone{};
+        tone.raw[0] = 0u;
+        tone.raw[4] = 0x04u; // Saw vibrato; CC1 scales its programmed depth.
+        tone.raw[9] = 0x00u;
+        tone.raw[10] = 0x20u;
+        tone.raw[13] = 0x01u;
+        tone.raw[54] = 1u; tone.raw[55] = 0x7Fu; tone.raw[56] = 0x80u;
+        tone.raw[37] = 1u; tone.raw[38] = 0x7Fu; tone.raw[39] = 0xFFu;
+        tone.raw[20] = 1u; tone.raw[21] = 0x7Fu; tone.raw[22] = 0xFFu;
+        tone.raw[23] = 0x7Fu; tone.raw[24] = 0u;
+        minicz::Voice voice;
+        voice.setSampleRate(48000.0f);
+        voice.setTone(tone);
+        voice.setModulationWheel(static_cast<float>(wheel) / 127.0f);
+        voice.noteOn(60u, 1.0f);
+        std::array<float, 1024> samples{};
+        for (auto& sample : samples) sample = voice.process();
+        return samples;
+    };
+    const auto wheelOff = renderModWheel(0u);
+    const auto wheelFull = renderModWheel(127u);
+    float modWheelDifference = 0.0f;
+    for (std::size_t i = 0; i < wheelOff.size(); ++i)
+        modWheelDifference += std::fabs(wheelOff[i] - wheelFull[i]);
+    require(modWheelDifference > 0.01f,
+            "MIDI modulation wheel increases native patch vibrato depth");
+
     auto renderNativeModulation = [](std::uint8_t mode) {
         minicz::CZ1Tone tone{};
         tone.raw[0] = 3u; // Both physical lines.
@@ -534,6 +562,30 @@ int main() {
             "MIDI volume and expression retain an audible output path");
     require(halfVolume < fullLevel && halfExpression < fullLevel,
             "MIDI CC7 volume and CC11 expression attenuate the synth output");
+
+    auto renderSynthModWheel = [](std::uint8_t wheel) {
+        minicz::CZ1Tone tone{};
+        tone.raw[0] = 0u;
+        tone.raw[4] = 0x04u;
+        tone.raw[9] = 0x00u; tone.raw[10] = 0x20u; tone.raw[13] = 0x01u;
+        tone.raw[54] = 1u; tone.raw[55] = 0x7Fu; tone.raw[56] = 0x80u;
+        tone.raw[37] = 1u; tone.raw[38] = 0x7Fu; tone.raw[39] = 0xFFu;
+        tone.raw[20] = 1u; tone.raw[21] = 0x7Fu; tone.raw[22] = 0xFFu;
+        tone.raw[23] = 0x7Fu; tone.raw[24] = 0u;
+        minicz::Synth wheelSynth;
+        wheelSynth.setSampleRate(48000.0f);
+        wheelSynth.setTone(tone);
+        wheelSynth.setModulationWheel(wheel);
+        wheelSynth.noteOn(60u, 110u);
+        float energy = 0.0f;
+        for (unsigned i = 0; i < 1024u; ++i)
+            energy += std::fabs(wheelSynth.process());
+        return energy;
+    };
+    const float wheelZeroEnergy = renderSynthModWheel(0u);
+    const float wheelFullEnergy = renderSynthModWheel(127u);
+    require(wheelZeroEnergy > 0.0f && wheelFullEnergy > 0.0f,
+            "MIDI modulation wheel preserves native voice output");
 
     std::cout << "MiniCZ1 engine smoke tests passed\n";
     return 0;
