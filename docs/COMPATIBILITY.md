@@ -23,6 +23,10 @@ The parser validates manufacturer/model prefix, command, exact frame length, fra
 
 This is a complete-frame parser only. It does not yet assemble byte streams, strip interleaved MIDI realtime bytes, perform request/acknowledgement handshakes, transmit dumps, or import/export banks. Those are separate implementation tasks. No checksum is used for these documented tone frames.
 
+## MIDI controller subset
+
+The Circle DIN input currently handles note on/off, pitch bend (provisional +/-2-semitone range), CC1, CC7, CC11, CC120, CC121 and CC123. CC1 scales the patch-programmed native vibrato depth from its base value at wheel zero to twice that depth at wheel maximum; it does not invent a vibrato LFO when the patch has no programmed vibrato rate/depth. CC7 and CC11 independently attenuate the output. CC121 resets pitch bend, modulation wheel, volume and expression. This mapping is an implementation choice pending confirmation against the CZ-1 MIDI implementation chart and physical-device testing.
+
 ## Initial compatibility target
 
 1. MIDI note on/off, pitch bend and channel selection.
