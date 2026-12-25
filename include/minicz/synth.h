@@ -35,6 +35,9 @@ public:
     void clearTone() noexcept;
     void setPitchBend(float semitones) noexcept;
     void setModulationWheel(std::uint8_t value) noexcept;
+    void setAftertouchParameters(std::uint8_t modulationDepth, std::uint8_t amplitudeRange) noexcept;
+    void setChannelAftertouch(std::uint8_t value) noexcept;
+    void setPolyAftertouch(std::uint8_t note, std::uint8_t value) noexcept;
     void setMidiVolume(std::uint8_t value) noexcept;
     void setMidiExpression(std::uint8_t value) noexcept;
     void setMasterVolume(std::uint8_t value) noexcept;
@@ -69,6 +72,10 @@ private:
     std::uint32_t ageCounter_ = 0;
     float pitchBendSemitones_ = 0.0f;
     float modulationWheel_ = 0.0f;
+    float channelAftertouch_ = 0.0f;
+    std::array<float, 128> polyAftertouch_{};
+    std::uint8_t aftertouchModulationDepth_ = 50u;
+    std::uint8_t aftertouchAmplitudeRange_ = 0u;
     float midiVolume_ = 1.0f;
     float midiExpression_ = 1.0f;
     float masterVolume_ = 1.0f;
