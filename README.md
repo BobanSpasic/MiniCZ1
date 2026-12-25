@@ -91,18 +91,6 @@ The Circle image reads `minidexed.ini` first as a base hardware configuration, t
 | `MIDIInputEnabled` | `1` | Enable/disable DIN MIDI input |
 | `SysExEnabled` | `1` | Enable/disable CZ tone SysEx reception |
 | `ToneBankEnabled` | `1` | Load/save the 64-slot `minicz1.bank` file on the SD-card root; a `.bak` recovery copy is maintained |
-| `ChorusEnabled` | `0` | Enable the software stereo chorus approximation |
-| `ChorusRate` | `34` | Chorus LFO rate, 0–127 (approximately 0.1–2.0 Hz) |
-| `ChorusDepth` | `64` | Chorus delay modulation depth, 0–127 (up to 6 ms) |
-| `ChorusMix` | `45` | Wet mix, 0–127 (up to 50% wet) |
-| `PerformanceMode` | `normal` | `normal`, `tonemix` or `keysplit`; two-tone modes require a populated second program |
-| `PerformanceTone2` | `2` | 1-based tone-bank slot for the second sound engine (1–64) |
-| `SplitPoint` | `24` | CZ-1 keyboard split number (1–60; mapped from the instrument's low C1 key) |
-| `Tone1Level` / `Tone2Level` | `15` / `15` | Independent sound-engine levels, CZ-1 scale 1–15 |
-| `Tone1Enabled` / `Tone2Enabled` | `1` / `1` | Enable or mute each side of Tone Mix / Key Split |
-| `AfterTouchModDepth` | `50` | Channel/poly pressure modulation depth, 0–99 |
-| `AfterTouchAmpRange` | `0` | Pressure-controlled amplitude range, 0–15 |
-| `LowerSustainEnabled` / `UpperSustainEnabled` | `1` / `1` | Independent sustain pedal enable for Key Split zones |
 | `OperationMemoryEnabled` | `1` | Load/save the 64-slot `minicz1.ops` file on the SD-card root |
 | `OperationMemorySlot` | `1` | Selected operation-memory slot, 1–64 |
 | `OperationMemoryWrite` | `0` | Set to `1` to initialize/overwrite the selected slot with neutral operation-memory defaults at startup; return to `0` to recall saved data |
