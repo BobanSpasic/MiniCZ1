@@ -546,6 +546,30 @@ int main() {
     require(ringMuteDifference > 0.01f,
             "uPD933 output bit leaves the ring product when ring is enabled");
 
+    auto renderSingleLineMuteBit = [](bool mutePrevious) {
+        minicz::CZ1Tone tone{};
+        tone.raw[0] = 0u; // Line A only.
+        tone.raw[15] = mutePrevious ? 0x04u : 0u;
+        tone.raw[54] = 1u; tone.raw[55] = 0x7Fu; tone.raw[56] = 0x80u;
+        tone.raw[37] = 1u; tone.raw[38] = 0x7Fu; tone.raw[39] = 0xFFu;
+        tone.raw[20] = 1u; tone.raw[21] = 0x7Fu; tone.raw[22] = 0xFFu;
+        tone.raw[23] = 0x7Fu; tone.raw[24] = 0u;
+        minicz::Voice voice;
+        voice.setSampleRate(48000.0f);
+        voice.setTone(tone);
+        voice.noteOn(60u, 1.0f);
+        std::array<float, 128> output{};
+        for (auto& sample : output) sample = voice.process();
+        return output;
+    };
+    const auto singleLineNormal = renderSingleLineMuteBit(false);
+    const auto singleLineMute = renderSingleLineMuteBit(true);
+    float singleLineMuteError = 0.0f;
+    for (std::size_t i = 0; i < singleLineNormal.size(); ++i)
+        singleLineMuteError += std::fabs(singleLineNormal[i] - singleLineMute[i]);
+    require(singleLineMuteError < 1.0e-6f,
+            "uPD933 subtract-previous bit does not silence a single active line");
+
     // MIDI pitch bend is applied to active voices and inherited by newly allocated voices.
     auto renderPitchBend = [](float bend) {
         minicz::Voice bendVoice;
