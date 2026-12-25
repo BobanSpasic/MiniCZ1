@@ -108,7 +108,7 @@ CStdlibApp::TShutdownMode CKernel::Run() {
                                          mChunkWords);
     }
     if (!mSound->AllocateQueueFrames((mChunkWords / 2u) * 4u)) {
-        mLogger.Write(GetKernelName(), LogPanic, "Cannot allocate PWM audio queue");
+        mLogger.Write(GetKernelName(), LogPanic, "Cannot allocate audio queue");
         delete mSound;
         mSound = nullptr;
         delete mDINSerial;
@@ -135,18 +135,21 @@ CStdlibApp::TShutdownMode CKernel::Run() {
     }
 
     if (!mSound->Start()) {
-        mLogger.Write(GetKernelName(), LogPanic, "Cannot start PWM audio");
+        mLogger.Write(GetKernelName(), LogPanic, "Cannot start audio output");
         delete mSound;
         mSound = nullptr;
         delete mDINSerial;
         mDINSerial = nullptr;
+        delete mI2CMaster;
+        mI2CMaster = nullptr;
         return ShutdownHalt;
     }
-    mLogger.Write(GetKernelName(), LogNotice, "PWM stereo audio running");
+    mLogger.Write(GetKernelName(), LogNotice, "%s stereo audio running",
+                  mConfig.audioDevice == minicz::AudioDevice::I2S ? "I2S" : "PWM");
     while (mSound->IsActive()) {
         pollDINMidiInput();
-        while (mSound->GetQueueFramesAvail() + FramesPerBlock <= QueueFrames) {
-            for (unsigned i = 0; i < FramesPerBlock; ++i) {
+        while (mSound->GetQueueFramesAvail() + (mChunkWords / 2u) <= (mChunkWords * 2u)) {
+            for (unsigned i = 0; i < (mChunkWords / 2u); ++i) {
                 const float sample = mSynth.process();
                 const float bounded = std::isfinite(sample)
                     ? (sample < -1.0f ? -1.0f : sample > 1.0f ? 1.0f : sample)
@@ -156,7 +159,8 @@ CStdlibApp::TShutdownMode CKernel::Run() {
                 mPcm[2u * i + left] = pcm;
                 mPcm[2u * i + (left ^ 1u)] = pcm;
             }
-            if (mSound->Write(mPcm, sizeof(mPcm)) != static_cast<int>(sizeof(mPcm)))
+            if (mSound->Write(mPcm, mChunkWords * sizeof(std::int16_t)) !=
+                static_cast<int>(mChunkWords * sizeof(std::int16_t)))
                 break;
         }
     }
