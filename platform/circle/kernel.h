@@ -36,6 +36,8 @@ private:
     void updateDisplay() noexcept;
     void stepProgram(int direction) noexcept;
     void adjustMasterVolume(int direction) noexcept;
+    void adjustPerformanceParameter(int direction) noexcept;
+    void commitPerformanceEdit() noexcept;
 
     CSoundBaseDevice* mSound;
     CSerialDevice* mDINSerial;
@@ -61,6 +63,10 @@ private:
     } mPerformance;
     minicz::Synth mSynth;
     minicz::CZ1OperationMemoryBank mOperationBank;
+    minicz::CZ1OperationMemory mCurrentOperation;
+    bool mHasCurrentOperation;
+    bool mPerformanceEditMode;
+    std::uint8_t mEditorPage;
     unsigned mChunkWords;
     int mEncoderState;
     int mEncoderAccumulator;
