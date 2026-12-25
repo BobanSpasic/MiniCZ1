@@ -25,7 +25,8 @@ void Synth::setTone(const CZ1Tone& tone) noexcept {
     tone_ = tone;
     hasTone_ = true;
     programBank_.set(currentProgram_, tone);
-    for (auto& voice : voices_) voice.setTone(tone_);
+    const std::size_t end = performanceMode_ == CZ1PerformanceMode::Normal ? VoiceCount : VoiceCount / 2u;
+    for (std::size_t i = 0; i < end; ++i) voices_[i].setTone(tone_);
 }
 
 bool Synth::storeProgramTone(std::uint8_t program, const CZ1Tone& tone) noexcept {
@@ -40,12 +41,56 @@ bool Synth::selectProgram(std::uint8_t program) noexcept {
     currentProgram_ = program;
     programBank_.setSelectedProgram(program);
     hasTone_ = true;
-    for (auto& voice : voices_) voice.setTone(tone_);
+    const std::size_t end = performanceMode_ == CZ1PerformanceMode::Normal ? VoiceCount : VoiceCount / 2u;
+    for (std::size_t i = 0; i < end; ++i) voices_[i].setTone(tone_);
     return true;
 }
 
 bool Synth::hasProgram(std::uint8_t program) const noexcept {
     return programBank_.has(program);
+}
+
+bool Synth::copyProgramTone(std::uint8_t program, CZ1Tone& tone) const noexcept {
+    return programBank_.get(program, tone);
+}
+
+bool Synth::setSecondaryTone(const CZ1Tone& tone) noexcept {
+    if (!tone.validNative()) return false;
+    secondaryTone_ = tone;
+    hasSecondaryTone_ = true;
+    if (performanceMode_ != CZ1PerformanceMode::Normal) {
+        for (std::size_t i = VoiceCount / 2u; i < VoiceCount; ++i)
+            voices_[i].setTone(secondaryTone_);
+    }
+    return true;
+}
+
+bool Synth::setPerformance(CZ1PerformanceMode mode, std::uint8_t splitPoint,
+                           std::uint8_t level1, std::uint8_t level2,
+                           bool tone1Enabled, bool tone2Enabled) noexcept {
+    if (mode != CZ1PerformanceMode::Normal && !hasSecondaryTone_) return false;
+    if (level1 < 1u || level1 > 15u || level2 < 1u || level2 > 15u)
+        return false;
+    if (mode == CZ1PerformanceMode::KeySplit &&
+        (splitPoint < 1u || splitPoint > 127u)) return false;
+
+    panic();
+    performanceMode_ = mode;
+    splitPoint_ = splitPoint;
+    tone1Gain_ = static_cast<float>(level1) / 15.0f;
+    tone2Gain_ = static_cast<float>(level2) / 15.0f;
+    tone1Enabled_ = tone1Enabled;
+    tone2Enabled_ = tone2Enabled;
+
+    if (mode == CZ1PerformanceMode::Normal) {
+        for (auto& voice : voices_) voice.setTone(tone_);
+    } else {
+        for (std::size_t i = 0; i < VoiceCount / 2u; ++i)
+            voices_[i].setTone(tone_);
+        for (std::size_t i = VoiceCount / 2u; i < VoiceCount; ++i)
+            voices_[i].setTone(secondaryTone_);
+    }
+    return true;
 }
 
 bool Synth::currentToneName(char* output, std::size_t capacity) const noexcept {
@@ -127,32 +172,47 @@ void Synth::setSustainPedal(bool pressed) noexcept {
 }
 
 void Synth::noteOn(std::uint8_t note, std::uint8_t velocity) noexcept {
-    if (velocity == 0) {
+    if (velocity == 0u) {
         noteOff(note);
         return;
     }
 
-    std::size_t selected = VoiceCount;
-    for (std::size_t i = 0; i < VoiceCount; ++i) {
-        if (!voices_[i].active()) {
-            selected = i;
-            break;
+    auto allocate = [this, note, velocity](std::size_t first, std::size_t last,
+                                           const CZ1Tone& selectedTone,
+                                           float gain) noexcept {
+        std::size_t selected = last;
+        for (std::size_t i = first; i < last; ++i) {
+            if (!voices_[i].active()) { selected = i; break; }
         }
-    }
-
-    if (selected == VoiceCount) {
-        selected = 0;
-        for (std::size_t i = 1; i < VoiceCount; ++i) {
-            if (age_[i] < age_[selected]) selected = i;
+        if (selected == last) {
+            selected = first;
+            for (std::size_t i = first + 1u; i < last; ++i)
+                if (age_[i] < age_[selected]) selected = i;
         }
-    }
+        voices_[selected].setParameters(parameters_);
+        voices_[selected].setPitchBend(pitchBendSemitones_);
+        voices_[selected].setModulationWheel(modulationWheel_);
+        voices_[selected].setOutputGain(gain);
+        voices_[selected].setTone(selectedTone);
+        voices_[selected].noteOn(note, static_cast<float>(velocity) / 127.0f);
+        age_[selected] = ++ageCounter_;
+    };
 
-    voices_[selected].setParameters(parameters_);
-    voices_[selected].setPitchBend(pitchBendSemitones_);
-    voices_[selected].setModulationWheel(modulationWheel_);
-    if (hasTone_) voices_[selected].setTone(tone_);
-    voices_[selected].noteOn(note, static_cast<float>(velocity) / 127.0f);
-    age_[selected] = ++ageCounter_;
+    if (performanceMode_ == CZ1PerformanceMode::ToneMix) {
+        if (tone1Enabled_)
+            allocate(0u, VoiceCount / 2u, tone_, tone1Gain_);
+        if (tone2Enabled_)
+            allocate(VoiceCount / 2u, VoiceCount, secondaryTone_, tone2Gain_);
+    } else if (performanceMode_ == CZ1PerformanceMode::KeySplit) {
+        if (note <= splitPoint_) {
+            if (tone1Enabled_)
+                allocate(0u, VoiceCount / 2u, tone_, tone1Gain_);
+        } else if (tone2Enabled_) {
+            allocate(VoiceCount / 2u, VoiceCount, secondaryTone_, tone2Gain_);
+        }
+    } else if (tone1Enabled_) {
+        allocate(0u, VoiceCount, tone_, tone1Gain_);
+    }
 }
 
 void Synth::noteOff(std::uint8_t note) noexcept {
