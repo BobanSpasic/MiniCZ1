@@ -81,6 +81,25 @@ int main() {
                 minicz::CZ1EnvelopeDomain::DCA, 28u, decodedHuman),
             "DCA level conversion identifies its unused machine-value gap");
 
+    minicz::CZ1Tone lineCopyTone{};
+    for (unsigned i = 0u; i < 57u; ++i) {
+        lineCopyTone.raw[14u + i] = static_cast<std::uint8_t>(i + 1u);
+        lineCopyTone.raw[71u + i] = static_cast<std::uint8_t>(200u - i);
+    }
+    lineCopyTone.raw[15] = static_cast<std::uint8_t>((lineCopyTone.raw[15] & 0xC3u) | 0x2Cu);
+    const std::uint8_t globalModulation = lineCopyTone.raw[15] & 0x3Cu;
+    require(minicz::copyCZ1ToneLine(lineCopyTone, 0u, 1u),
+            "CZ line copy accepts LINE 1 to LINE 2");
+    require(std::equal(lineCopyTone.raw.begin() + 14, lineCopyTone.raw.begin() + 71,
+                       lineCopyTone.raw.begin() + 71),
+            "CZ line copy duplicates all 57 native bytes");
+    require(minicz::copyCZ1ToneLine(lineCopyTone, 1u, 0u) &&
+            (lineCopyTone.raw[15] & 0x3Cu) == globalModulation,
+            "CZ LINE 2 to LINE 1 copy preserves global modulation/output bits");
+    require(!minicz::copyCZ1ToneLine(lineCopyTone, 0u, 0u) &&
+            !minicz::copyCZ1ToneLine(lineCopyTone, 2u, 0u),
+            "CZ line copy rejects identical or invalid line indices");
+
     // Casio's native vibrato display values map non-linearly to 16-bit machine values.
     for (std::uint8_t parameter = 0u; parameter < 3u; ++parameter) {
         const auto kind = static_cast<minicz::CZ1VibratoParameter>(parameter);
