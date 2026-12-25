@@ -2,7 +2,7 @@
 
 Bare-metal Casio CZ-1 Phase Distortion synthesizer for Raspberry Pi 4, using Circle.
 
-**Status: early development.** This repository is a clean, independent project. It does not modify or depend on MiniDexed or MiniRefaceDX.
+**Status: active prototype / not release-ready.** This is a clean, independent project. It does not modify or depend on MiniDexed or MiniRefaceDX.
 
 ## Goals
 
@@ -15,15 +15,28 @@ Bare-metal Casio CZ-1 Phase Distortion synthesizer for Raspberry Pi 4, using Cir
 
 ## Current implementation
 
-Current implementation is still an early but expanding prototype:
-- lossless 144-byte CZ-1 tone container, low-nibble-first Casio codec and hidden waveform/window/modulation control-word decoder;
-- complete-frame CZ-1 tone-dump parser for direct 0x30 and 0x20/0x21 transfer-response formats, including legacy 128-byte and native 144-byte payloads;
-- standalone uPD933 phase-transfer/window oscillator and native DCO/DCW/DCA envelope decoder/state machine;
-- fixed-capacity 16-voice prototype synth and a bounded MIDI byte-stream parser;
-- Circle Raspberry Pi 4 bare-metal target with PWM stereo audio queue, DIN UART MIDI note input and in-memory CZ SysEx reception;
-- host CMake tests plus Circle Pi 4 cross-build CI.
+The current codebase is an expanding prototype, not a complete CZ-1 implementation:
 
-The host regression suite has passed for the current engine increments. A Circle Pi 4 image has also been cross-built successfully; the newest MIDI/envelope integration is being rechecked in the Pi 4 workflow. This is **not yet a complete CZ-1 emulation or finished instrument**: native envelopes and oscillator stages are not fully integrated into the voice renderer, tone dumps are not yet applied or saved, USB MIDI, SysEx transmission/handshakes, display/editor, chorus, performance modes and physical hardware validation remain outstanding. See [the reference-engine analysis](docs/REFERENCE_ENGINE_ANALYSIS.md) and [the roadmap](docs/ROADMAP.md).
+- Lossless 144-byte native CZ tone container, low-nibble-first Casio codec and hidden waveform/window/modulation control-word decoder.
+- Direct 0x30 tone-dump parser and encoder for legacy 128-byte and native 144-byte payloads, with framing, length, nibble and native-field validation.
+- Standalone uPD933-derived phase-transfer/window oscillator and native DCO/DCW/DCA envelope decoder/state machine.
+- Six native envelope states integrated into the voice renderer, with provisional/calibration-pending mappings for pitch, phase distortion and amplitude.
+- Initial support for line modes, vibrato, detune, key follow, Noise-1 and Ring-1; other hidden modulation modes and hardware-accurate behavior remain incomplete.
+- Fixed-capacity 16-voice synth, MIDI byte-stream parser, note on/off, all-notes-off, panic and pitch bend (currently a provisional +/-2-semitone DIN mapping).
+- Circle Raspberry Pi 4 runtime with 48 kHz PWM stereo output, DIN UART MIDI input at 31.25 kbaud, direct tone-dump reception, and immediate application of a successfully parsed tone to the synth's in-memory voice state.
+- Host CMake regression tests and a Circle Pi 4 cross-build workflow.
+
+## Important limitations
+
+The project is **not yet a finished instrument**. In particular:
+
+- The 0x10/0x11 and 0x20/0x21 transfer request/acknowledgement state machine and voice-dump sequencing are not implemented. The current tone parser intentionally accepts only direct 0x30 payloads.
+- DIN MIDI transmit, USB MIDI host, controller/aftertouch mapping and physical CZ-1 round-trip testing are outstanding.
+- Tone banks, 64 user-tone/operation-memory management, SD-card persistence and import/export are outstanding.
+- Native DSP is not yet proven equivalent to the CZ-1 hardware. Ring/noise modes beyond the implemented initial paths, performance modes, chorus, output conditioning and audio comparison remain outstanding.
+- Display/editor, runtime configuration, physical Pi 4 boot/audio timing tests and hardware validation remain outstanding.
+
+See [the roadmap](docs/ROADMAP.md), [validation plan](docs/VALIDATION.md), [architecture](docs/ARCHITECTURE.md), and [reference-engine analysis](docs/REFERENCE_ENGINE_ANALYSIS.md) for implementation details and remaining work. Build success is not evidence of hardware compatibility or sound parity.
 
 ## Build and test (host)
 
@@ -33,11 +46,22 @@ cmake --build build --parallel
 ctest --test-dir build --output-on-failure
 ```
 
-## Raspberry Pi 4 firmware build\n\nThe Circle stdlib dependency is pinned in `circle-stdlib`. With the Arm GNU bare-metal AArch64 toolchain installed, initialize the nested dependencies and build the Pi 4 image:\n\n```sh\nbash scripts/init-circle-submodules.sh\nbash scripts/build-circle-pi4.sh\n```\n\nThe current Circle target is an early PWM audio-runtime milestone. It does not yet include MIDI input, tone storage, display/editor or the complete CZ-1 engine. The Pi 4 workflow is configured to cross-build and upload artifacts; physical boot/audio testing remains outstanding.\n\n## Project layout
+## Raspberry Pi 4 firmware build
+
+The Circle stdlib dependency is pinned in `circle-stdlib`. With the Arm GNU bare-metal AArch64 toolchain installed, initialize the nested dependencies and build the Pi 4 image:
+
+```sh
+bash scripts/init-circle-submodules.sh
+bash scripts/build-circle-pi4.sh
+```
+
+The firmware target is an early runtime milestone. Physical boot, MIDI I/O, audio timing and storage testing are still required.
+
+## Project layout
 
 - `include/minicz/` — portable public DSP interfaces
 - `src/engine/` — Phase Distortion synthesis implementation
-- `platform/circle/` — Circle/Raspberry Pi 4 bare-metal PWM audio runtime
+- `platform/circle/` — Circle/Raspberry Pi 4 bare-metal runtime
 - `tests/` — host-side deterministic tests
 - `docs/` — architecture, reference analysis, compatibility and hardware validation notes
 
@@ -48,7 +72,3 @@ The project is initially licensed under GPL-3.0-only. Any third-party code or as
 ## Hardware safety
 
 Raspberry Pi GPIO is 3.3 V only. Do not connect 5 V display pull-ups or external signals directly to GPIO. Use suitable level shifting and verify the audio output stage before connecting amplifiers.
-
-## Roadmap
-
-See [docs/ROADMAP.md](docs/ROADMAP.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/REFERENCE_ENGINE_ANALYSIS.md](docs/REFERENCE_ENGINE_ANALYSIS.md), and [docs/VALIDATION.md](docs/VALIDATION.md).
