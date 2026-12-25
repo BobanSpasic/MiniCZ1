@@ -354,8 +354,36 @@ void CKernel::midiEventHandler(void* context, const minicz::MidiEvent& event) no
                                     ? "144-byte native" : "128-byte legacy",
                                 parsed.channel + 1u);
         } else {
-            self->mLogger.Write(self->GetKernelName(), LogWarning,
-                                "Rejected unsupported/invalid CZ SysEx tone frame");
+            const minicz::CZ1OperationSysExResult operation =
+                minicz::CZ1SysEx::parseOperationMemoryDump(
+                    event.sysex, event.sysexLength);
+            if (operation.valid() &&
+                (self->mConfig.midiChannel == 0u ||
+                 operation.channel + 1u == self->mConfig.midiChannel) &&
+                self->mConfig.operationMemoryEnabled) {
+                const std::uint8_t slot = static_cast<std::uint8_t>(
+                    self->mConfig.operationMemorySlot - 1u);
+                if (self->mOperationBank.set(slot, operation.operation)) {
+                    self->mOperationBank.setSelectedSlot(slot);
+                    if (self->saveOperationMemory()) {
+                        self->mLogger.Write(self->GetKernelName(), LogNotice,
+                            "Received CZ-1 operation memory %u (mode %u, channel %u)",
+                            static_cast<unsigned>(slot + 1u),
+                            static_cast<unsigned>(operation.operation.mode()),
+                            static_cast<unsigned>(operation.channel + 1u));
+                    } else {
+                        self->mLogger.Write(self->GetKernelName(), LogWarning,
+                            "Operation memory %u received but SD save failed",
+                            static_cast<unsigned>(slot + 1u));
+                    }
+                } else {
+                    self->mLogger.Write(self->GetKernelName(), LogWarning,
+                        "Rejected invalid CZ-1 operation memory record");
+                }
+            } else {
+                self->mLogger.Write(self->GetKernelName(), LogWarning,
+                    "Rejected unsupported/invalid CZ SysEx tone or operation frame");
+            }
         }
     }
 }
