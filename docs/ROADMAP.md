@@ -54,8 +54,9 @@
 - [ ] USB MIDI host and broader CZ controller mapping.
 - [x] Implement direct 0x30 legacy/native tone SysEx encoding with strict format checks and round-trip tests.
 - [x] Separate direct tone payload parsing from 0x10/0x11 and 0x20/0x21 request/control messages; request/acknowledgement sequencing remains unimplemented.
-- [ ] Complete request/acknowledgement state machine, voice-dump sequencing and physical-device round-trip tests.
-- [x] Parse complete direct CZ-1 0x30 tone dumps (legacy 128-byte and native 144-byte payloads), with strict framing/length/nibble validation.
+- [x] Parse/encode slot-addressed legacy/native CZ receive-tone frames and store received tones in the requested internal program slot.
+- [ ] Complete request/acknowledgement state machine, SEND/RECEIVE REQUEST 3 operation-memory transfer, voice-dump sequencing and physical-device round-trip tests.
+- [x] Parse direct CZ-1 0x30 tone dumps and slot-addressed 0x20/0x21 receive frames (legacy 128-byte and native 144-byte payloads), with strict framing/slot/length/nibble validation.
 - [x] Load received CZ tone data into the polyphonic voice engine (first native-envelope playback integration; phase renderer and full parameter map remain pending).
 - [x] Preserve raw hidden waveform/window/modulation fields in the tone container; apply all native tone fields to the renderer remains unfinished.
 - [ ] Voice dump encode, transfer sequencing and physical-device round-trip tests.
