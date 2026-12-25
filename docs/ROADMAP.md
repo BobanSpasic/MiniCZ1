@@ -44,6 +44,7 @@
 - [x] Add a 16-character printable-ASCII tone-name editor backed by the native tone name bytes.
 - [x] Expose per-line DCO/DCW/DCA velocity sensitivity, DCW/DCA key follow and DCA attenuation controls without disturbing adjacent envelope/end bits.
 - [x] Implement and exhaustively test the published DCO/DCW/DCA envelope rate/level human-to-machine and machine-to-human integer conversions, including extended DCA rate and DCO level ranges; expose human values in the panel editor.
+- [x] Port the native CZ vibrato delay/rate/depth panel-to-machine conversion from the Melodee CZ editor; expose 0–99 values in the MiniCZ1 panel and test all 300 values plus published known vectors.
 - [ ] Add verified conversion for remaining native tone fields; validate panel navigation on physical hardware.
 - [ ] Calibrate the CZ-1 portamento/glide time-unit-to-milliseconds curve and SOLO/legato behavior against hardware; native SysEx request/response transfer and physical round-trip validation remain.
 - [ ] Regression tests against documented reference vectors.
