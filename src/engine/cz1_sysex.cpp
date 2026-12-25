@@ -89,4 +89,37 @@ CZ1SysExResult CZ1SysEx::parseToneDump(const std::uint8_t* m,
     return result;
 }
 
+bool CZ1SysEx::encodeToneDump(const CZ1Tone& tone, std::uint8_t channel,
+                              CZ1SysExFormat format, std::uint8_t command,
+                              std::uint8_t* output, std::size_t capacity,
+                              std::size_t& written) noexcept {
+    written = 0u;
+    if (!output || channel > 15u) return false;
+    const bool native = format == CZ1SysExFormat::Native144;
+    if (native && !tone.validNative()) return false;
+    if (command != 0x30u &&
+        !((command == 0x20u && !native) || (command == 0x21u && native)))
+        return false;
+
+    const std::size_t rawBytes = native ? CZ1Tone::Size : CZ1Tone::DataBytes;
+    const std::size_t nibbleBytes = rawBytes * 2u;
+    const std::size_t dataOffset = command == 0x30u ? 6u : 7u;
+    const std::size_t frameSize = dataOffset + nibbleBytes + 1u;
+    if (capacity < frameSize) return false;
+
+    output[0] = 0xF0u;
+    output[1] = 0x44u;
+    output[2] = 0x00u;
+    output[3] = 0x00u;
+    output[4] = static_cast<std::uint8_t>(0x70u | channel);
+    output[5] = command;
+    if (command != 0x30u) output[6] = 0x60u;
+    if (!CZ1NibbleCodec::encode(tone.raw.data(), rawBytes,
+                                output + dataOffset, capacity - dataOffset))
+        return false;
+    output[frameSize - 1u] = 0xF7u;
+    written = frameSize;
+    return true;
+}
+
 } // namespace minicz
