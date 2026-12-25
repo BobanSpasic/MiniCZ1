@@ -128,7 +128,15 @@ float CZ1PhaseDistortionOscillator::process() noexcept {
     const std::uint16_t pos = static_cast<std::uint16_t>(m_phase >> 21u);
     const bool second = m_control.line2Enabled && ((m_phase & 0x80000000u) != 0);
     const CZ1Wave wave = second ? m_control.line2 : m_control.line1;
-    const std::uint16_t dcw = static_cast<std::uint16_t>(m_dcw);
+    // MAME's uPD933 update_pitch_step() limits DCW as pitch rises:
+    // dcw_limit = 0x400 - min(0x400, pitch_step >> (PITCH_SHIFT - 2)).
+    // With the chip's 40 kHz phase accumulator this is approximately
+    // 1024 - frequency * 0.2048. It prevents narrow phase windows from
+    // collapsing at high pitches and reduces aliasing.
+    const auto pitchDcwLimit = static_cast<std::uint16_t>(
+        1024.0f - std::min(1024.0f, m_frequencyHz * 0.2048f));
+    const std::uint16_t dcw = std::min(
+        static_cast<std::uint16_t>(m_dcw), pitchDcwLimit);
     const std::uint16_t pivot = static_cast<std::uint16_t>(0x400u - dcw);
     const std::uint16_t phase = phaseTransfer(wave, pos, pivot, dcw);
     const std::uint16_t window = windowTransfer(m_control.window, pos);
