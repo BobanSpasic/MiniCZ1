@@ -16,6 +16,7 @@ struct RuntimeConfig {
     std::uint8_t midiChannel = 0;
     std::uint8_t masterVolume = 64;
     bool channelsSwapped = false;
+    std::uint8_t dacI2cAddress = 0;
     bool midiInputEnabled = true;
     bool sysexEnabled = true;
 };
