@@ -26,6 +26,7 @@ private:
     void pollDINMidiInput() noexcept;
     void loadRuntimeConfig() noexcept;
     void loadToneBank() noexcept;
+    void loadToneSysExBank() noexcept;
     bool saveToneBank() noexcept;
     void loadOperationMemory() noexcept;
     bool saveOperationMemory() noexcept;
