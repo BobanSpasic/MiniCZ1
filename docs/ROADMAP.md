@@ -16,15 +16,15 @@
 - [ ] Validate native tone bytes and editor-value conversion, retaining raw machine values separately from 0–99 editor values.
 - [x] Decode DCO, DCW and DCA envelopes with native rate/target domains and sample-rate scaling.
 - [x] Integrate six native DCO/DCW/DCA envelope states into the voice path; native control domains currently drive the prototype oscillator and need renderer calibration.
-- [x] uPD933 phase transfer functions and independent phase-window behavior (host oscillator stage; not yet integrated into full voices).
+- [x] uPD933 phase transfer functions and independent phase-window behavior integrated into native voice lines; continuous fp32 phase, modulation and hardware calibration remain unfinished.
 - [x] Implement all eight raw waveform transfer codes, including Null, Resonance/Multi-Sine and Pulse2.
 - [x] Implement all eight window codes, including DoubleSaw aliases, independently of waveform selection.
 - [x] Preserve and render all 512 waveform1/waveform2/window combinations in host regression tests.
 - [ ] Classify redundant/reverse-equivalent results across the 512 combinations.
-- [ ] Implement hidden ring/noise modulation codes and special product-only output mode.
-- [ ] Nonlinear DCA response and velocity/level behavior.
+- [ ] Complete hidden ring/noise modulation codes and special product-only output mode (Ring-1 and product-only path are integrated provisionally; Noise-1/2 are rough approximations and Ring-2/3 need exact topology).
+- [x] Integrate the uPD933 logarithmic DCA transfer table and attenuation/velocity sensitivity in the voice output path (key-follow/rate and calibration remain).
 - [ ] Key follow, detune and vibrato.
-- [ ] Two-line modes and independent line state.
+- [x] Integrate single-line, dual-line and duplicated-line voice modes with separate phase and envelope state; validate all native mode semantics against CZ-1.
 - [ ] Ring/noise modulation and CZ performance modes.
 - [ ] Chorus and output conditioning.
 - [ ] Velocity, aftertouch, pitch/modulation wheels, 64 user tones and 64 operation memories.
