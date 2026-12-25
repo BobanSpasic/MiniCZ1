@@ -9,6 +9,7 @@
 #include <circle/gpiopin.h>
 #include <display/hd44780device.h>
 #include "minicz/config.h"
+#include "minicz/audio_output.h"
 #include "minicz/midi_parser.h"
 #include "minicz/cz1_sysex.h"
 #include "minicz/cz1_vibrato.h"
@@ -83,4 +84,7 @@ private:
     u64 mButtonDownTick;
     u64 mLastButtonTick;
     int16_t mPcm[MaxChunkWords];
+    minicz::AudioOutputStats mAudioStats;
+    std::uint64_t mLoggedClippedSamples = 0;
+    std::uint64_t mLoggedNonFiniteSamples = 0;
 };
