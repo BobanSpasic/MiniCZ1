@@ -79,6 +79,15 @@ int main() {
     invalid = split;
     invalid.raw[18] = 0x80u;
     require(!invalid.valid(), "reject unsupported Key Split lower octave code");
+    invalid = normal;
+    invalid.raw[2] = 2u;
+    require(!invalid.valid(), "reject invalid portamento sweep flag");
+    invalid = normal;
+    invalid.raw[4] = 0x4Du;
+    require(!invalid.valid(), "reject glide-note offset outside CZ-1 range");
+    invalid = normal;
+    invalid.raw[9] = 0x20u;
+    require(!invalid.valid(), "reject reserved NORMAL effect flag bits");
     require(!bank.set(64u, normal), "reject operation slot outside 64-slot bank");
 
     bank.setSelectedSlot(63u);
