@@ -21,8 +21,8 @@
 - [x] Implement all eight window codes, including DoubleSaw aliases, independently of waveform selection.
 - [x] Preserve and render all 512 waveform1/waveform2/window combinations in host regression tests.
 - [ ] Classify redundant/reverse-equivalent results across the 512 combinations.
-- [ ] Complete hidden ring/noise modulation codes and special product-only output mode (Ring-1 and product-only path are integrated provisionally; Noise-1/2 are rough approximations and Ring-2/3 need exact topology).
-- [x] Integrate the uPD933 logarithmic DCA transfer table and attenuation/velocity sensitivity in the voice output path (key-follow/rate and calibration remain).
+- [ ] Complete hidden ring/noise modulation codes and special product-only output mode (Ring-1 product path and Noise-1 phase-rate perturbation now follow the Melodee reference; Noise-2 and Ring-2/3 remain unresolved).
+- [x] Integrate the uPD933 logarithmic DCA transfer table, attenuation/velocity sensitivity and key-follow rate scaling in the voice output path (hardware calibration remains).
 - [ ] Key follow, detune and vibrato.
 - [x] Integrate single-line, dual-line and duplicated-line voice modes with separate phase and envelope state; validate all native mode semantics against CZ-1.
 - [ ] Ring/noise modulation and CZ performance modes.
