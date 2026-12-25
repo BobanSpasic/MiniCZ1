@@ -6,6 +6,7 @@
 namespace minicz {
 
 void Synth::setSampleRate(float sampleRate) noexcept {
+    if (std::isfinite(sampleRate) && sampleRate > 1.0f) sampleRate_ = sampleRate;
     for (auto& voice : voices_) voice.setSampleRate(sampleRate);
     if (std::isfinite(sampleRate) && sampleRate > 1.0f) {
         for (auto* state : {&chorus_, &chorusTone2_}) {
@@ -155,6 +156,18 @@ void Synth::setPerformancePitchOffsets(float tone1Semitones,
     }
 }
 
+void Synth::setPitchEffects(bool portamentoEnabled, std::uint8_t portamentoTime,
+                            bool portamentoSweep, bool glideEnabled,
+                            std::int8_t glideNote, std::uint8_t glideTime) noexcept {
+    portamentoEnabled_ = portamentoEnabled;
+    portamentoTime_ = std::min<std::uint8_t>(portamentoTime, 99u);
+    portamentoSweep_ = portamentoSweep;
+    // The CZ-1 does not permit portamento and glide simultaneously.
+    glideEnabled_ = glideEnabled && !portamentoEnabled_;
+    glideNote_ = static_cast<std::int8_t>(std::clamp<int>(glideNote, -12, 12));
+    glideTime_ = std::min<std::uint8_t>(glideTime, 99u);
+}
+
 void Synth::setModulationWheel(std::uint8_t value) noexcept {
     modulationWheel_ = static_cast<float>(value) / 127.0f;
     for (auto& voice : voices_) voice.setModulationWheel(modulationWheel_);
@@ -270,6 +283,23 @@ void Synth::noteOn(std::uint8_t note, std::uint8_t velocity) noexcept {
         if (selectedToneValid) voices_[selected].setTone(selectedTone);
         else voices_[selected].clearTone();
         voices_[selected].noteOn(note, static_cast<float>(velocity) / 127.0f);
+        const std::size_t pool = first >= VoiceCount / 2u ? 1u : 0u;
+        float initialOffset = 0.0f;
+        float durationMs = 0.0f;
+        if (portamentoEnabled_ && hasLastNote_[pool] && portamentoTime_ != 0u) {
+            const int interval = static_cast<int>(lastNote_[pool]) - static_cast<int>(note);
+            initialOffset = static_cast<float>(interval);
+            durationMs = static_cast<float>(portamentoTime_) * 10.0f;
+            if (portamentoSweep_) durationMs *= static_cast<float>(std::abs(interval));
+        } else if (glideEnabled_ && glideNote_ != 0 && glideTime_ != 0u) {
+            initialOffset = static_cast<float>(glideNote_);
+            durationMs = static_cast<float>(glideTime_) * 10.0f;
+        }
+        const auto transitionSamples = static_cast<std::uint32_t>(
+            std::max(0.0f, durationMs * sampleRate_ / 1000.0f));
+        voices_[selected].setPitchTransition(initialOffset, transitionSamples);
+        lastNote_[pool] = note;
+        hasLastNote_[pool] = true;
         age_[selected] = ++ageCounter_;
     };
 
@@ -316,6 +346,7 @@ void Synth::allNotesOff() noexcept {
 
 void Synth::panic() noexcept {
     sustainPedal_ = false;
+    hasLastNote_.fill(false);
     for (auto& voice : voices_) voice.kill();
     age_.fill(0);
 }
