@@ -68,3 +68,8 @@ The Circle Pi 4 target initializes Circle's xHCI host controller when `USBMIDIEn
 ## MIDI output and manual tone export
 
 `MIDIOutputEnabled=1` enables the DIN UART transmitter at 31,250 baud. `USBMIDIEnabled=1` enables Circle USB MIDI host input/output. In the front-panel performance/tone editor, cycle to page 61 (`SEND TONE SYSEX`) and press the encoder button to transmit the currently selected/edited tone as a native 144-byte direct 0x30 dump. The action sends to the configured DIN output and every discovered USB MIDI device on cable 0. This is a direct tone dump, not the CZ request/acknowledgement protocol; connect the correct MIDI output wiring and verify the target device's receive behavior before relying on it.
+
+
+## Audio queue and render timing diagnostics
+
+The Pi 4 render loop uses Circle's actual queue size rather than a duplicated capacity constant. It monitors the queued-frame watermark, measures each DSP chunk against its real-time duration budget using Circle's 1 MHz clock, detects partial queue writes, and reports the first low-water/deadline/write fault. These are runtime diagnostics; only physical Pi 4 testing can establish whether a specific DAC, sample rate and `ChunkSize` setting remain underrun-free under sustained MIDI and panel activity.
