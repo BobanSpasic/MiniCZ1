@@ -176,6 +176,7 @@ void Voice::setModulationWheel(float amount) noexcept {
 }
 
 void Voice::noteOn(std::uint8_t note, float velocity) noexcept {
+    sustainDeferred_ = false;
     note_ = note;
     velocity_ = std::clamp(velocity, 0.0f, 1.0f);
     const float baseHz = midiNoteToHz(note_);
@@ -203,6 +204,7 @@ void Voice::noteOn(std::uint8_t note, float velocity) noexcept {
 }
 
 void Voice::noteOff() noexcept {
+    sustainDeferred_ = false;
     if (hasNativeTone_) {
         for (auto& envelope : nativeEnvelopes_) envelope.noteOff();
     } else {
@@ -211,7 +213,12 @@ void Voice::noteOff() noexcept {
     }
 }
 
+void Voice::releaseSustain() noexcept {
+    if (sustainDeferred_) noteOff();
+}
+
 void Voice::kill() noexcept {
+    sustainDeferred_ = false;
     dcoA_.reset(); dcwA_.reset(); dcaA_.reset();
     dcoB_.reset(); dcwB_.reset(); dcaB_.reset();
     for (auto& envelope : nativeEnvelopes_) envelope.setDefinition(CZ1EnvelopeDefinition{});
