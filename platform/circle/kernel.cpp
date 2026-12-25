@@ -27,8 +27,6 @@ CStdlibApp::TShutdownMode CKernel::Run() {
     }
     mSound.SetWriteFormat(SoundFormatSigned16, 2);
 
-    // Keep the first bare-metal milestone deterministic: render in the main
-    // loop, never in the DMA interrupt. MIDI/UI drivers are added separately.
     while (mSound.GetQueueFramesAvail() + FramesPerBlock <= QueueFrames) {
         for (unsigned i = 0; i < FramesPerBlock; ++i) {
             const float sample = mSynth.process();
@@ -89,8 +87,9 @@ void CKernel::midiEventHandler(void* context, const minicz::MidiEvent& event) no
         if (parsed.valid()) {
             self->mReceivedTone = parsed.tone;
             self->mHasReceivedTone = true;
+            self->mSynth.setTone(parsed.tone);
             self->mLogger.Write(self->GetKernelName(), LogNotice,
-                                "Received CZ tone dump (%s, MIDI channel %u)",
+                                "Received and loaded CZ tone (%s, MIDI channel %u)",
                                 parsed.format == minicz::CZ1SysExFormat::Native144
                                     ? "144-byte native" : "128-byte legacy",
                                 parsed.channel + 1u);
