@@ -22,7 +22,7 @@ The current codebase is an expanding prototype, not a complete CZ-1 implementati
 - Standalone uPD933-derived phase-transfer/window oscillator and native DCO/DCW/DCA envelope decoder/state machine.
 - Six native envelope states integrated into the voice renderer, with provisional/calibration-pending mappings for pitch, phase distortion and amplitude.
 - Initial support for line modes, vibrato, detune, key follow, Noise-1 and Ring-1; other hidden modulation modes and hardware-accurate behavior remain incomplete.
-- Fixed-capacity 16-voice synth, MIDI byte-stream parser, note on/off, all-notes-off, panic and pitch bend (currently a provisional +/-2-semitone DIN mapping).
+- Fixed-capacity 16-voice synth and MIDI byte-stream parser with note on/off, all-notes-off, panic, provisional +/-2-semitone pitch bend, CC1 modulation-wheel scaling of programmed native vibrato depth, CC7 volume and CC11 expression.
 - Circle Raspberry Pi 4 runtime with 48 kHz PWM stereo output, DIN UART MIDI input at 31.25 kbaud, direct tone-dump reception, and immediate application of a successfully parsed tone to the synth's in-memory voice state.
 - Host CMake regression tests and a Circle Pi 4 cross-build workflow.
 
@@ -31,7 +31,7 @@ The current codebase is an expanding prototype, not a complete CZ-1 implementati
 The project is **not yet a finished instrument**. In particular:
 
 - The 0x10/0x11 and 0x20/0x21 transfer request/acknowledgement state machine and voice-dump sequencing are not implemented. The current tone parser intentionally accepts only direct 0x30 payloads.
-- DIN MIDI transmit, USB MIDI host, controller/aftertouch mapping and physical CZ-1 round-trip testing are outstanding.
+- DIN MIDI transmit, USB MIDI host, channel/poly aftertouch, broader controller mapping and physical CZ-1 round-trip testing are outstanding.
 - Tone banks, 64 user-tone/operation-memory management, SD-card persistence and import/export are outstanding.
 - Native DSP is not yet proven equivalent to the CZ-1 hardware. Ring/noise modes beyond the implemented initial paths, performance modes, chorus, output conditioning and audio comparison remain outstanding.
 - Display/editor, runtime configuration, physical Pi 4 boot/audio timing tests and hardware validation remain outstanding.
