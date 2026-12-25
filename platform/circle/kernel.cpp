@@ -2,32 +2,87 @@
 
 #include <circle/timer.h>
 #include <cmath>
+#include <cstdio>
 
 CKernel::CKernel()
 : CStdlibAppStdio("MiniCZ1"),
-  mSound(&mInterrupt, SampleRate, FramesPerBlock * 2u),
-  mDINSerial(0, FALSE, MINICZ1_DIN_UART_DEVICE),
+  mSound(nullptr),
+  mDINSerial(nullptr),
   mMidiParser(),
   mReceivedTone(),
   mDINReady(false),
   mHasReceivedTone(false),
+  mConfig(),
   mSynth(),
   mPcm{} {
-    mSynth.setSampleRate(static_cast<float>(SampleRate));
+    mSynth.setSampleRate(static_cast<float>(mConfig.sampleRate));
+    mSynth.setMasterVolume(mConfig.masterVolume);
+}
+
+void CKernel::loadRuntimeConfig() noexcept {
+    FILE* file = std::fopen("minicz1.ini", "r");
+    if (file == nullptr) {
+        mLogger.Write(GetKernelName(), LogNotice,
+                      "minicz1.ini not found; using built-in defaults");
+        return;
+    }
+
+    char contents[4096];
+    const std::size_t count = std::fread(contents, 1, sizeof(contents), file);
+    const bool complete = std::feof(file) != 0;
+    std::fclose(file);
+    if (!complete) {
+        mLogger.Write(GetKernelName(), LogWarning,
+                      "minicz1.ini exceeds 4095 bytes; defaults retained");
+        return;
+    }
+
+    if (!minicz::parseRuntimeConfig(contents, count, mConfig)) {
+        mLogger.Write(GetKernelName(), LogWarning,
+                      "minicz1.ini has invalid values; invalid entries ignored");
+    }
+
+    if (mConfig.audioDevice != minicz::AudioDevice::Pwm) {
+        mLogger.Write(GetKernelName(), LogWarning,
+                      "Configured audio backend is not implemented; using PWM");
+        mConfig.audioDevice = minicz::AudioDevice::Pwm;
+    }
+    mSynth.setSampleRate(static_cast<float>(mConfig.sampleRate));
+    mSynth.setMasterVolume(mConfig.masterVolume);
 }
 
 CStdlibApp::TShutdownMode CKernel::Run() {
     mLogger.Write(GetKernelName(), LogNotice, "MiniCZ1 Circle Pi 4 firmware starting");
-    mDINReady = mDINSerial.Initialize(31250, 8, 1, CSerialDevice::ParityNone);
+    loadRuntimeConfig();
+    mLogger.Write(GetKernelName(), LogNotice,
+                  "Audio: PWM %u Hz, master volume %u/127",
+                  static_cast<unsigned>(mConfig.sampleRate),
+                  static_cast<unsigned>(mConfig.masterVolume));
+
+    if (mConfig.midiInputEnabled) {
+        mDINSerial = new CSerialDevice(0, FALSE, mConfig.dinUartDevice);
+        mDINReady = mDINSerial->Initialize(mConfig.midiBaudRate, 8, 1,
+                                           CSerialDevice::ParityNone);
+    }
     mLogger.Write(GetKernelName(), mDINReady ? LogNotice : LogWarning,
-                  "DIN MIDI UART: %s", mDINReady ? "31250 baud active" : "unavailable");
-    if (!mSound.AllocateQueueFrames(QueueFrames)) {
+                  "DIN MIDI UART%u: %s",
+                  static_cast<unsigned>(mConfig.dinUartDevice),
+                  mDINReady ? "31250 baud active" :
+                      (mConfig.midiInputEnabled ? "unavailable" : "disabled"));
+
+    mSound = new CPWMSoundBaseDevice(&mInterrupt, mConfig.sampleRate,
+                                     FramesPerBlock * 2u);
+    if (!mSound->AllocateQueueFrames(QueueFrames)) {
         mLogger.Write(GetKernelName(), LogPanic, "Cannot allocate PWM audio queue");
+        delete mSound;
+        mSound = nullptr;
+        delete mDINSerial;
+        mDINSerial = nullptr;
         return ShutdownHalt;
     }
-    mSound.SetWriteFormat(SoundFormatSigned16, 2);
+    mSound->SetWriteFormat(SoundFormatSigned16, 2);
 
-    while (mSound.GetQueueFramesAvail() + FramesPerBlock <= QueueFrames) {
+    while (mSound->GetQueueFramesAvail() + FramesPerBlock <= QueueFrames) {
         for (unsigned i = 0; i < FramesPerBlock; ++i) {
             const float sample = mSynth.process();
             const float bounded = std::isfinite(sample)
@@ -37,18 +92,22 @@ CStdlibApp::TShutdownMode CKernel::Run() {
             mPcm[2u * i] = pcm;
             mPcm[2u * i + 1u] = pcm;
         }
-        if (mSound.Write(mPcm, sizeof(mPcm)) != static_cast<int>(sizeof(mPcm)))
+        if (mSound->Write(mPcm, sizeof(mPcm)) != static_cast<int>(sizeof(mPcm)))
             break;
     }
 
-    if (!mSound.Start()) {
+    if (!mSound->Start()) {
         mLogger.Write(GetKernelName(), LogPanic, "Cannot start PWM audio");
+        delete mSound;
+        mSound = nullptr;
+        delete mDINSerial;
+        mDINSerial = nullptr;
         return ShutdownHalt;
     }
-    mLogger.Write(GetKernelName(), LogNotice, "PWM stereo audio running at 48 kHz");
-    while (mSound.IsActive()) {
+    mLogger.Write(GetKernelName(), LogNotice, "PWM stereo audio running");
+    while (mSound->IsActive()) {
         pollDINMidiInput();
-        while (mSound.GetQueueFramesAvail() + FramesPerBlock <= QueueFrames) {
+        while (mSound->GetQueueFramesAvail() + FramesPerBlock <= QueueFrames) {
             for (unsigned i = 0; i < FramesPerBlock; ++i) {
                 const float sample = mSynth.process();
                 const float bounded = std::isfinite(sample)
@@ -58,18 +117,25 @@ CStdlibApp::TShutdownMode CKernel::Run() {
                 mPcm[2u * i] = pcm;
                 mPcm[2u * i + 1u] = pcm;
             }
-            if (mSound.Write(mPcm, sizeof(mPcm)) != static_cast<int>(sizeof(mPcm)))
+            if (mSound->Write(mPcm, sizeof(mPcm)) != static_cast<int>(sizeof(mPcm)))
                 break;
         }
     }
-    mSound.Cancel();
+    mSound->Cancel();
+    delete mSound;
+    mSound = nullptr;
+    delete mDINSerial;
+    mDINSerial = nullptr;
     return ShutdownHalt;
 }
 
 void CKernel::midiEventHandler(void* context, const minicz::MidiEvent& event) noexcept {
     CKernel* self = static_cast<CKernel*>(context);
-    if (self == 0) return;
+    if (self == nullptr) return;
     if (event.type == minicz::MidiEventType::ChannelVoice) {
+        const std::uint8_t channel = static_cast<std::uint8_t>((event.status & 0x0Fu) + 1u);
+        if (self->mConfig.midiChannel != 0u &&
+            channel != self->mConfig.midiChannel) return;
         const std::uint8_t kind = event.status & 0xF0u;
         if (kind == 0x90u) {
             if (event.data2 == 0u) self->mSynth.noteOff(event.data1);
@@ -98,10 +164,13 @@ void CKernel::midiEventHandler(void* context, const minicz::MidiEvent& event) no
         } else if (kind == 0xB0u && event.data1 == 120u) {
             self->mSynth.panic();
         }
-    } else if (event.type == minicz::MidiEventType::SysEx) {
+    } else if (event.type == minicz::MidiEventType::SysEx &&
+               self->mConfig.sysexEnabled) {
         const minicz::CZ1SysExResult parsed =
             minicz::CZ1SysEx::parseToneDump(event.sysex, event.sysexLength);
-        if (parsed.valid()) {
+        if (parsed.valid() &&
+            (self->mConfig.midiChannel == 0u ||
+             parsed.channel + 1u == self->mConfig.midiChannel)) {
             self->mReceivedTone = parsed.tone;
             self->mHasReceivedTone = true;
             self->mSynth.setTone(parsed.tone);
@@ -118,10 +187,10 @@ void CKernel::midiEventHandler(void* context, const minicz::MidiEvent& event) no
 }
 
 void CKernel::pollDINMidiInput() noexcept {
-    if (!mDINReady) return;
+    if (!mDINReady || mDINSerial == nullptr) return;
     u8 bytes[64];
     for (;;) {
-        const int count = mDINSerial.Read(bytes, sizeof(bytes));
+        const int count = mDINSerial->Read(bytes, sizeof(bytes));
         if (count <= 0) return;
         for (int i = 0; i < count; ++i)
             mMidiParser.feedByte(bytes[i], midiEventHandler, this);
