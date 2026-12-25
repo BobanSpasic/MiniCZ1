@@ -28,6 +28,7 @@ struct CZ1SysExResult {
     CZ1SysExStatus status = CZ1SysExStatus::BadLength;
     CZ1SysExFormat format = CZ1SysExFormat::Native144;
     std::uint8_t channel = 0;
+    std::uint8_t slot = 0xFFu; // 0xFF for direct 0x30 tone dumps.
     CZ1Tone tone{};
     bool valid() const noexcept { return status == CZ1SysExStatus::Ok; }
 };
@@ -53,6 +54,10 @@ public:
                                std::uint8_t* output, std::size_t capacity,
                                std::size_t& written) noexcept;
     // Encode a direct 0x30 tone dump. Request/acknowledgement sequencing is separate.
+    static bool encodeToneReceiveFrame(const CZ1Tone& tone, std::uint8_t channel,
+                                       std::uint8_t slot, CZ1SysExFormat format,
+                                       std::uint8_t* output, std::size_t capacity,
+                                       std::size_t& written) noexcept;
     // Returns false for an unsupported command/format, invalid native tone,
     // null output, or insufficient capacity. `written` is zero on failure.
     static bool encodeToneDump(const CZ1Tone& tone, std::uint8_t channel,
