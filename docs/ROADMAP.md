@@ -13,7 +13,8 @@
 - [x] Lossless 144-byte native CZ tone container retaining all raw bytes.
 - [x] Casio low-nibble-first nibble encoder/decoder with known-vector and malformed-input tests.
 - [x] Preserve/decode the undocumented waveform, window, modulation and reserved-bit control word, including aliases.
-- [ ] Validate native tone bytes and editor-value conversion, retaining raw machine values separately from 0–99 editor values.
+- [x] Validate native CZ-1 tone machine-value ranges before accepting 144-byte SysEx dumps; raw bytes remain lossless after validation.
+- [ ] Complete editor-value conversion, retaining raw machine values separately from 0–99 editor values.
 - [x] Decode DCO, DCW and DCA envelopes with native rate/target domains and sample-rate scaling.
 - [x] Integrate six native DCO/DCW/DCA envelope states into the voice path; native control domains currently drive the prototype oscillator and need renderer calibration.
 - [x] uPD933 phase transfer functions and independent phase-window behavior integrated into native voice lines; continuous fp32 phase, modulation and hardware calibration remain unfinished.
