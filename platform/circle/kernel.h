@@ -85,6 +85,6 @@ private:
     u64 mLastButtonTick;
     int16_t mPcm[MaxChunkWords];
     minicz::AudioOutputStats mAudioStats;
-    std::uint64_t mLoggedClippedSamples = 0;
-    std::uint64_t mLoggedNonFiniteSamples = 0;
+    bool mAudioClipWarningIssued = false;
+    bool mAudioNonFiniteWarningIssued = false;
 };
