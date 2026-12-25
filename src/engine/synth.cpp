@@ -17,7 +17,30 @@ void Synth::setVoiceParameters(const VoiceParameters& parameters) noexcept {
 void Synth::setTone(const CZ1Tone& tone) noexcept {
     tone_ = tone;
     hasTone_ = true;
+    programTones_[currentProgram_] = tone;
+    programValid_[currentProgram_] = true;
     for (auto& voice : voices_) voice.setTone(tone_);
+}
+
+bool Synth::storeProgramTone(std::uint8_t program, const CZ1Tone& tone) noexcept {
+    if (program >= programTones_.size() || !tone.validNative()) return false;
+    programTones_[program] = tone;
+    programValid_[program] = true;
+    if (program == currentProgram_) setTone(tone);
+    return true;
+}
+
+bool Synth::selectProgram(std::uint8_t program) noexcept {
+    if (program >= programTones_.size() || !programValid_[program]) return false;
+    currentProgram_ = program;
+    tone_ = programTones_[program];
+    hasTone_ = true;
+    for (auto& voice : voices_) voice.setTone(tone_);
+    return true;
+}
+
+bool Synth::hasProgram(std::uint8_t program) const noexcept {
+    return program < programValid_.size() && programValid_[program];
 }
 
 void Synth::clearTone() noexcept {
