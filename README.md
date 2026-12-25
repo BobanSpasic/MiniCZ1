@@ -34,7 +34,7 @@ The project is **not yet a finished instrument**. In particular:
 - DIN MIDI transmit, USB MIDI host, channel/poly aftertouch, broader CZ controller mapping and physical CZ-1 round-trip testing are outstanding.
 - The 64-slot user tone bank, selected-program persistence and SD-card backup/recovery are implemented; full CZ operation-memory semantics, bank/program SysEx transfer, external import/export tools and physical storage power-loss testing remain outstanding.
 - Native DSP is not yet proven equivalent to the CZ-1 hardware. Ring/noise modes beyond the implemented initial paths, performance modes, chorus, output conditioning and audio comparison remain outstanding.
-- Display/editor, HDMI audio backend, physical Pi 4 boot/audio timing tests and hardware validation remain outstanding.
+- The initial HD44780 I2C status/program display and rotary-encoder program navigation are implemented; full tone-editing menus, physical panel validation, HDMI audio and Pi 4 timing tests remain outstanding.
 
 See [the roadmap](docs/ROADMAP.md), [validation plan](docs/VALIDATION.md), [architecture](docs/ARCHITECTURE.md), and [reference-engine analysis](docs/REFERENCE_ENGINE_ANALYSIS.md) for implementation details and remaining work. Build success is not evidence of hardware compatibility or sound parity.
 
