@@ -144,6 +144,11 @@ int main() {
     require(bankSynth.activeVoiceCount() == 2u,
             "Tone Mix allocates one voice on each CZ-1 sound engine");
     bankSynth.panic();
+    for (std::uint8_t note = 60u; note < 65u; ++note)
+        bankSynth.noteOn(note, 100u);
+    require(bankSynth.activeVoiceCount() == 8u,
+            "Tone Mix enforces the CZ-1 four-note polyphony limit across two engines");
+    bankSynth.panic();
     require(bankSynth.setPerformance(minicz::CZ1PerformanceMode::KeySplit,
             24u, 15u, 10u, true, true),
             "configure CZ-1 Key Split performance mode");
