@@ -118,7 +118,8 @@ float Voice::nativeVibrato() noexcept {
     }
     // CC1 adds up to one extra copy of the patch-programmed vibrato depth.
     // The patch's own vibrato remains active with the wheel at zero.
-    const float depthScale = 1.0f + modulationWheel_;
+    const float depthScale = 1.0f + modulationWheel_ +
+        aftertouch_ * static_cast<float>(aftertouchModulationDepth_) / 99.0f;
     return static_cast<float>(wave) * static_cast<float>(depth) * depthScale *
            (1.0f / 8388608.0f);
 }
@@ -178,6 +179,17 @@ void Voice::setModulationWheel(float amount) noexcept {
 void Voice::setOutputGain(float gain) noexcept {
     if (!std::isfinite(gain)) return;
     outputGain_ = std::clamp(gain, 0.0f, 1.0f);
+}
+
+void Voice::setAftertouch(float amount) noexcept {
+    if (!std::isfinite(amount)) return;
+    aftertouch_ = std::clamp(amount, 0.0f, 1.0f);
+}
+
+void Voice::setAftertouchParameters(std::uint8_t modulationDepth,
+                                    std::uint8_t amplitudeRange) noexcept {
+    aftertouchModulationDepth_ = std::min<std::uint8_t>(modulationDepth, 99u);
+    aftertouchAmplitudeRange_ = std::min<std::uint8_t>(amplitudeRange, 15u);
 }
 
 void Voice::noteOn(std::uint8_t note, float velocity) noexcept {
@@ -373,7 +385,10 @@ float Voice::process() noexcept {
         const bool aDone = !useA || !nativeEnvelopes_[2].active();
         const bool bDone = !useB || !nativeEnvelopes_[5].active();
         if (aDone && bDone) active_ = false;
-        return std::clamp(mixed * parameters_.masterLevel * outputGain_, -1.0f, 1.0f);
+        const float aftertouchGain = 1.0f + aftertouch_ *
+            static_cast<float>(aftertouchAmplitudeRange_) / 15.0f;
+        return std::clamp(mixed * parameters_.masterLevel * outputGain_ * aftertouchGain,
+                          -1.0f, 1.0f);
     }
 
     const float pitchA = dcoA_.process();
@@ -394,7 +409,9 @@ float Voice::process() noexcept {
     const float b = oscillatorB_.process() * ampB * parameters_.lineB.level;
     const float out = (a + b) * velocity_ * parameters_.masterLevel;
     if (!dcaA_.active() && !dcaB_.active()) active_ = false;
-    return std::clamp(out * outputGain_, -1.0f, 1.0f);
+    const float aftertouchGain = 1.0f + aftertouch_ *
+        static_cast<float>(aftertouchAmplitudeRange_) / 15.0f;
+    return std::clamp(out * outputGain_ * aftertouchGain, -1.0f, 1.0f);
 }
 
 } // namespace minicz
