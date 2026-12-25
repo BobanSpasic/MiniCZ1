@@ -1,6 +1,5 @@
 #include "minicz/cz1_sysex.h"
 
-#include <array>
 
 namespace minicz {
 
@@ -107,7 +106,7 @@ bool CZ1SysEx::parseToneBank(const std::uint8_t* input, std::size_t length,
         while (end < length && input[end] != 0xF7u) ++end;
         if (end >= length) return false;
         const CZ1SysExResult result = parseToneDump(input + offset, end - offset + 1u);
-        if (!result.valid()) return false;
+        if (!result.valid() || result.slot != 0xFFu) return false;
         ++parsed;
         offset = end + 1u;
     }
