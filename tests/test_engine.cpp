@@ -441,11 +441,11 @@ int main() {
     require(modWheelDifference > 0.01f,
             "MIDI modulation wheel increases native patch vibrato depth");
 
-    auto renderNativeModulation = [](std::uint8_t mode) {
+    auto renderNativeModulation = [](std::uint8_t mode, bool mutePrevious = false) {
         minicz::CZ1Tone tone{};
         tone.raw[0] = 3u; // Both physical lines.
-        tone.raw[15] = static_cast<std::uint8_t>(mode << 3u);
-        tone.raw[72] = 0u; // Line B uses the same saw phase-transfer code.
+        tone.raw[15] = static_cast<std::uint8_t>((mode << 3u) | (mutePrevious ? 0x04u : 0u));
+        tone.raw[71] = 0x20u; // Line B square: distinguish paired-line routing from line A.
         for (const std::size_t off : {std::size_t{0}, std::size_t{57}}) {
             tone.raw[54u + off] = 1u; tone.raw[55u + off] = 0x7Fu;
             tone.raw[56u + off] = 0x80u;
@@ -495,12 +495,17 @@ int main() {
     const auto otherPitch = renderNativeModulation(2u);
     const auto ringOtherPitch = renderNativeModulation(6u);
     const auto ringNoise = renderNativeModulation(7u);
+    const auto mutePrevious = renderNativeModulation(0u, true);
+    const auto ringMutePrevious = renderNativeModulation(4u, true);
     float otherPitchDifference = 0.0f, ringOtherPitchDifference = 0.0f;
-    float ringNoiseDifference = 0.0f;
+    float ringNoiseDifference = 0.0f, muteDifference = 0.0f;
+    float ringMuteDifference = 0.0f;
     for (std::size_t i = 0; i < additive.size(); ++i) {
         otherPitchDifference += std::fabs(additive[i] - otherPitch[i]);
         ringOtherPitchDifference += std::fabs(ringOne[i] - ringOtherPitch[i]);
         ringNoiseDifference += std::fabs(ringOne[i] - ringNoise[i]);
+        muteDifference += std::fabs(additive[i] - mutePrevious[i]);
+        ringMuteDifference += std::fabs(ringOne[i] - ringMutePrevious[i]);
     }
     require(otherPitchDifference > 0.01f,
             "native CZ pitch-modulation source 2 follows the preceding line output");
@@ -508,6 +513,10 @@ int main() {
             "native CZ Ring-3 combines ring multiplication and line pitch modulation");
     require(ringNoiseDifference > 0.01f,
             "native CZ Noise-2 combines ring multiplication and clocked noise pitch modulation");
+    require(muteDifference > 0.01f,
+            "uPD933 output bit subtracts the preceding line from the pair sum");
+    require(ringMuteDifference > 0.01f,
+            "uPD933 output bit leaves the ring product when ring is enabled");
 
     // MIDI pitch bend is applied to active voices and inherited by newly allocated voices.
     auto renderPitchBend = [](float bend) {
