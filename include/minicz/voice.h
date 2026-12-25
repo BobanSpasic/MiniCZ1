@@ -1,8 +1,11 @@
 #pragma once
 
 #include "minicz/envelope.h"
+#include "minicz/cz1_envelope.h"
+#include "minicz/cz1_tone.h"
 #include "minicz/pd_oscillator.h"
 
+#include <array>
 #include <cstdint>
 
 namespace minicz {
@@ -25,16 +28,21 @@ class Voice {
 public:
     void setSampleRate(float sampleRate) noexcept;
     void setParameters(const VoiceParameters& parameters) noexcept;
+    bool setTone(const CZ1Tone& tone) noexcept;
+    void clearTone() noexcept;
     void noteOn(std::uint8_t note, float velocity) noexcept;
     void noteOff() noexcept;
     void kill() noexcept;
     float process() noexcept;
 
     bool active() const noexcept { return active_; }
+    bool hasTone() const noexcept { return hasNativeTone_; }
     std::uint8_t note() const noexcept { return note_; }
 
 private:
     static float midiNoteToHz(std::uint8_t note) noexcept;
+    void configureDefaultEnvelopes() noexcept;
+    void configureNativeEnvelopes() noexcept;
 
     float sampleRate_ = 48000.0f;
     VoiceParameters parameters_{};
@@ -46,6 +54,9 @@ private:
     Envelope dcoB_{};
     Envelope dcwB_{};
     Envelope dcaB_{};
+    CZ1Tone nativeTone_{};
+    std::array<CZ1Envelope, 6> nativeEnvelopes_{};
+    bool hasNativeTone_ = false;
     std::uint8_t note_ = 0;
     float velocity_ = 0.0f;
     bool active_ = false;
