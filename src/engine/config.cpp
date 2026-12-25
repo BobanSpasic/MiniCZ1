@@ -1,0 +1,120 @@
+#include "minicz/config.h"
+
+#include <cstdlib>
+#include <cstring>
+
+namespace minicz {
+namespace {
+
+bool equalIgnoreCase(const char* a, const char* b) noexcept {
+    while (*a && *b) {
+        char ca = *a++;
+        char cb = *b++;
+        if (ca >= 'A' && ca <= 'Z') ca = static_cast<char>(ca - 'A' + 'a');
+        if (cb >= 'A' && cb <= 'Z') cb = static_cast<char>(cb - 'A' + 'a');
+        if (ca != cb) return false;
+    }
+    return *a == *b;
+}
+
+char* trim(char* value) noexcept {
+    while (*value == ' ' || *value == '\t' || *value == '\r') ++value;
+    std::size_t n = std::strlen(value);
+    while (n && (value[n - 1] == ' ' || value[n - 1] == '\t' ||
+                 value[n - 1] == '\r')) value[--n] = '\0';
+    return value;
+}
+
+bool number(const char* value, long min, long max, long& out) noexcept {
+    if (!*value) return false;
+    char* end = nullptr;
+    const long parsed = std::strtol(value, &end, 10);
+    if (end == value || *trim(end) != '\0' || parsed < min || parsed > max)
+        return false;
+    out = parsed;
+    return true;
+}
+
+bool booleanValue(const char* value, bool& out) noexcept {
+    if (equalIgnoreCase(value, "1") || equalIgnoreCase(value, "true") ||
+        equalIgnoreCase(value, "yes") || equalIgnoreCase(value, "on")) {
+        out = true;
+        return true;
+    }
+    if (equalIgnoreCase(value, "0") || equalIgnoreCase(value, "false") ||
+        equalIgnoreCase(value, "no") || equalIgnoreCase(value, "off")) {
+        out = false;
+        return true;
+    }
+    return false;
+}
+
+} // namespace
+
+bool parseRuntimeConfig(const char* data, std::size_t length,
+                        RuntimeConfig& config) noexcept {
+    if (data == nullptr) return false;
+    bool allRecognizedValuesValid = true;
+    std::size_t offset = 0;
+    char line[192];
+
+    while (offset < length) {
+        std::size_t count = 0;
+        while (offset < length && data[offset] != '\n') {
+            if (count + 1 < sizeof(line)) line[count++] = data[offset];
+            ++offset;
+        }
+        if (offset < length && data[offset] == '\n') ++offset;
+        line[count] = '\0';
+
+        char* text = trim(line);
+        if (*text == '\0' || *text == '#' || *text == ';' || *text == '[')
+            continue;
+        char* separator = std::strchr(text, '=');
+        if (separator == nullptr) continue;
+        *separator++ = '\0';
+        char* key = trim(text);
+        char* value = trim(separator);
+        char* comment = std::strpbrk(value, "#;");
+        if (comment != nullptr) {
+            *comment = '\0';
+            value = trim(value);
+        }
+
+        long parsed = 0;
+        bool valid = true;
+        bool recognized = true;
+        if (equalIgnoreCase(key, "SoundDevice")) {
+            if (equalIgnoreCase(value, "pwm")) config.audioDevice = AudioDevice::Pwm;
+            else if (equalIgnoreCase(value, "i2s")) config.audioDevice = AudioDevice::I2S;
+            else if (equalIgnoreCase(value, "hdmi")) config.audioDevice = AudioDevice::HDMI;
+            else valid = false;
+        } else if (equalIgnoreCase(key, "SampleRate")) {
+            valid = number(value, 8000, 96000, parsed) &&
+                    (parsed == 44100 || parsed == 48000);
+            if (valid) config.sampleRate = static_cast<std::uint32_t>(parsed);
+        } else if (equalIgnoreCase(key, "MIDIBaudRate")) {
+            valid = number(value, 31250, 31250, parsed);
+            if (valid) config.midiBaudRate = static_cast<std::uint32_t>(parsed);
+        } else if (equalIgnoreCase(key, "DINUARTDevice")) {
+            valid = number(value, 0, 1, parsed);
+            if (valid) config.dinUartDevice = static_cast<std::uint8_t>(parsed);
+        } else if (equalIgnoreCase(key, "MIDIChannel")) {
+            valid = number(value, 0, 16, parsed);
+            if (valid) config.midiChannel = static_cast<std::uint8_t>(parsed);
+        } else if (equalIgnoreCase(key, "MasterVolume")) {
+            valid = number(value, 0, 127, parsed);
+            if (valid) config.masterVolume = static_cast<std::uint8_t>(parsed);
+        } else if (equalIgnoreCase(key, "MIDIInputEnabled")) {
+            valid = booleanValue(value, config.midiInputEnabled);
+        } else if (equalIgnoreCase(key, "SysExEnabled")) {
+            valid = booleanValue(value, config.sysexEnabled);
+        } else {
+            recognized = false;
+        }
+        if (recognized && !valid) allRecognizedValuesValid = false;
+    }
+    return allRecognizedValuesValid;
+}
+
+} // namespace minicz
