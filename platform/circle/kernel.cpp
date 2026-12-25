@@ -21,6 +21,10 @@ CKernel::CKernel()
   mDINReady(false),
   mHasReceivedTone(false),
   mConfig(),
+  mCurrentOperation(),
+  mHasCurrentOperation(false),
+  mPerformanceEditMode(false),
+  mEditorPage(0),
   mSynth(),
   mChunkWords(256),
   mEncoderState(0),
@@ -468,6 +472,8 @@ bool CKernel::captureOperationMemory(
 bool CKernel::applyOperationMemory(
     const minicz::CZ1OperationMemory& operation) noexcept {
     if (!operation.valid()) return false;
+    mCurrentOperation = operation;
+    mHasCurrentOperation = true;
     const std::uint8_t mode = operation.mode();
     const std::uint8_t tone1Number = mode == 2u ? operation.raw[14] : operation.raw[11];
     // Casio's operation-memory format numbers cartridge programs 0..63 and
