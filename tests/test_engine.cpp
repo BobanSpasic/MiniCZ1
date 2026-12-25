@@ -136,6 +136,18 @@ int main() {
     require(!bankSynth.selectProgram(1u) && bankSynth.currentProgram() == 5u,
             "empty program selection leaves the current tone unchanged");
 
+    std::array<std::uint8_t, minicz::CZ1ToneBank::SerializedSize> savedBank{};
+    require(bankSynth.exportToneBank(savedBank.data(), savedBank.size()),
+            "synth exports its program bank");
+    minicz::Synth restoredBankSynth;
+    require(restoredBankSynth.importToneBank(savedBank.data(), savedBank.size()),
+            "synth imports its program bank");
+    require(restoredBankSynth.hasProgram(0u) && restoredBankSynth.hasProgram(5u) &&
+            restoredBankSynth.currentProgram() == 0u,
+            "synth restores tone slots and selects the first populated program");
+    require(restoredBankSynth.selectProgram(5u),
+            "restored synth can select another saved tone");
+
     std::array<std::uint8_t, 288> toneNibbles{};
     require(minicz::CZ1NibbleCodec::encode(toneBytes.data(), toneBytes.size(),
             toneNibbles.data(), toneNibbles.size()), "encode native CZ tone payload");
