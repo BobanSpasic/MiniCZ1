@@ -36,7 +36,8 @@
 - [x] DIN UART MIDI input, running status, realtime-safe SysEx framing, note on/off, all-notes-off and panic.
 - [x] Pitch bend (14-bit MIDI input, provisional ±2-semitone range) and Reset All Controllers.
 - [x] MIDI CC7 channel volume and CC11 expression, including live output attenuation and Reset All Controllers defaults.
-- [ ] Channel/poly aftertouch, modulation wheel (CC1), USB MIDI host and broader CZ controller mapping.
+- [x] MIDI CC1 modulation wheel scales the programmed native vibrato depth; physical controller validation remains.
+- [ ] Channel/poly aftertouch, USB MIDI host and broader CZ controller mapping.
 - [x] Implement direct 0x30 legacy/native tone SysEx encoding with strict format checks and round-trip tests.
 - [x] Separate direct tone payload parsing from 0x10/0x11 and 0x20/0x21 request/control messages; request/acknowledgement sequencing remains unimplemented.
 - [ ] Complete request/acknowledgement state machine, voice-dump sequencing and physical-device round-trip tests.
