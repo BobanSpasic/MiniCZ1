@@ -2,15 +2,29 @@
 
 This document records the reference implementations to study before replacing MiniCZ1's analytical oscillator prototype. It distinguishes documented behavior, independently implemented behavior, and items that still require physical validation.
 
-## Reference projects and what they contribute
+## Reference projects and what MiniCZ1 uses them for
 
-| Reference | Useful contribution | How MiniCZ1 should use it |
-| --- | --- | --- |
-| [Melodee](https://github.com/keremimo/melodee) | A native CZ-1 engine, editor, factory-tone handling, 64-tone library, CZ SysEx import/export, and explicit licensing/attribution. | Primary behavioral and data-format reference. Study `firmware/src/cz_native.c`, `cz_patch.h`, `eng_cz.c`, `docs/CZ1_SYSEX.md`, and the CZ tests. |
-| [VintageS](https://github.com/jazzfolderPARLA/VintageS) | An earlier/sound-focused Melodee-derived firmware line with the same CZ engine file family. | Cross-check the history and determine which changes are essential to the CZ engine versus sequencer/UI integration. |
-| [FM1 custom firmware directory](https://github.com/aroum/fm1-custom-fw) | A directory of FM-1 firmware projects, including Melodee and Patchwerk. | Discover other independently maintained implementations and compare their scope; not itself a CZ synthesis specification. |
-| [Patchwerk](https://github.com/MattKuebrich/patchwerk) | Modular FM-1 synthesizer with a CZ module explicitly credited as a port of Melodee's CZ engine and MAME's uPD933 model. | Useful as a second port to compare for integration choices, module boundaries and behavior; it is related to Melodee rather than an independent CZ algorithm. |
-| [CZP-1](https://www.crazyphase.com/czp-1/) | User-supplied CZ-related reference. | Investigate its implementation and documentation when the site is accessible; the page could not be retrieved by the current research browser, so no technical claims are made about it yet. |
+The following is the source-selection record for MiniCZ1. “Used” means a behavior or implementation detail was inspected and either ported, cross-checked or explicitly rejected; it does not mean firmware images or factory banks were copied.
+
+| FM-1 firmware / source | Relationship and inspected material | MiniCZ1 use | Independence / status |
+| --- | --- | --- | --- |
+| [Melodee](https://github.com/keremimo/melodee) | Main native CZ implementation: `firmware/src/cz_native.c`, `cz_panel.h`, `cz_patch.h`, `eng_cz.c`, and `docs/CZ1_SYSEX.md`. | **Primary implementation reference.** Native 144-byte tone layout, six native envelopes, phase-distortion functions, logarithmic DCA response, vibrato value encoding, key-follow coefficients, editor controls, line-copy behavior and CZ SysEx workflow. | GPL-3.0 project; native uPD933 model carries Devin Acker's BSD-3-Clause attribution. Port only compatible code with notices retained. No Casio factory-tone assets copied. |
+| [VintageS](https://github.com/jazzfolderPARLA/VintageS/tree/nightly) | Earlier synthesizer-focused Melodee fork. Inspected its `firmware/src/cz_native.c` and repository structure. | **Historical cross-check.** Confirms the native CZ engine's ancestry and helps distinguish synth engine behavior from Melodee's sequencer/editor integration. | Not independent of Melodee; shared engine lineage. Do not count matching behavior as a second independent confirmation. |
+| [Patchwerk](https://github.com/MattKuebrich/patchwerk) | Modular FM-1 firmware. README credits its CZ module as a port of Melodee's CZ engine and MAME's uPD933 model; inspected `app/core/pw_engine.c` and CZ bank integration. | **Integration cross-check.** Useful for modular engine boundaries, patch/bank handling and understanding how the same CZ model is integrated into a modular FM-1 synth. | Derived from Melodee/MAME, not an independent synthesis model. Do not copy the generated `pw_czbank.inc` factory bank. |
+| [Ravel_FM1](https://github.com/De-Pattern/Ravel_FM1) | Separate GPL-3.0 FM-1 firmware. Inspected `firmware/app/rv_synth.c`, especially its CZ line renderer, envelope/key-follow curves, ring and noise modulation. | **Independent renderer cross-check.** Used to compare DCA/DCW key-follow coefficients, DCO/DCW/DCA domains, 32-semitone noise pitch kicks every eight chip samples, and LINE 2 × LINE 1 ring multiplication. | Separate implementation built around MAME's uPD933 model. Strong cross-check of porting choices, but still shares the MAME chip model. |
+| [Crazyphase CZP-1](https://www.crazyphase.com/czp-1/) | User-identified CZP-1 reference. The website/source was not successfully retrieved in this pass. | **Not yet used for code or algorithm claims.** Kept as a required research target; inspect source and license before using it. | Unverified. No claims of source inspection, no code/assets copied. |
+| [MAME uPD933](https://github.com/mamedev/mame/blob/master/src/devices/sound/upd933.cpp) | Chip-level register and sample model. | **Underlying chip reference** for waveform phase functions, windows, voice pairing/order, ring, pitch modulation and mute-previous behavior. | Not an FM-1 firmware; BSD-3-Clause. Used to resolve ambiguities in FM-1 ports. |
+
+### Concrete MiniCZ1 ports from these references
+
+- Melodee `cz_panel.h`: ported the human 0–99 vibrato delay/rate/depth to 16-bit machine-value mapping in `CZ1VibratoValueCodec`; editor now edits the panel byte and paired machine value together.
+- Melodee CZ editor tools: ported native 57-byte LINE 1 ↔ LINE 2 copy actions, preserving LINE 1 global modulation/output bits on reverse copy.
+- Melodee `cz_native_note_on`: preserved per-line DC-removal state when retriggering an already-active voice.
+- Melodee `cz_panel.h` plus Ravel `rv_synth.c`: ported the native DCA exponential and DCW linear key-follow curves into `CZ1KeyFollowCodec`. MiniCZ1 now uses the coefficient bytes (tone offsets +3 and +5 within each 57-byte line block), not the panel selectors, in the DSP path.
+- Ravel `rv_synth.c` and MAME `upd933.cpp`: used as a cross-check for the 0/+32-semitone noise pitch behavior, eight-chip-sample latch cadence, and paired-line ring path.
+- Patchwerk: used for architecture and integration review only; its CZ renderer is derived from Melodee/MAME.
+- VintageS: used for lineage/history review only; its CZ renderer is from the same Melodee-derived source family.
+- Crazyphase CZP-1: still outstanding source/license review.
 
 ## Findings from Melodee's native CZ implementation and Patchwerk's port
 
@@ -26,8 +40,9 @@ The inspected Melodee source makes several important architectural distinctions:
 4. **The oscillator is a phase-distortion model, not eight unrelated oscillator shapes.** The source evaluates native phase functions, phase windows and the carrier continuously. This is the key replacement for MiniCZ1's current analytical waveform approximations.
 5. **The amplitude path is nonlinear.** Melodee uses a logarithmic amplitude table/law rather than a linear gain mapping.
 6. **Rate and target decoding are parameter-specific.** The implementation decodes the native rate and level bytes per envelope type and applies key-follow, velocity response, detune and vibrato separately.
-7. **Vibrato editor values are not raw machine values.** Melodee's `cz_panel.h` maps the three 0–99 panel values (delay, rate, depth) to distinct 16-bit machine fields; MiniCZ1 now ports this mapping in `CZ1VibratoValueCodec`, displays the stored panel byte, and updates the paired 16-bit field only when edited. Exhaustive 0–99 round-trip tests and the published RATE 50 (`0x09E0`) and DEPTH 99 (`0x0300`) vectors guard the mapping.
-8. **SysEx is a first-class compatibility requirement.** The Melodee notes describe native 144-byte tones, 128-byte legacy tone handling, and separate transfer commands. We must implement and test the Casio wire format independently rather than infer it from preset UI behavior.
+7. **Key-follow selectors and coefficients are separate native fields.** The tone stores the panel selectors and their corresponding coefficients in separate bytes. MiniCZ1 previously used the selector values as if they were DSP coefficients. It now uses the native DCA coefficient with the exponential rate curve and the native DCW coefficient with the linear attenuation curve, as cross-checked against Melodee and Ravel. Regression vectors cover the center key and octave offsets.
+8. **Vibrato editor values are not raw machine values.** Melodee's `cz_panel.h` maps the three 0–99 panel values (delay, rate, depth) to distinct 16-bit machine fields; MiniCZ1 now ports this mapping in `CZ1VibratoValueCodec`, displays the stored panel byte, and updates the paired 16-bit field only when edited. Exhaustive 0–99 round-trip tests and the published RATE 50 (`0x09E0`) and DEPTH 99 (`0x0300`) vectors guard the mapping.
+9. **SysEx is a first-class compatibility requirement.** The Melodee notes describe native 144-byte tones, 128-byte legacy tone handling, and separate transfer commands. We must implement and test the Casio wire format independently rather than infer it from preset UI behavior.
 
 Ravel_FM1's separate CZ renderer provides a useful cross-check of the two undocumented modulation paths: it applies the ring product to LINE 2 using LINE 1 as the carrier, and its noise mode periodically changes LINE 2's phase increment by approximately 6.3496× (32 semitones), with a chip-rate latch cadence. This agrees with the MAME uPD933 model's 0-or-32-semitone noise pitch modulation and paired-line ring path. MiniCZ1 retains the uPD933 eight-sample latch model rather than copying Ravel's higher-level voice abstraction. The noise sequence remains deterministic per voice for reproducible tests; the original chip's global random stream is not reproduced.
 
@@ -65,6 +80,10 @@ Patchwerk and other projects must be audited file-by-file before code reuse. A f
 ## Source files inspected
 
 - Melodee `firmware/src/eng_cz.c`: native CZ engine integration, factory preset selection and SysEx receive path.
+- Melodee `firmware/src/cz_panel.h`: panel-to-machine conversion tables for vibrato, envelope parameters and key-follow coefficient encoding.
+- VintageS `firmware/src/cz_native.c`: historical copy of the Melodee-derived native CZ engine.
+- Patchwerk `app/core/pw_engine.c` and README: modular CZ engine integration; README documents the Melodee/MAME derivation.
+- Ravel_FM1 `firmware/app/rv_synth.c`: independent FM-1 CZ line renderer and key-follow/noise/ring behavior.
 - Melodee `firmware/src/cz_native.c`: phase functions, envelope rate/target law, DCA conversion, key follow, velocity, detune and vibrato.
 - Melodee `firmware/src/cz_patch.h`: native patch layout and validation constraints.
 - Melodee `docs/CZ1_SYSEX.md`: native tone transfer and compatibility documentation.
