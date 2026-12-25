@@ -75,7 +75,7 @@
 - [x] 64-slot user tone bank binary serialization with version, validity map, selected-program metadata and CRC32; host round-trip/corruption and v1-compatibility tests, plus native-tone validation on store and restore.
 - [x] Portable 64-slot operation-memory bank with the native 20-byte NORMAL/TONE MIX/KEY SPLIT record layouts and CRC-protected SD persistence; selected slot can be captured from INI and recalled at startup.
 - [x] Implement the native 20-byte operation-memory payload codec as 40 low-nibble-first MIDI-safe data bytes, with round-trip and malformed-input tests.
-- [ ] Identify and implement the complete operation-memory SysEx request/response frames and SEND/RECEIVE REQUEST 3 sequencing, bulk 64-slot transfer, interactive panel editing, full 128-slot cartridge/internal mapping and standalone import/export tooling.
+- [x] Add host-side `minicz_ops` tooling to list MCZO banks and import/export validated decoded 20-byte operation records while preserving unrelated slots; this is not a SysEx transfer implementation.\n- [ ] Identify and implement the complete operation-memory SysEx request/response frames and SEND/RECEIVE REQUEST 3 sequencing, bulk 64-slot transfer, interactive panel editing and full 128-slot cartridge/internal mapping.
 - [ ] Validate against a physical CZ-1 or known-good user-supplied SysEx corpus.
 
 ## Milestone 3 — Circle / Raspberry Pi 4
