@@ -85,6 +85,7 @@ CStdlibApp::TShutdownMode CKernel::Run() {
     mLogger.Write(GetKernelName(), LogNotice, "MiniCZ1 Circle Pi 4 firmware starting");
     loadRuntimeConfig();
     if (mConfig.toneBankEnabled) loadToneBank();
+    loadOperationMemory();
     minicz::CZ1PerformanceMode performance = minicz::CZ1PerformanceMode::Normal;
     if (mConfig.performanceMode == 1u)
         performance = minicz::CZ1PerformanceMode::ToneMix;
@@ -404,6 +405,198 @@ bool CKernel::saveToneBank() noexcept {
             std::rename("minicz1.bank.bak", "minicz1.bank");
         }
         std::remove("minicz1.bank.tmp");
+        return false;
+    }
+    return true;
+}
+
+
+bool CKernel::captureOperationMemory(
+    minicz::CZ1OperationMemory& operation) const noexcept {
+    operation = minicz::CZ1OperationMemory{};
+    if (mConfig.performanceMode > 2u) return false;
+    operation.raw[0] = mConfig.performanceMode;
+    operation.raw[1] = 0u; // Portamento time is not implemented yet.
+    operation.raw[2] = 0u;
+    operation.raw[3] = 0u; // Glide time is not implemented yet.
+    operation.raw[4] = 0u;
+    operation.raw[5] = 1u; // Modulation enabled in the current renderer.
+    operation.raw[6] = mConfig.pitchBendRange;
+    operation.raw[7] = mConfig.afterTouchModDepth;
+    operation.raw[8] = mConfig.afterTouchAmpRange;
+    operation.raw[9] = mConfig.chorusEnabled ? 0u : 1u;
+    operation.raw[10] = mConfig.performanceMode;
+
+    const std::uint8_t tone1 = mSynth.currentProgram();
+    if (mConfig.performanceMode == 0u) {
+        operation.raw[11] = tone1;
+    } else if (mConfig.performanceMode == 1u) {
+        if (mConfig.performanceTone2 < 1u || mConfig.performanceTone2 > 64u ||
+            !mSynth.hasProgram(static_cast<std::uint8_t>(mConfig.performanceTone2 - 1u)))
+            return false;
+        operation.raw[11] = tone1;
+        operation.raw[12] = static_cast<std::uint8_t>(mConfig.performanceTone2 - 1u);
+        operation.raw[13] = mConfig.tone1Level;
+        operation.raw[14] = mConfig.tone2Level;
+    } else {
+        if (mConfig.performanceTone2 < 1u || mConfig.performanceTone2 > 64u ||
+            !mSynth.hasProgram(static_cast<std::uint8_t>(mConfig.performanceTone2 - 1u)))
+            return false;
+        operation.raw[13] = mConfig.splitPoint;
+        operation.raw[14] = tone1; // LOWER program
+        operation.raw[15] = static_cast<std::uint8_t>(mConfig.performanceTone2 - 1u);
+        operation.raw[16] = mConfig.tone1Level;
+        operation.raw[17] = mConfig.tone2Level;
+        operation.raw[18] = 0u;
+        operation.raw[19] = 0u;
+    }
+    return operation.valid();
+}
+
+bool CKernel::applyOperationMemory(
+    const minicz::CZ1OperationMemory& operation) noexcept {
+    if (!operation.valid()) return false;
+    const std::uint8_t mode = operation.mode();
+    const std::uint8_t tone1 = mode == 2u ? operation.raw[14] : operation.raw[11];
+    if (tone1 >= minicz::CZ1ToneBank::ProgramCount ||
+        !mSynth.selectProgram(tone1)) return false;
+
+    mConfig.performanceMode = mode;
+    mConfig.pitchBendRange = operation.raw[6];
+    mConfig.afterTouchModDepth = operation.raw[7];
+    mConfig.afterTouchAmpRange = operation.raw[8];
+    mConfig.tone1Enabled = true;
+    mConfig.tone2Enabled = true;
+    mConfig.tone1Level = 15u;
+    mConfig.tone2Level = 15u;
+
+    if (mode == 1u) {
+        const std::uint8_t tone2 = operation.raw[12];
+        minicz::CZ1Tone second{};
+        if (tone2 >= minicz::CZ1ToneBank::ProgramCount ||
+            !mSynth.copyProgramTone(tone2, second) ||
+            !mSynth.setSecondaryTone(second)) return false;
+        mConfig.performanceTone2 = static_cast<std::uint8_t>(tone2 + 1u);
+        mConfig.tone1Level = operation.raw[13];
+        mConfig.tone2Level = operation.raw[14];
+    } else if (mode == 2u) {
+        const std::uint8_t tone2 = operation.raw[15];
+        minicz::CZ1Tone second{};
+        if (tone2 >= minicz::CZ1ToneBank::ProgramCount ||
+            !mSynth.copyProgramTone(tone2, second) ||
+            !mSynth.setSecondaryTone(second)) return false;
+        mConfig.performanceTone2 = static_cast<std::uint8_t>(tone2 + 1u);
+        mConfig.splitPoint = operation.raw[13];
+        mConfig.tone1Level = operation.raw[16];
+        mConfig.tone2Level = operation.raw[17];
+    }
+    mSynth.setAftertouchParameters(mConfig.afterTouchModDepth,
+                                   mConfig.afterTouchAmpRange);
+    return true;
+}
+
+void CKernel::loadOperationMemory() noexcept {
+    if (!mConfig.operationMemoryEnabled) return;
+    constexpr std::size_t Size = minicz::CZ1OperationMemoryBank::SerializedSize;
+    std::array<std::uint8_t, Size> bytes{};
+    const char* paths[] = {"minicz1.ops", "minicz1.ops.tmp", "minicz1.ops.bak"};
+    bool loaded = false;
+    for (unsigned pathIndex = 0; pathIndex < 3u; ++pathIndex) {
+        FILE* file = std::fopen(paths[pathIndex], "rb");
+        if (file == nullptr) continue;
+        const std::size_t count = std::fread(bytes.data(), 1u, bytes.size(), file);
+        const bool exact = count == bytes.size() && std::fgetc(file) == EOF;
+        std::fclose(file);
+        if (exact && mOperationBank.decode(bytes.data(), bytes.size())) {
+            loaded = true;
+            if (pathIndex == 1u && !saveOperationMemory())
+                mLogger.Write(GetKernelName(), LogWarning,
+                              "Recovered temporary operation bank but could not promote it");
+            break;
+        }
+        mLogger.Write(GetKernelName(), LogWarning,
+                      "Operation bank %s is invalid; trying recovery copy", paths[pathIndex]);
+    }
+
+    const std::uint8_t slot = static_cast<std::uint8_t>(mConfig.operationMemorySlot - 1u);
+    mOperationBank.setSelectedSlot(slot);
+    if (loaded && !mConfig.operationMemoryWrite && mOperationBank.has(slot)) {
+        minicz::CZ1OperationMemory operation{};
+        if (mOperationBank.get(slot, operation) && applyOperationMemory(operation)) {
+            mLogger.Write(GetKernelName(), LogNotice,
+                          "Recalled CZ-1 operation memory %u (mode %u)",
+                          static_cast<unsigned>(slot + 1u),
+                          static_cast<unsigned>(operation.mode()));
+            return;
+        }
+        mLogger.Write(GetKernelName(), LogWarning,
+                      "Operation memory %u references unavailable tones; using INI settings",
+                      static_cast<unsigned>(slot + 1u));
+        return;
+    }
+
+    minicz::CZ1OperationMemory operation{};
+    if (!captureOperationMemory(operation) ||
+        !mOperationBank.set(slot, operation)) {
+        mLogger.Write(GetKernelName(), LogWarning,
+                      "Could not create operation memory %u from current INI settings",
+                      static_cast<unsigned>(slot + 1u));
+        return;
+    }
+    if (!saveOperationMemory()) {
+        mLogger.Write(GetKernelName(), LogWarning,
+                      "Could not save operation memory bank to SD card");
+        return;
+    }
+    mLogger.Write(GetKernelName(), LogNotice,
+                  "Stored current INI performance settings in operation memory %u",
+                  static_cast<unsigned>(slot + 1u));
+}
+
+bool CKernel::saveOperationMemory() noexcept {
+    constexpr std::size_t Size = minicz::CZ1OperationMemoryBank::SerializedSize;
+    std::array<std::uint8_t, Size> bytes{};
+    if (!mOperationBank.encode(bytes.data(), bytes.size())) return false;
+    FILE* file = std::fopen("minicz1.ops.tmp", "wb");
+    if (file == nullptr) return false;
+    const bool written = std::fwrite(bytes.data(), 1u, bytes.size(), file) == bytes.size();
+    const bool flushed = written && std::fflush(file) == 0;
+    const bool closed = std::fclose(file) == 0;
+    if (!written || !flushed || !closed) {
+        std::remove("minicz1.ops.tmp");
+        return false;
+    }
+
+    auto validFile = [](const char* path) noexcept {
+        std::array<std::uint8_t, Size> candidateBytes{};
+        FILE* candidate = std::fopen(path, "rb");
+        if (candidate == nullptr) return false;
+        const std::size_t count = std::fread(candidateBytes.data(), 1u,
+                                             candidateBytes.size(), candidate);
+        const bool exact = count == candidateBytes.size() && std::fgetc(candidate) == EOF;
+        std::fclose(candidate);
+        minicz::CZ1OperationMemoryBank bank;
+        return exact && bank.decode(candidateBytes.data(), candidateBytes.size());
+    };
+
+    const bool primaryValid = validFile("minicz1.ops");
+    bool movedPrimary = false;
+    if (primaryValid) {
+        std::remove("minicz1.ops.bak");
+        if (std::rename("minicz1.ops", "minicz1.ops.bak") != 0) {
+            std::remove("minicz1.ops.tmp");
+            return false;
+        }
+        movedPrimary = true;
+    } else {
+        std::remove("minicz1.ops");
+    }
+    if (std::rename("minicz1.ops.tmp", "minicz1.ops") != 0) {
+        if (movedPrimary) {
+            std::remove("minicz1.ops");
+            std::rename("minicz1.ops.bak", "minicz1.ops");
+        }
+        std::remove("minicz1.ops.tmp");
         return false;
     }
     return true;
