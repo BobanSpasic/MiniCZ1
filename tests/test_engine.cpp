@@ -162,15 +162,17 @@ int main() {
     validTone.raw = toneBytes;
     require(validTone.validNative(), "valid native CZ-1 fixture passes machine-value validation");
 
-    auto renderWave2Enable = [](bool enabled) {
+    auto renderWave2Enable = [](bool enabled, bool line2) {
         minicz::CZ1Tone tone{};
-        tone.raw[0] = 0u; // Physical LINE 1.
-        tone.raw[14] = enabled ? 0x0Au : 0x08u; // WAVE 1=SAW, WAVE 2=PULSE; bit 9 enables WAVE 2.
-        tone.raw[15] = 0u;
-        tone.raw[54] = 1u; tone.raw[55] = 0x7Fu; tone.raw[56] = 0x80u;
-        tone.raw[37] = 1u; tone.raw[38] = 0x7Fu; tone.raw[39] = 0x7Fu;
-        tone.raw[20] = 1u; tone.raw[21] = 0x7Fu; tone.raw[22] = 0xFFu;
-        tone.raw[23] = 0x7Fu; tone.raw[24] = 0u;
+        tone.raw[0] = line2 ? 1u : 0u; // Select physical LINE 1 or LINE 2 only.
+        const unsigned control = line2 ? 71u : 14u;
+        tone.raw[control] = enabled ? 0x0Au : 0x08u; // WAVE 1=SAW, WAVE 2=PULSE; bit 9 enables WAVE 2.
+        tone.raw[control + 1u] = 0u;
+        const unsigned offset = line2 ? 57u : 0u;
+        tone.raw[54u + offset] = 1u; tone.raw[55u + offset] = 0x7Fu; tone.raw[56u + offset] = 0x80u;
+        tone.raw[37u + offset] = 1u; tone.raw[38u + offset] = 0x7Fu; tone.raw[39u + offset] = 0x7Fu;
+        tone.raw[20u + offset] = 1u; tone.raw[21u + offset] = 0x7Fu; tone.raw[22u + offset] = 0xFFu;
+        tone.raw[23u + offset] = 0x7Fu; tone.raw[24u + offset] = 0u;
         minicz::Voice voice;
         voice.setSampleRate(48000.0f);
         require(voice.setTone(tone), "native paired-wave tone loads");
@@ -179,13 +181,15 @@ int main() {
         for (auto& sample : output) sample = voice.process();
         return output;
     };
-    const auto wave2Disabled = renderWave2Enable(false);
-    const auto wave2Enabled = renderWave2Enable(true);
-    float wave2Difference = 0.0f;
-    for (std::size_t i = 0; i < wave2Enabled.size(); ++i)
-        wave2Difference += std::fabs(wave2Enabled[i] - wave2Disabled[i]);
-    require(wave2Difference > 0.01f,
-            "native tone renderer honors the per-line second-wave enable bit");
+    for (const bool line2 : {false, true}) {
+        const auto wave2Disabled = renderWave2Enable(false, line2);
+        const auto wave2Enabled = renderWave2Enable(true, line2);
+        float wave2Difference = 0.0f;
+        for (std::size_t i = 0; i < wave2Enabled.size(); ++i)
+            wave2Difference += std::fabs(wave2Enabled[i] - wave2Disabled[i]);
+        require(wave2Difference > 0.01f,
+                "native tone renderer honors each physical line's second-wave enable bit");
+    }
 
     minicz::CZ1Tone pitchTone{};
     pitchTone.raw[0] = 0u;
