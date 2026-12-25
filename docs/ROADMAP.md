@@ -15,7 +15,7 @@
 - [x] Preserve/decode the undocumented waveform, window, modulation and reserved-bit control word, including aliases.
 - [ ] Validate native tone bytes and editor-value conversion, retaining raw machine values separately from 0–99 editor values.
 - [x] Decode DCO, DCW and DCA envelopes with native rate/target domains and sample-rate scaling.
-- [ ] Integrate six native envelope states into the full CZ voice and validate timing against hardware.
+- [x] Integrate six native DCO/DCW/DCA envelope states into the voice path; native control domains currently drive the prototype oscillator and need renderer calibration.
 - [x] uPD933 phase transfer functions and independent phase-window behavior (host oscillator stage; not yet integrated into full voices).
 - [x] Implement all eight raw waveform transfer codes, including Null, Resonance/Multi-Sine and Pulse2.
 - [x] Implement all eight window codes, including DoubleSaw aliases, independently of waveform selection.
@@ -35,7 +35,8 @@
 - [ ] Pitch bend, aftertouch, modulation/volume controllers, USB MIDI host and broader CZ controller mapping.
 - [ ] Complete CZ-1 SysEx parser/encoder and request/acknowledgement state machine.
 - [x] Parse complete CZ-1 direct 0x30 tone dumps and 0x20/0x21 transfer frames (legacy 128-byte and native 144-byte payloads), with strict framing/length/nibble validation.
-- [ ] Preserve raw hidden waveform/window/modulation fields and the documented CZ-1 tone-data offsets.
+- [x] Load received CZ tone data into the polyphonic voice engine (first native-envelope playback integration; phase renderer and full parameter map remain pending).
+- [x] Preserve raw hidden waveform/window/modulation fields in the tone container; apply all native tone fields to the renderer remains unfinished.
 - [ ] Voice dump encode, transfer sequencing and physical-device round-trip tests.
 - [ ] Bank/program storage and import/export.
 - [ ] Validate against a physical CZ-1 or known-good user-supplied SysEx corpus.
