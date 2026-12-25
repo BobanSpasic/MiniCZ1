@@ -1,4 +1,5 @@
 #include "minicz/operation_memory.h"
+#include "minicz/cz1_sysex.h"
 
 #include <array>
 #include <cstdint>
@@ -62,6 +63,33 @@ int main() {
     split.raw[19] = 0x81u;
     require(split.valid(), "validate CZ-1 KEY SPLIT operation record");
     require(bank.set(63u, split), "store last operation-memory slot");
+
+    std::array<std::uint8_t, 47> sysex{};
+    std::size_t sysexLength = 0u;
+    require(minicz::CZ1SysEx::encodeOperationMemoryDump(
+                split, 3u, sysex.data(), sysex.size(), sysexLength),
+            "encode direct CZ-1 0x31 operation-memory dump");
+    require(sysexLength == sysex.size(), "operation-memory SysEx has 20-byte nibble payload");
+    const auto parsedOperation = minicz::CZ1SysEx::parseOperationMemoryDump(
+        sysex.data(), sysexLength);
+    require(parsedOperation.valid() && parsedOperation.channel == 3u &&
+            parsedOperation.operation.raw == split.raw,
+            "round-trip direct CZ-1 operation-memory SysEx");
+    require(!minicz::CZ1SysEx::encodeOperationMemoryDump(
+                split, 3u, sysex.data(), sysex.size() - 1u, sysexLength),
+            "reject short operation-memory SysEx output buffer");
+    auto malformedSysEx = sysex;
+    malformedSysEx[8] = 0x10u;
+    require(minicz::CZ1SysEx::parseOperationMemoryDump(
+                malformedSysEx.data(), malformedSysEx.size()).status ==
+                minicz::CZ1SysExStatus::InvalidNibble,
+            "reject non-nibble operation-memory payload byte");
+    malformedSysEx = sysex;
+    malformedSysEx[5] = 0x30u;
+    require(minicz::CZ1SysEx::parseOperationMemoryDump(
+                malformedSysEx.data(), malformedSysEx.size()).status ==
+                minicz::CZ1SysExStatus::WrongCommand,
+            "reject tone dump command as operation-memory data");
 
     auto invalid = split;
     invalid.raw[13] = 61u;
