@@ -1,6 +1,7 @@
 #include "kernel.h"
 
 #include <circle/timer.h>
+#include <array>
 #include <cmath>
 #include <cstdio>
 
@@ -64,6 +65,7 @@ void CKernel::loadRuntimeConfig() noexcept {
 CStdlibApp::TShutdownMode CKernel::Run() {
     mLogger.Write(GetKernelName(), LogNotice, "MiniCZ1 Circle Pi 4 firmware starting");
     loadRuntimeConfig();
+    if (mConfig.toneBankEnabled) loadToneBank();
     mLogger.Write(GetKernelName(), LogNotice,
                   "Audio: %s at %u Hz, master volume %u/128",
                   mConfig.audioDevice == minicz::AudioDevice::I2S ? "I2S" : "PWM",
@@ -228,6 +230,10 @@ void CKernel::midiEventHandler(void* context, const minicz::MidiEvent& event) no
             self->mReceivedTone = parsed.tone;
             self->mHasReceivedTone = true;
             self->mSynth.setTone(parsed.tone);
+            if (self->mConfig.toneBankEnabled && !self->saveToneBank()) {
+                self->mLogger.Write(self->GetKernelName(), LogWarning,
+                                    "Could not persist tone bank to SD card");
+            }
             self->mLogger.Write(self->GetKernelName(), LogNotice,
                                 "Received CZ tone into program %u (%s, MIDI channel %u)",
                                 static_cast<unsigned>(self->mSynth.currentProgram() + 1u),
