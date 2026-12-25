@@ -36,3 +36,8 @@ The Circle DIN input currently handles note on/off, pitch bend (provisional +/-2
 5. Performance modes and any CZ-1-specific controller behavior.
 
 The current repository contains no fabricated CZ SysEx implementation. The implemented subset above is grounded in the Melodee CZ-1 format notes and its receive/import code; it still needs independent captures and hardware validation.
+
+
+## User tone bank storage
+
+MiniCZ1 maintains 64 program slots and persists them on the Circle target as `minicz1.bank` in the SD-card root. The file format is version 1 (`MCZB`), stores all 144 raw bytes per occupied slot, has an explicit validity flag for every slot, and ends with CRC32. Writes go through `minicz1.bank.tmp`; the previous primary is retained as `minicz1.bank.bak` while the new file is promoted. Startup validates the primary and falls back to the backup. `ToneBankEnabled=0` disables automatic load/save. This is MiniCZ1's own storage format, not a Casio CZ-1 disk/bank image or a claim of CZ operation-memory compatibility.
