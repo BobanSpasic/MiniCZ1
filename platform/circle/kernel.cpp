@@ -319,7 +319,17 @@ void CKernel::midiEventHandler(void* context, const minicz::MidiEvent& event) no
              parsed.channel + 1u == self->mConfig.midiChannel)) {
             self->mReceivedTone = parsed.tone;
             self->mHasReceivedTone = true;
-            self->mSynth.setTone(parsed.tone);
+            if (parsed.slot == 0xFFu) {
+                self->mSynth.setTone(parsed.tone);
+            } else {
+                if (!self->mSynth.storeProgramTone(parsed.slot, parsed.tone)) {
+                    self->mLogger.Write(self->GetKernelName(), LogWarning,
+                                        "Could not store CZ tone in requested slot %u",
+                                        static_cast<unsigned>(parsed.slot + 1u));
+                    return;
+                }
+                self->mSynth.selectProgram(parsed.slot);
+            }
             if (self->mConfig.toneBankEnabled && !self->saveToneBank()) {
                 self->mLogger.Write(self->GetKernelName(), LogWarning,
                                     "Could not persist tone bank to SD card");
