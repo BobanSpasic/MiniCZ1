@@ -7,6 +7,9 @@
 #include <circle/serial.h>
 #include <circle/i2cmaster.h>
 #include <circle/gpiopin.h>
+#include <circle/devicenameservice.h>
+#include <circle/usb/usbhcidevice.h>
+#include <circle/usb/usbmidi.h>
 #include <display/hd44780device.h>
 #include "minicz/config.h"
 #include "minicz/audio_output.h"
@@ -25,6 +28,13 @@ private:
     static constexpr unsigned MaxChunkWords = 4096;
 
     static void midiEventHandler(void* context, const minicz::MidiEvent& event) noexcept;
+    struct USBMidiInputContext {
+        CKernel* owner = nullptr;
+        minicz::MidiParser parser;
+    };
+    static void usbMidiPacketHandler(unsigned cable, u8* packet, unsigned length,
+                                     unsigned device, void* context) noexcept;
+    void pollUSBMidiDevices() noexcept;
     void pollDINMidiInput() noexcept;
     void loadRuntimeConfig() noexcept;
     void loadToneBank() noexcept;
@@ -44,6 +54,9 @@ private:
 
     CSoundBaseDevice* mSound;
     CSerialDevice* mDINSerial;
+    CUSBHCIDevice* mUSBHost;
+    CUSBMIDIDevice* mUSBMidi[4];
+    USBMidiInputContext mUSBMidiInputs[4];
     CI2CMaster* mI2CMaster;
     CHD44780Device* mLCD;
     CGPIOPin mEncoderA;
