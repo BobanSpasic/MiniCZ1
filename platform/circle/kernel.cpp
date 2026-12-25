@@ -840,6 +840,7 @@ void CKernel::updateDisplay() noexcept {
         unsigned value = 0u;
         if (page == 0u) value = mConfig.masterVolume;
         else if (page == 1u) value = mConfig.operationMemorySlot;
+        else if (page == 24u) value = mToneEditSecondary ? 2u : 1u;
         else if (page >= 25u && page <= 33u) {
             minicz::CZ1Tone tone{};
             const std::uint8_t program = mToneEditSecondary
@@ -884,7 +885,6 @@ void CKernel::updateDisplay() noexcept {
             case 21u: value = mCurrentOperation.raw[19] == 0x81u ? 1u : mCurrentOperation.raw[19] == 0x82u ? 2u : 0u; break;
             case 22u: value = (mCurrentOperation.raw[11] & 0x10u) != 0u; break;
             case 23u: value = (mCurrentOperation.raw[11] & 0x20u) != 0u; break;
-            case 24u: value = mToneEditSecondary ? 2u : 1u; break;
             default: break;
             }
         }
@@ -1017,7 +1017,7 @@ void CKernel::adjustPerformanceParameter(int direction) noexcept {
         updateDisplay();
         return;
     }
-    if (!mHasCurrentOperation) return;
+    if (!mHasCurrentOperation && mEditorPage < 24u) return;
     auto& op = mCurrentOperation.raw;
     const auto bounded = [direction](unsigned value, unsigned maximum) noexcept {
         const int next = static_cast<int>(value) + direction;
