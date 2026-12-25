@@ -45,6 +45,26 @@ int main() {
     require(bank.encode(bytes.data(), bytes.size()), "serialize bank");
     require(!bank.encode(bytes.data(), bytes.size() - 1u), "reject short output buffer");
 
+    auto invalidPayload = bytes;
+    invalidPayload[minicz::CZ1ToneBank::HeaderBytes + 1u + 1u] = 2u;
+    auto recalculateCrc = [](std::uint8_t* data, std::size_t length) {
+        std::uint32_t value = 0xFFFFFFFFu;
+        for (std::size_t i = 0; i < length; ++i) {
+            value ^= data[i];
+            for (unsigned bit = 0; bit < 8u; ++bit)
+                value = (value >> 1u) ^ (0xEDB88320u & (0u - (value & 1u)));
+        }
+        return ~value;
+    };
+    const std::uint32_t invalidChecksum =
+        recalculateCrc(invalidPayload.data(), invalidPayload.size() - 4u);
+    for (unsigned i = 0; i < 4u; ++i)
+        invalidPayload[invalidPayload.size() - 4u + i] =
+            static_cast<std::uint8_t>(invalidChecksum >> (8u * i));
+    minicz::CZ1ToneBank invalidRestore;
+    require(!invalidRestore.decode(invalidPayload.data(), invalidPayload.size()),
+            "reject bank containing an invalid native tone even with a valid CRC");
+
     minicz::CZ1ToneBank restored;
     require(restored.decode(bytes.data(), bytes.size()), "deserialize valid bank");
     require(restored.selectedProgram() == 63u, "restore selected program metadata");
