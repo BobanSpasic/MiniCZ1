@@ -23,6 +23,7 @@ int main() {
     auto second = tone;
     second.raw[135] = 'Z';
     require(bank.set(63u, second), "store last tone slot");
+    bank.setSelectedProgram(63u);
     require(!bank.set(64u, tone), "reject slot outside bank");
 
     std::array<std::uint8_t, minicz::CZ1ToneBank::SerializedSize> bytes{};
@@ -31,6 +32,7 @@ int main() {
 
     minicz::CZ1ToneBank restored;
     require(restored.decode(bytes.data(), bytes.size()), "deserialize valid bank");
+    require(restored.selectedProgram() == 63u, "restore selected program metadata");
     require(restored.has(0u) && restored.has(63u) && !restored.has(1u),
             "restore slot validity map");
     minicz::CZ1Tone recovered{};
@@ -49,10 +51,29 @@ int main() {
     require(unchanged.has(7u) && !unchanged.has(0u),
             "failed decode leaves existing bank untouched");
 
+    auto legacy = bytes;
+    legacy[4] = 1u;
+    legacy[6] = 64u;
+    legacy[7] = 0u;
+    auto crc = [](const std::uint8_t* data, std::size_t length) {
+        std::uint32_t value = 0xFFFFFFFFu;
+        for (std::size_t i = 0; i < length; ++i) {
+            value ^= data[i];
+            for (unsigned bit = 0; bit < 8u; ++bit)
+                value = (value >> 1u) ^ (0xEDB88320u & (0u - (value & 1u)));
+        }
+        return ~value;
+    };
+    const std::uint32_t checksum = crc(legacy.data(), legacy.size() - 4u);
+    for (unsigned i = 0; i < 4u; ++i)
+        legacy[legacy.size() - 4u + i] = static_cast<std::uint8_t>(checksum >> (8u * i));
+    minicz::CZ1ToneBank legacyRestored;
+    require(legacyRestored.decode(legacy.data(), legacy.size()), "read legacy version 1 bank");
+    require(legacyRestored.selectedProgram() == 0u && legacyRestored.has(63u), "legacy bank defaults selected program to zero");
+
     corrupt = bytes;
-    corrupt[4] = 2u;
-    require(!restored.decode(corrupt.data(), corrupt.size()),
-            "reject unsupported format version");
+    corrupt[4] = 3u;
+    require(!restored.decode(corrupt.data(), corrupt.size()), "reject unsupported format version");
 
     std::cout << "MiniCZ1 tone bank tests passed\n";
     return 0;
