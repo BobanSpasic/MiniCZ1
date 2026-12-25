@@ -45,6 +45,7 @@ private:
     void configureDefaultEnvelopes() noexcept;
     void configureNativeEnvelopes() noexcept;
     void configureNativeOscillators() noexcept;
+    float nativeVibrato() noexcept;
 
     float sampleRate_ = 48000.0f;
     VoiceParameters parameters_{};
@@ -55,6 +56,8 @@ private:
     float nativeDcA_ = 0.0f;
     float nativeDcB_ = 0.0f;
     std::uint32_t noiseState_ = 0x6D2B79F5u;
+    std::uint32_t vibratoPhase_ = 0;
+    std::uint32_t vibratoTicks_ = 0;
     Envelope dcoA_{};
     Envelope dcwA_{};
     Envelope dcaA_{};
