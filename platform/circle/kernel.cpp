@@ -271,6 +271,36 @@ void CKernel::midiEventHandler(void* context, const minicz::MidiEvent& event) no
                                         "MIDI Program Change %u ignored (tone slot empty)",
                                         static_cast<unsigned>(event.data1 + 1u));
                 }
+            } else if (self->mConfig.operationMemoryEnabled &&
+                       self->mConfig.operationMemoryProgramChange) {
+                const std::uint8_t slot = static_cast<std::uint8_t>(event.data1 - 64u);
+                minicz::CZ1OperationMemory operation{};
+                if (self->mOperationBank.get(slot, operation) &&
+                    self->applyOperationMemory(operation)) {
+                    const auto mode = operation.mode() == 1u
+                        ? minicz::CZ1PerformanceMode::ToneMix
+                        : operation.mode() == 2u
+                            ? minicz::CZ1PerformanceMode::KeySplit
+                            : minicz::CZ1PerformanceMode::Normal;
+                    if (self->mSynth.setPerformance(mode, self->mConfig.splitPoint,
+                            self->mConfig.tone1Level, self->mConfig.tone2Level,
+                            self->mConfig.tone1Enabled, self->mConfig.tone2Enabled)) {
+                        self->mSynth.setSplitSustainEnabled(
+                            self->mConfig.lowerSustainEnabled,
+                            self->mConfig.upperSustainEnabled);
+                        self->mOperationBank.setSelectedSlot(slot);
+                        self->mConfig.operationMemorySlot = static_cast<std::uint8_t>(slot + 1u);
+                        self->mLogger.Write(self->GetKernelName(), LogNotice,
+                            "MIDI Program Change %u recalled operation memory %u",
+                            static_cast<unsigned>(event.data1 + 1u),
+                            static_cast<unsigned>(slot + 1u));
+                        self->updateDisplay();
+                    }
+                } else {
+                    self->mLogger.Write(self->GetKernelName(), LogNotice,
+                        "MIDI Program Change %u ignored (operation memory empty/invalid)",
+                        static_cast<unsigned>(event.data1 + 1u));
+                }
             }
         } else if (kind == 0xD0u) {
             self->mSynth.setChannelAftertouch(event.data1);
