@@ -88,6 +88,38 @@ void Voice::configureNativeEnvelopes() noexcept {
     }
 }
 
+float Voice::nativeVibrato() noexcept {
+    const std::uint8_t* raw = nativeTone_.raw.data();
+    const std::uint32_t delay = static_cast<std::uint32_t>(raw[6]) |
+                               (static_cast<std::uint32_t>(raw[7]) << 8u);
+    const std::uint32_t rate = static_cast<std::uint32_t>(raw[9]) |
+                              (static_cast<std::uint32_t>(raw[10]) << 8u);
+    const std::uint32_t depth = static_cast<std::uint32_t>(raw[12]) |
+                               (static_cast<std::uint32_t>(raw[13]) << 8u);
+    ++vibratoTicks_;
+    const double delaySamples = static_cast<double>(delay) *
+                                static_cast<double>(sampleRate_) / 200.0;
+    if (static_cast<double>(vibratoTicks_) < delaySamples || depth <= 1u || rate == 0u)
+        return 0.0f;
+
+    const double phaseStep = static_cast<double>(rate) * 200.0 * 65536.0 /
+                             static_cast<double>(sampleRate_);
+    vibratoPhase_ += static_cast<std::uint32_t>(phaseStep);
+    const std::int32_t x = static_cast<std::int32_t>(vibratoPhase_ >> 16u);
+    std::int32_t wave = 0;
+    if ((raw[4] & 0x20u) != 0u) {
+        wave = 32767 - x;
+    } else if ((raw[4] & 0x08u) != 0u) {
+        wave = x < 32768 ? x * 2 - 32768 : 98303 - x * 2;
+    } else if ((raw[4] & 0x04u) != 0u) {
+        wave = x - 32768;
+    } else {
+        wave = x < 32768 ? -32768 : 32767;
+    }
+    return static_cast<float>(wave) * static_cast<float>(depth) *
+           (1.0f / 8388608.0f);
+}
+
 void Voice::configureNativeOscillators() noexcept {
     nativeOscillatorA_.setSampleRate(sampleRate_);
     nativeOscillatorB_.setSampleRate(sampleRate_);
@@ -146,6 +178,8 @@ void Voice::noteOn(std::uint8_t note, float velocity) noexcept {
     nativeOscillatorB_.reset();
     nativeDcA_ = nativeDcB_ = 0.0f;
     noiseState_ = 0x6D2B79F5u ^ (static_cast<std::uint32_t>(note_) << 16u);
+    vibratoPhase_ = 0;
+    vibratoTicks_ = 0;
     if (hasNativeTone_) {
         for (auto& envelope : nativeEnvelopes_) envelope.noteOn();
     } else {
@@ -186,6 +220,7 @@ float Voice::process() noexcept {
             (static_cast<std::uint16_t>(nativeTone_.raw[14]) << 8u) | nativeTone_.raw[15]);
         const std::uint8_t modulation = static_cast<std::uint8_t>((controlWord >> 3u) & 7u);
         const bool productOnly = (controlWord & 0x0004u) != 0u;
+        const float vibrato = nativeVibrato();
 
         float lineOut[2] = {0.0f, 0.0f};
         for (std::uint8_t line = 0; line < 2u; ++line) {
@@ -220,7 +255,7 @@ float Voice::process() noexcept {
                          (nativeTone_.raw[1] ? -1.0f : 1.0f);
             }
             float frequency = midiNoteToHz(note_) *
-                std::pow(2.0f, (octave + pitch + detune) / 12.0f);
+                std::pow(2.0f, (octave + pitch + detune + vibrato) / 12.0f);
             if (line == 1u && modulation == 3u) {
                 noiseState_ ^= noiseState_ << 13u;
                 noiseState_ ^= noiseState_ >> 17u;
