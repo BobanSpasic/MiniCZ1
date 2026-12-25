@@ -123,6 +123,24 @@ int main() {
     validTone.raw = toneBytes;
     require(validTone.validNative(), "valid native CZ-1 fixture passes machine-value validation");
 
+    minicz::Voice pitchBaseVoice;
+    minicz::Voice pitchShiftedVoice;
+    pitchBaseVoice.setSampleRate(8000.0f);
+    pitchShiftedVoice.setSampleRate(8000.0f);
+    require(pitchBaseVoice.setTone(validTone) && pitchShiftedVoice.setTone(validTone),
+            "performance pitch fixture loads the same native tone");
+    pitchShiftedVoice.setPerformancePitchOffset(12.0f);
+    pitchBaseVoice.noteOn(60u, 1.0f);
+    pitchShiftedVoice.noteOn(60u, 1.0f);
+    bool pitchOffsetAudible = false;
+    for (unsigned i = 0; i < 256u; ++i) {
+        const float base = pitchBaseVoice.process();
+        const float shifted = pitchShiftedVoice.process();
+        if (std::fabs(base - shifted) > 1.0e-5f) pitchOffsetAudible = true;
+    }
+    require(pitchOffsetAudible,
+            "per-performance pitch offset changes native CZ oscillator frequency");
+
     minicz::Synth bankSynth;
     require(bankSynth.storeProgramTone(0u, validTone),
             "tone bank accepts a valid native tone in program zero");
