@@ -384,8 +384,13 @@ void CKernel::updateDisplay() noexcept {
     line2[columns] = '\0';
 
     char label[41];
-    std::snprintf(label, sizeof(label), "Program %02u/%02u",
-                  static_cast<unsigned>(mSynth.currentProgram() + 1u), 64u);
+    if (columns < 13u) {
+        std::snprintf(label, sizeof(label), "P%02u/%02u",
+                      static_cast<unsigned>(mSynth.currentProgram() + 1u), 64u);
+    } else {
+        std::snprintf(label, sizeof(label), "Program %02u/%02u",
+                      static_cast<unsigned>(mSynth.currentProgram() + 1u), 64u);
+    }
     std::memcpy(line1, label, std::min<std::size_t>(std::strlen(label), columns));
     char toneName[17];
     if (mSynth.currentToneName(toneName, sizeof(toneName)) && toneName[0] != '\0')
