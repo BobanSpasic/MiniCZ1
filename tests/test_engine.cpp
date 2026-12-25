@@ -166,6 +166,27 @@ int main() {
     require(!bankSynth.setPerformance(minicz::CZ1PerformanceMode::ToneMix,
             60u, 0u, 9u, true, true),
             "reject out-of-range performance tone levels");
+
+    minicz::Synth splitSustainSynth;
+    splitSustainSynth.setSampleRate(8000.0f);
+    require(splitSustainSynth.setSecondaryTone(validTone),
+            "Key Split sustain fixture accepts second tone");
+    require(splitSustainSynth.setPerformance(minicz::CZ1PerformanceMode::KeySplit,
+            24u, 15u, 15u, true, true),
+            "configure Key Split sustain fixture");
+    splitSustainSynth.setSplitSustainEnabled(true, false);
+    splitSustainSynth.noteOn(47u, 100u); // Last lower key at split point 24.
+    splitSustainSynth.noteOn(48u, 100u); // First upper key.
+    splitSustainSynth.setSustainPedal(true);
+    splitSustainSynth.noteOff(47u);
+    splitSustainSynth.noteOff(48u);
+    for (unsigned i = 0; i < 80000u; ++i) (void)splitSustainSynth.process();
+    require(splitSustainSynth.activeVoiceCount() == 1u,
+            "Key Split sustain holds enabled LOWER zone but releases disabled UPPER zone");
+    splitSustainSynth.setSustainPedal(false);
+    for (unsigned i = 0; i < 80000u; ++i) (void)splitSustainSynth.process();
+    require(splitSustainSynth.activeVoiceCount() == 0u,
+            "pedal-up releases the held Key Split lower zone");
     require(!bankSynth.selectProgram(1u) && bankSynth.currentProgram() == 5u,
             "empty program selection leaves the current tone unchanged");
 
