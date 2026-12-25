@@ -57,6 +57,12 @@ bool Synth::copyProgramTone(std::uint8_t program, CZ1Tone& tone) const noexcept 
     return programBank_.get(program, tone);
 }
 
+bool Synth::copyCurrentTone(CZ1Tone& tone) const noexcept {
+    if (!hasTone_) return false;
+    tone = tone_;
+    return true;
+}
+
 bool Synth::setSecondaryTone(const CZ1Tone& tone) noexcept {
     if (!tone.validNative()) return false;
     secondaryTone_ = tone;
