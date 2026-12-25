@@ -176,6 +176,16 @@ void Voice::setPerformancePitchOffset(float semitones) noexcept {
     performancePitchOffsetSemitones_ = std::clamp(semitones, -48.0f, 48.0f);
 }
 
+void Voice::setPitchTransition(float initialOffsetSemitones,
+                                std::uint32_t durationSamples) noexcept {
+    if (!std::isfinite(initialOffsetSemitones)) return;
+    pitchTransitionSemitones_ = std::clamp(initialOffsetSemitones, -48.0f, 48.0f);
+    pitchTransitionSamples_ = durationSamples;
+    pitchTransitionStep_ = durationSamples == 0u
+        ? 0.0f : -pitchTransitionSemitones_ / static_cast<float>(durationSamples);
+    if (durationSamples == 0u) pitchTransitionSemitones_ = 0.0f;
+}
+
 void Voice::setModulationWheel(float amount) noexcept {
     if (!std::isfinite(amount)) return;
     modulationWheel_ = std::clamp(amount, 0.0f, 1.0f);
@@ -251,6 +261,10 @@ void Voice::kill() noexcept {
 }
 
 float Voice::process() noexcept {
+    if (pitchTransitionSamples_ != 0u) {
+        pitchTransitionSemitones_ += pitchTransitionStep_;
+        if (--pitchTransitionSamples_ == 0u) pitchTransitionSemitones_ = 0.0f;
+    }
     // All allocated voices are processed once per host sample. Keep their
     // chip-clock phase running even while idle so newly allocated notes
     // share the same 40 kHz / eight-sample modulation latch cadence.
@@ -328,7 +342,7 @@ float Voice::process() noexcept {
 
             const float frequency = midiNoteToHz(note_) *
                 std::pow(2.0f, (octave + pitch + detune + vibrato +
-                                pitchBendSemitones_ + performancePitchOffsetSemitones_ + modulationPitch) / 12.0f);
+                                pitchBendSemitones_ + performancePitchOffsetSemitones_ + pitchTransitionSemitones_ + modulationPitch) / 12.0f);
             auto& oscillator = line == 0u ? nativeOscillatorA_ : nativeOscillatorB_;
             oscillator.setFrequency(frequency);
             oscillator.setDcw(dcw);
@@ -402,7 +416,7 @@ float Voice::process() noexcept {
     const float warpB = dcwB_.process();
     const float ampA = dcaA_.process();
     const float ampB = dcaB_.process();
-    const float baseHz = midiNoteToHz(note_) * std::pow(2.0f, (pitchBendSemitones_ + performancePitchOffsetSemitones_) / 12.0f);
+    const float baseHz = midiNoteToHz(note_) * std::pow(2.0f, (pitchBendSemitones_ + performancePitchOffsetSemitones_ + pitchTransitionSemitones_) / 12.0f);
 
     oscillatorA_.setFrequency(baseHz * std::max(0.01f, parameters_.lineA.frequencyRatio) *
         std::pow(2.0f, pitchA * parameters_.lineA.pitchDepthSemitones / 12.0f));
