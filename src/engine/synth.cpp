@@ -72,7 +72,7 @@ bool Synth::setPerformance(CZ1PerformanceMode mode, std::uint8_t splitPoint,
     if (level1 < 1u || level1 > 15u || level2 < 1u || level2 > 15u)
         return false;
     if (mode == CZ1PerformanceMode::KeySplit &&
-        (splitPoint < 1u || splitPoint > 127u)) return false;
+        (splitPoint < 1u || splitPoint > 60u)) return false;
 
     panic();
     performanceMode_ = mode;
@@ -200,11 +200,13 @@ void Synth::noteOn(std::uint8_t note, std::uint8_t velocity) noexcept {
 
     if (performanceMode_ == CZ1PerformanceMode::ToneMix) {
         if (tone1Enabled_)
-            allocate(0u, VoiceCount / 2u, tone_, tone1Gain_);
+            allocate(0u, ToneMixVoiceCount, tone_, tone1Gain_);
         if (tone2Enabled_)
-            allocate(VoiceCount / 2u, VoiceCount, secondaryTone_, tone2Gain_);
+            allocate(VoiceCount / 2u, VoiceCount / 2u + ToneMixVoiceCount,
+                     secondaryTone_, tone2Gain_);
     } else if (performanceMode_ == CZ1PerformanceMode::KeySplit) {
-        if (note <= splitPoint_) {
+        const std::uint8_t splitMidiNote = static_cast<std::uint8_t>(23u + splitPoint_);
+        if (note <= splitMidiNote) {
             if (tone1Enabled_)
                 allocate(0u, VoiceCount / 2u, tone_, tone1Gain_);
         } else if (tone2Enabled_) {
