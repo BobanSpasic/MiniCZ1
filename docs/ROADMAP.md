@@ -36,6 +36,7 @@
 - [x] MIDI channel/poly aftertouch routed to native vibrato depth and amplitude range using CZ-1 global depth settings (amplitude mapping still needs hardware calibration).
 - [x] 64-slot CZ-1 operation-memory record model and CRC-protected MiniCZ1 SD file; selected-slot startup recall and INI-based snapshot write are implemented.
 - [x] Decode and apply Tone Mix Tone 2 signed octave/note pitch and Key Split lower/upper octave shifts; fine-tune centering awaits CZ-1 verification.
+- [x] Independent Tone Mix / Key Split chorus enable flags and separate per-engine stereo delay/LFO state; analog chorus parity remains unverified.
 - [ ] Full CZ operation-memory editor, native SysEx request/response transfer and physical round-trip validation; velocity response calibration remains.
 - [ ] Regression tests against documented reference vectors.
 
