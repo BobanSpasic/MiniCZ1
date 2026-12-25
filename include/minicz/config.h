@@ -14,7 +14,8 @@ struct RuntimeConfig {
     std::uint8_t dinUartDevice = 0;
     // 0 means omni; 1..16 select a single MIDI channel.
     std::uint8_t midiChannel = 0;
-    std::uint8_t masterVolume = 127;
+    std::uint8_t masterVolume = 64;
+    bool channelsSwapped = false;
     bool midiInputEnabled = true;
     bool sysexEnabled = true;
 };
