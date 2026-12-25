@@ -43,7 +43,7 @@ bool Synth::hasProgram(std::uint8_t program) const noexcept {
 
 bool Synth::currentToneName(char* output, std::size_t capacity) const noexcept {
     if (output == nullptr || capacity == 0u) return false;
-    output[0] = '\\0';
+    output[0] = '\0';
     if (!hasTone_) return false;
     constexpr std::size_t NameOffset = 128u;
     constexpr std::size_t NameLength = 16u;
@@ -54,7 +54,7 @@ bool Synth::currentToneName(char* output, std::size_t capacity) const noexcept {
         const unsigned char ch = tone_.raw[NameOffset + i];
         output[i] = (ch >= 32u && ch <= 126u) ? static_cast<char>(ch) : '?';
     }
-    output[length] = '\\0';
+    output[length] = '\0';
     return true;
 }
 
