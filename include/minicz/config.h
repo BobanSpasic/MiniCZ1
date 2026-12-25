@@ -21,6 +21,10 @@ struct RuntimeConfig {
     bool midiInputEnabled = true;
     bool sysexEnabled = true;
     bool toneBankEnabled = true;
+    bool chorusEnabled = false;
+    std::uint8_t chorusRate = 34;
+    std::uint8_t chorusDepth = 64;
+    std::uint8_t chorusMix = 45;
     bool lcdEnabled = false;
     std::uint8_t i2cDevice = 1;
     std::uint8_t lcdI2cAddress = 0x27;
