@@ -17,30 +17,42 @@ void Synth::setVoiceParameters(const VoiceParameters& parameters) noexcept {
 void Synth::setTone(const CZ1Tone& tone) noexcept {
     tone_ = tone;
     hasTone_ = true;
-    programTones_[currentProgram_] = tone;
-    programValid_[currentProgram_] = true;
+    programBank_.set(currentProgram_, tone);
     for (auto& voice : voices_) voice.setTone(tone_);
 }
 
 bool Synth::storeProgramTone(std::uint8_t program, const CZ1Tone& tone) noexcept {
-    if (program >= programTones_.size() || !tone.validNative()) return false;
-    programTones_[program] = tone;
-    programValid_[program] = true;
+    if (program >= CZ1ToneBank::ProgramCount || !tone.validNative()) return false;
+    programBank_.set(program, tone);
     if (program == currentProgram_) setTone(tone);
     return true;
 }
 
 bool Synth::selectProgram(std::uint8_t program) noexcept {
-    if (program >= programTones_.size() || !programValid_[program]) return false;
+    if (program >= CZ1ToneBank::ProgramCount || !programBank_.get(program, tone_)) return false;
     currentProgram_ = program;
-    tone_ = programTones_[program];
     hasTone_ = true;
     for (auto& voice : voices_) voice.setTone(tone_);
     return true;
 }
 
 bool Synth::hasProgram(std::uint8_t program) const noexcept {
-    return program < programValid_.size() && programValid_[program];
+    return programBank_.has(program);
+}
+
+bool Synth::exportToneBank(std::uint8_t* output, std::size_t capacity) const noexcept {
+    return programBank_.encode(output, capacity);
+}
+
+bool Synth::importToneBank(const std::uint8_t* input, std::size_t length) noexcept {
+    CZ1ToneBank candidate;
+    if (!candidate.decode(input, length)) return false;
+    programBank_ = candidate;
+    if (programBank_.has(currentProgram_)) return selectProgram(currentProgram_);
+    for (std::uint8_t program = 0; program < CZ1ToneBank::ProgramCount; ++program)
+        if (programBank_.has(program)) return selectProgram(program);
+    clearTone();
+    return true;
 }
 
 void Synth::clearTone() noexcept {
