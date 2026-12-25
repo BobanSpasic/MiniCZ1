@@ -1112,6 +1112,32 @@ int main() {
             midiCapture.events[8].data1 == 60u &&
             midiCapture.events[8].data2 == 70u, "MIDI polyphonic aftertouch decode");
 
+    // A non-realtime status aborts an unterminated SysEx and is then parsed
+    // normally; running status must recover without leaking SysEx bytes.
+    minicz::MidiParser recoveryParser;
+    MidiCapture recoveryCapture{};
+    const std::uint8_t recoveryBytes[] = {
+        0xF0u, 0x44u, 0x01u, 0x90u, 64u, 100u, 65u, 0u,
+        0xF1u, 7u, 66u, 100u
+    };
+    for (const auto byte : recoveryBytes)
+        recoveryParser.feedByte(byte, captureMidi, &recoveryCapture);
+    require(recoveryCapture.count == 4u,
+            "MIDI malformed SysEx abort and subsequent messages recover");
+    require(recoveryCapture.events[0].type == minicz::MidiEventType::ChannelVoice &&
+            recoveryCapture.events[0].data1 == 64u,
+            "MIDI status terminating SysEx is processed as a new message");
+    require(recoveryCapture.events[1].type == minicz::MidiEventType::ChannelVoice &&
+            recoveryCapture.events[1].data1 == 65u &&
+            recoveryCapture.events[1].data2 == 0u,
+            "MIDI running status resumes after malformed SysEx");
+    require(recoveryCapture.events[2].type == minicz::MidiEventType::SystemCommon &&
+            recoveryCapture.events[2].status == 0xF1u,
+            "MIDI system-common message is emitted after malformed SysEx");
+    require(recoveryCapture.events[3].type == minicz::MidiEventType::ChannelVoice &&
+            recoveryCapture.events[3].data1 == 66u,
+            "MIDI system-common message clears channel running status");
+
     minicz::Synth untouchedSynth, pressedSynth;
     untouchedSynth.setSampleRate(48000.0f);
     pressedSynth.setSampleRate(48000.0f);
