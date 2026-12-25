@@ -3,7 +3,8 @@
 namespace minicz {
 namespace {
 constexpr std::uint8_t Magic[4] = {'M', 'C', 'Z', 'B'};
-constexpr std::uint16_t Version = 1u;
+constexpr std::uint16_t Version = 2u;
+constexpr std::uint16_t LegacyVersion = 1u;
 
 void put16(std::uint8_t* p, std::uint16_t v) noexcept {
     p[0] = static_cast<std::uint8_t>(v & 0xFFu);
@@ -49,6 +50,10 @@ bool CZ1ToneBank::get(std::uint8_t program, CZ1Tone& tone) const noexcept {
     return true;
 }
 
+void CZ1ToneBank::setSelectedProgram(std::uint8_t program) noexcept {
+    if (program < ProgramCount) selectedProgram_ = program;
+}
+
 std::uint32_t CZ1ToneBank::crc32(const std::uint8_t* data,
                                  std::size_t length) noexcept {
     std::uint32_t crc = 0xFFFFFFFFu;
@@ -66,7 +71,8 @@ bool CZ1ToneBank::encode(std::uint8_t* output,
     if (output == nullptr || capacity < SerializedSize) return false;
     for (unsigned i = 0; i < 4u; ++i) output[i] = Magic[i];
     put16(output + 4u, Version);
-    put16(output + 6u, static_cast<std::uint16_t>(ProgramCount));
+    output[6] = selectedProgram_;
+    output[7] = 0u;
     std::size_t offset = HeaderBytes;
     for (std::size_t slot = 0; slot < ProgramCount; ++slot) {
         output[offset++] = valid_[slot] ? 1u : 0u;
@@ -82,13 +88,20 @@ bool CZ1ToneBank::decode(const std::uint8_t* input,
     if (input == nullptr || length != SerializedSize) return false;
     for (unsigned i = 0; i < 4u; ++i)
         if (input[i] != Magic[i]) return false;
-    if (get16(input + 4u) != Version ||
-        get16(input + 6u) != ProgramCount) return false;
+    const std::uint16_t version = get16(input + 4u);
+    if (version == LegacyVersion) {
+        if (get16(input + 6u) != ProgramCount) return false;
+    } else if (version == Version) {
+        if (input[6] >= ProgramCount || input[7] != 0u) return false;
+    } else {
+        return false;
+    }
     const std::size_t checksumOffset = SerializedSize - ChecksumBytes;
     if (get32(input + checksumOffset) != crc32(input, checksumOffset))
         return false;
 
     CZ1ToneBank candidate;
+    if (version == Version) candidate.selectedProgram_ = input[6];
     std::size_t offset = HeaderBytes;
     for (std::size_t slot = 0; slot < ProgramCount; ++slot) {
         const std::uint8_t present = input[offset++];
