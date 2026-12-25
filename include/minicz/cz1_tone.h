@@ -15,6 +15,7 @@ struct CZ1Tone {
     std::array<std::uint8_t, Size> raw{};
     const std::uint8_t* synthesisData() const noexcept { return raw.data(); }
     const std::uint8_t* nameData() const noexcept { return raw.data() + DataBytes; }
+    bool validNative() const noexcept;
 };
 
 class CZ1NibbleCodec {
