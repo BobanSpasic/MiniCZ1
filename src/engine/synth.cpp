@@ -31,6 +31,11 @@ void Synth::setPitchBend(float semitones) noexcept {
     for (auto& voice : voices_) voice.setPitchBend(pitchBendSemitones_);
 }
 
+void Synth::setModulationWheel(std::uint8_t value) noexcept {
+    modulationWheel_ = static_cast<float>(value) / 127.0f;
+    for (auto& voice : voices_) voice.setModulationWheel(modulationWheel_);
+}
+
 void Synth::setMidiVolume(std::uint8_t value) noexcept {
     midiVolume_ = static_cast<float>(value) / 127.0f;
 }
@@ -62,6 +67,7 @@ void Synth::noteOn(std::uint8_t note, std::uint8_t velocity) noexcept {
 
     voices_[selected].setParameters(parameters_);
     voices_[selected].setPitchBend(pitchBendSemitones_);
+    voices_[selected].setModulationWheel(modulationWheel_);
     if (hasTone_) voices_[selected].setTone(tone_);
     voices_[selected].noteOn(note, static_cast<float>(velocity) / 127.0f);
     age_[selected] = ++ageCounter_;
