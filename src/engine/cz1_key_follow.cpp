@@ -8,8 +8,11 @@ namespace minicz {
 
 float CZ1KeyFollowCodec::dcaRateScale(std::uint8_t coefficient,
                                       std::uint8_t midiNote) noexcept {
+    // Valid Casio coefficients are 0..95; saturate malformed native bytes
+    // rather than allowing an unbounded envelope-rate multiplier.
+    const auto nativeCoefficient = std::min<std::uint8_t>(coefficient, 95u);
     const float keyDistance = static_cast<float>(static_cast<int>(midiNote) - 60);
-    const float exponent = (static_cast<float>(coefficient) / 95.0f) *
+    const float exponent = (static_cast<float>(nativeCoefficient) / 95.0f) *
                            (keyDistance / 12.0f);
     return std::exp2(exponent);
 }
