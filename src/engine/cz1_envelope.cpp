@@ -121,6 +121,8 @@ bool CZ1EnvelopeValueCodec::machineToHumanLevel(CZ1EnvelopeDomain domain,
     std::uint32_t value = 0u;
     switch (domain) {
     case CZ1EnvelopeDomain::DCO:
+        // Machine codes 0x40..0x43 are gaps in the documented human table.
+        if (machine > 63u && machine < 68u) return false;
         value = machine > 63u ? machine - 4u : machine;
         break;
     case CZ1EnvelopeDomain::DCW:
