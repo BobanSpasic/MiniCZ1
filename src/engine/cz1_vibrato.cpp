@@ -11,6 +11,9 @@ bool validParameter(CZ1VibratoParameter parameter) noexcept {
 
 std::uint16_t encode(CZ1VibratoParameter parameter, std::uint8_t value) noexcept {
     const unsigned n = value;
+    // Casio's 0..99 panel values are quantized into progressively coarser
+    // machine-value bands. 'group' selects the band and 'step' its resolution;
+    // these are encoded 16-bit values, not direct MIDI or percentage values.
     const unsigned group = n < 32u ? 0u : (n - 16u) / 16u;
     const unsigned step = 1u << group;
 
@@ -45,6 +48,9 @@ bool CZ1VibratoValueCodec::machineToHuman(CZ1VibratoParameter parameter,
                                            std::uint8_t& human) noexcept {
     if (!validParameter(parameter))
         return false;
+    // The mapping is quantized and has endpoint exceptions, so algebraically
+    // inverting the encoder is error-prone. Search the small bounded human
+    // domain instead; this also rejects machine values that are not encodings.
     for (unsigned candidate = 0u; candidate <= MaximumHumanValue; ++candidate) {
         if (encode(parameter, static_cast<std::uint8_t>(candidate)) == machine) {
             human = static_cast<std::uint8_t>(candidate);
