@@ -31,10 +31,10 @@ The current codebase is an expanding prototype, not a complete CZ-1 implementati
 The project is **not yet a finished instrument**. In particular:
 
 - The CZ request/acknowledgement state machine, SEND/RECEIVE REQUEST 3 operation-memory transfers and voice-dump sequencing are not implemented. Slot-addressed 0x20/0x21 tone frames and direct 0x30 tone dumps are supported, but they are not a substitute for the complete CZ handshake.
-- DIN MIDI transmit, USB MIDI host, broader CZ controller mapping and physical CZ-1 round-trip testing are outstanding.
-- The 64-slot user tone bank, selected-program persistence and SD-card backup/recovery are implemented; native SEND/RECEIVE REQUEST 3 sequencing and bulk 64-slot operation-memory transfer, full front-panel editing/recall, bank/program SysEx transfer, external import/export tools and physical storage power-loss testing remain outstanding.
+- DIN MIDI transmit and USB MIDI host input/output are implemented (up to four devices, MIDI cable 0); broader CZ controller mapping and physical CZ-1 round-trip testing are outstanding.
+- The 64-slot user tone bank, selected-program persistence and SD-card backup/recovery are implemented; native SEND/RECEIVE REQUEST 3 sequencing and bulk 64-slot operation-memory transfer, complete front-panel editing/recall, device-side bank/program SysEx transfer and physical storage power-loss testing remain outstanding. Host-side tone and operation-memory librarian tools are available.
 - Native DSP is not yet proven equivalent to the CZ-1 hardware. Modulation pitch scaling, global chip-noise sequencing, Fine-pitch centering and pitch encoding still need comparison against a physical CZ-1; chorus parity with the analog CZ-1 circuit, output conditioning and audio comparison remain outstanding.
-- The initial HD44780 I2C status/program display and rotary-encoder program navigation are implemented; full tone-editing menus, physical panel validation, HDMI audio and Pi 4 timing tests remain outstanding.
+- The HD44780 I2C display and rotary encoder provide program navigation plus a partial 62-page performance/tone editor; remaining tone-field conversions, physical panel validation, HDMI audio and Pi 4 timing tests remain outstanding.
 
 See the [audio bring-up and CZ-1 comparison guide](docs/AUDIO_COMPARISON.md) for Pi audio testing, tone loading, MIDI playback and controlled recordings. The host build also provides `minicz_render`, an offline SysEx-to-WAV renderer for repeatable tests (it uses the same experimental DSP engine, not an independent CZ-1 reference). See [the roadmap](docs/ROADMAP.md), [validation plan](docs/VALIDATION.md), [architecture](docs/ARCHITECTURE.md), and [reference-engine analysis](docs/REFERENCE_ENGINE_ANALYSIS.md) for implementation details and remaining work. Build success is not evidence of hardware compatibility or sound parity.
 
@@ -80,7 +80,7 @@ The host build also provides `minicz_ops` for inspecting the 64-slot operation-m
 ./build/minicz_ops export-record minicz1.ops 5 operation-record.bin
 ```
 
-The utility preserves other slots on import and refuses to overwrite an unreadable or malformed existing bank. The record files are decoded operation bytes, not MIDI SysEx. REQUEST 3 framing, acknowledgements and transfer sequencing remain separate unfinished work. CTest includes command-line integration coverage for slot preservation, import/export round trips and rejection of malformed inputs.
+The utility preserves other slots on import, writes updates through a same-directory temporary file, and refuses to overwrite an unreadable or malformed existing bank. The record files are decoded operation bytes, not MIDI SysEx. REQUEST 3 framing, acknowledgements and transfer sequencing remain separate unfinished work. CTest includes command-line integration coverage for slot preservation, import/export round trips and rejection of malformed inputs.
 
 ## Licensing
 
