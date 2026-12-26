@@ -45,6 +45,10 @@ A lossless 144-byte `CZ1Tone` container and low-nibble-first codec are now prese
 Kasploosh's bit-level CZ-1 investigation is recorded in [REFERENCE_ENGINE_ANALYSIS.md](REFERENCE_ENGINE_ANALYSIS.md). It documents SysEx-only raw waveform codes, independent window selection, hidden modulation codes, and the special modulation output bit. These are empirical observations; complete rendering and hardware verification remain outstanding.
 
 
+## SysEx voice-bank directory
+
+The Circle runtime scans `voices/` on the SD card at startup and indexes up to 32 `.syx` files (case-insensitive extension), sorted alphabetically. In the HD44780/encoder editor, the `LOAD VOICE BANK` page browses the list; rotate to choose a file and press to import it. Each file must be a concatenated direct CZ tone-dump bank accepted by `CZ1SysEx::parseToneBank`, containing 1–64 tones. Tones are loaded in file order into programs 1..N; existing higher-numbered programs are retained. When `ToneBankEnabled=1`, the import is persisted through the CRC-protected `minicz1.bank` save path. Physical SD-card directory enumeration and LCD browsing still require Pi 4 validation.
+
 ## HD44780 I2C panel and rotary encoder
 
 The Circle target can optionally initialize a HD44780 character LCD through Circle's `CHD44780Device` I2C driver and poll a quadrature rotary encoder plus active-low push button. Enable with `LCDEnabled=1`; configure `I2CDevice`, `LCDI2CAddress`, `LCDColumns` (8–40), `LCDRows` (2–4), `EncoderPinA`, `EncoderPinB` and `EncoderButtonPin` in `minicz1.ini`. Rotation moves between populated tone slots; the button advances to the next populated slot. The first two LCD rows show program number and tone name. Keep encoder pins distinct and do not use GPIO2/3 for encoder wiring when I2C bus 1 is selected. Physical display/backpack pinout, voltage and encoder direction/debounce still require validation on the actual build.
