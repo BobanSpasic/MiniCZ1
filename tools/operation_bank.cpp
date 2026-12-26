@@ -25,12 +25,33 @@ bool readFile(const char* path, std::vector<std::uint8_t>& bytes,
 }
 
 bool writeFile(const char* path, const std::uint8_t* data, std::size_t size) {
-    std::ofstream file(path, std::ios::binary | std::ios::trunc);
-    if (!file) return false;
-    file.write(reinterpret_cast<const char*>(data),
-               static_cast<std::streamsize>(size));
-    file.close();
-    return static_cast<bool>(file);
+    const std::filesystem::path destination(path);
+    std::filesystem::path temporary = destination;
+    temporary += ".tmp";
+
+    // Keep the temporary file beside the destination so rename stays on the
+    // same filesystem and is atomic on the supported POSIX targets.
+    std::error_code ec;
+    if (std::filesystem::exists(temporary, ec) || ec) return false;
+
+    {
+        std::ofstream file(temporary, std::ios::binary | std::ios::out);
+        if (!file) return false;
+        file.write(reinterpret_cast<const char*>(data),
+                   static_cast<std::streamsize>(size));
+        file.close();
+        if (!file) {
+            std::filesystem::remove(temporary, ec);
+            return false;
+        }
+    }
+
+    std::filesystem::rename(temporary, destination, ec);
+    if (ec) {
+        std::filesystem::remove(temporary, ec);
+        return false;
+    }
+    return true;
 }
 
 bool parseSlot(const char* text, unsigned& slot) {
