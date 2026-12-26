@@ -1,0 +1,2 @@
+# Place concatenated Casio CZ-1 SysEx tone-bank files (*.syx) in this directory.
+# Browse and load them using the HD44780 editor's LOAD VOICE BANK page.
