@@ -68,6 +68,8 @@ in [REFERENCE_ENGINE_ANALYSIS.md](REFERENCE_ENGINE_ANALYSIS.md).
 
 ## Platform and build references
 
+- [Circle filesystem documentation](https://circle-rpi.readthedocs.io/en/50.0/subsystems/filesystems.html) — documents Circle's FAT filesystem variants and FatFs directory support. MiniCZ1 uses the standard Newlib directory iteration interface for the `voices/` browser.
+
 - [Circle bare-metal framework](https://github.com/rsta2/circle) — Raspberry Pi
   bare-metal runtime and device drivers.
 - [MiniDexed](https://github.com/probonopd/MiniDexed) — hardware/runtime
