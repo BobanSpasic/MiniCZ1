@@ -6,6 +6,9 @@ namespace minicz {
 namespace {
 
 std::int16_t convertSample(float sample, AudioOutputStats* stats) noexcept {
+    // Keep the final hardware conversion defensive: a single NaN/Inf must not
+    // poison the PCM stream. Counters let the platform report faults without
+    // adding logging or allocation to the realtime audio path.
     if (!std::isfinite(sample)) {
         if (stats) ++stats->nonFiniteSamples;
         return 0;
@@ -19,6 +22,8 @@ std::int16_t convertSample(float sample, AudioOutputStats* stats) noexcept {
         if (stats) ++stats->clippedSamples;
         sample = -1.0f;
     }
+    // Use a symmetric full-scale multiplier so +1.0 maps to +32767 and
+    // -1.0 maps to -32767; this intentionally avoids the asymmetric -32768.
     return static_cast<std::int16_t>(sample * 32767.0f);
 }
 
