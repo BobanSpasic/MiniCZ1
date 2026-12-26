@@ -39,7 +39,8 @@ private:
     void pollDINMidiInput() noexcept;
     void loadRuntimeConfig() noexcept;
     void loadToneBank() noexcept;
-    void loadToneSysExBank() noexcept;
+    void scanVoiceBanks() noexcept;
+    bool loadSelectedVoiceBank() noexcept;
     bool saveToneBank() noexcept;
     void loadOperationMemory() noexcept;
     bool saveOperationMemory() noexcept;
@@ -67,6 +68,11 @@ private:
     minicz::CZ1Tone mReceivedTone;
     bool mDINReady;
     bool mHasReceivedTone;
+    static constexpr unsigned MaxVoiceBanks = 32;
+    static constexpr unsigned VoiceBankNameBytes = 64;
+    char mVoiceBankFiles[MaxVoiceBanks][VoiceBankNameBytes];
+    unsigned mVoiceBankCount;
+    unsigned mVoiceBankIndex;
     minicz::RuntimeConfig mConfig;
     // Live CZ performance state is loaded from operation memory/SysEx or edited on the panel.
     struct PerformanceState {
