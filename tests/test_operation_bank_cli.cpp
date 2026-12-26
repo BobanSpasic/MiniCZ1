@@ -133,6 +133,24 @@ int main(int argc, char** argv) {
     require(restored.selectedSlot() == 4u,
             "import selects the newly imported slot");
 
+    // A pre-existing temporary path simulates an interrupted/contending
+    // writer. The CLI must refuse the update without touching the bank.
+    const fs::path blockedTemporary = bankPath.string() + ".tmp";
+    const std::array<std::uint8_t, 4> blocker{{0x54u, 0x45u, 0x53u, 0x54u}};
+    require(writeBytes(blockedTemporary, blocker.data(), blocker.size()),
+            "create temporary-path blocker");
+    const auto beforeBlockedImport = readBytes(bankPath);
+    require(run(executable, "import-record " + quote(bankPath) +
+                " 6 " + quote(recordPath)) != 0,
+            "CLI refuses to overwrite an occupied temporary path");
+    require(readBytes(bankPath) == beforeBlockedImport,
+            "blocked atomic import leaves original bank unchanged");
+    require(readBytes(blockedTemporary) ==
+                std::vector<std::uint8_t>(blocker.begin(), blocker.end()),
+            "blocked atomic import preserves temporary-path owner");
+    require(fs::remove(blockedTemporary),
+            "remove temporary-path blocker");
+
     require(run(executable, "export-record " + quote(bankPath) +
                 " 5 " + quote(exportPath)) == 0,
             "CLI exports decoded record");
