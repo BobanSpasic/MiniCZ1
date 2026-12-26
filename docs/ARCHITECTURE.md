@@ -136,3 +136,7 @@ instrument state and must never become INI settings.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md), [REFERENCE_SOURCES.md](REFERENCE_SOURCES.md),
 [VALIDATION.md](VALIDATION.md) and [ROADMAP.md](ROADMAP.md).
+
+## External voice-bank directory
+
+Place concatenated Casio CZ-1 direct tone-dump SysEx banks (`.syx`) in the SD-card `voices/` directory. The Circle startup scan indexes up to 32 files with names up to 63 characters, sorts them alphabetically, and exposes them through the editor's `LOAD VOICE BANK` page. Selecting a file imports its 1–64 tones in file order into programs 1..N. The persistent `minicz1.bank` container remains the internal working bank; `voices/` is the source library and is not an INI setting.
