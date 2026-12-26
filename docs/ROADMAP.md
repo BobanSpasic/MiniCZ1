@@ -3,6 +3,7 @@
 ## Milestone 0 — repository and portable engine scaffold
 - [x] Independent repository and project boundaries.
 - [x] C++17 host build and test harness.
+- [x] SD-card `voices/` directory discovery and alphabetic HD44780/encoder browser for concatenated CZ-1 `.syx` tone banks; selected bank imports into the internal 64-program tone store.
 - [x] Host-side `minicz_render` tool: direct CZ tone SysEx/bank to stereo PCM16 WAV for repeatable DSP and recording comparisons; it shares the experimental MiniCZ1 engine and is not an independent hardware reference.
 - [x] Host-side `minicz_bank` librarian: inspect 64-slot MCZB files and import/export concatenated direct 0x30 SysEx banks (native or legacy); sparse slots are packed in ascending order on export.
 - [x] Prototype PD oscillator, eight-stage envelope and dual-line voice scaffold.
