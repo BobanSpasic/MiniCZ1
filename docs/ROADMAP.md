@@ -36,12 +36,12 @@
 - [x] Optional configurable stereo chorus in the output path (digital approximation; analog CZ-1 circuit parity remains unverified).
 - [ ] Match the CZ-1 analog stereo chorus response and complete output conditioning.
 - [x] MIDI channel/poly aftertouch routed to native vibrato depth and amplitude range using CZ-1 global depth settings (amplitude mapping still needs hardware calibration).
-- [x] 64-slot CZ-1 operation-memory record model and CRC-protected MiniCZ1 SD file; selected-slot startup recall and INI-based snapshot write are implemented.
+- [x] 64-slot CZ-1 operation-memory record model and CRC-protected MiniCZ1 SD file; selected-slot startup recall and optional neutral-slot initialization through the storage/configuration setting are implemented.
 - [x] Decode and apply Tone Mix Tone 2 signed octave/note pitch and Key Split lower/upper octave shifts; fine-tune centering awaits CZ-1 verification.
 - [x] Independent Tone Mix / Key Split chorus enable flags and separate per-engine stereo delay/LFO state; analog chorus parity remains unverified.
 - [x] Apply operation-memory portamento time/sweep and glide note/time as sample-accurate per-voice pitch ramps; decode native NORMAL/TONE MIX/KEY SPLIT effect flags, including independent Key Split lower/upper enables.
 - [x] Add a 24-page HD44780/encoder performance editor for operation-memory slot, Normal/Tone Mix/Key Split mode, secondary-tone assignment, Tone Mix/Key Split levels, split point, Tone Mix fine/coarse pitch offsets, Key Split octave shifts, bend range, aftertouch, independent lower/upper Key Split portamento/glide, modulation enable and chorus; edits apply live and persist to the selected operation slot.
-- [x] Add initial front-panel native tone editing for line mode/octave, detune, vibrato and all six eight-stage DCO/DCW/DCA envelope sets, preserving raw machine values and sustain/end markers.
+- [x] Add initial front-panel native tone editing for line mode/octave, detune, vibrato and all six eight-stage DCO/DCW/DCA envelope sets, preserving raw machine values and sustain/end markers (tone-editor pages 24–60).
 - [x] Add both waveform selectors, second-wave enable and independent window selectors for each physical line, plus line-1 modulation/special-output controls; preserve unrelated control-word bits.
 - [x] Add a 16-character printable-ASCII tone-name editor backed by the native tone name bytes.
 - [x] Add native 57-byte LINE 1 → LINE 2 and LINE 2 → LINE 1 copy actions; preserve the LINE 1 global modulation/output bits when copying the second line into it.
@@ -86,7 +86,7 @@
 - [ ] Measure render deadlines and underruns on physical Pi 4 hardware.
 - [x] DIN MIDI UART note input and CZ tone-dump receive path (tones stored in selected SD-backed program slot).
 - [x] USB MIDI host input through Circle's class driver, hot-plug polling and MIDI parser routing.
-- [x] DIN UART and USB MIDI output transports; direct native 0x30 tone SysEx transmit is available from editor page 61.
+- [x] DIN UART and USB MIDI output transports; direct native 0x30 tone SysEx transmit is available from combined-editor page 61 (the 62nd page).
 - [ ] CZ request/acknowledgement state machine and operation-memory transfer.
 - [x] MiniDexed-style root `minidexed.ini` base + optional `minicz1.ini` hardware configuration (audio backend/rate/chunk, DAC, master output level, DIN UART/baud, MIDI channel, SysEx, storage and panel settings); synthesis/performance values are deliberately excluded.
 - [x] SD tone-bank persistence with temporary-file promotion, backup recovery, CRC validation, selected-program persistence and `ToneBankEnabled` INI option.
