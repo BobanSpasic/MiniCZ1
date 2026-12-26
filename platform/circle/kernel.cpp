@@ -2,6 +2,7 @@
 #include "minicz/audio_output.h"
 
 #include <circle/timer.h>
+#include <dirent.h>
 #include <array>
 #include <cmath>
 #include <cstdio>
@@ -24,6 +25,9 @@ CKernel::CKernel()
   mReceivedTone(),
   mDINReady(false),
   mHasReceivedTone(false),
+  mVoiceBankFiles{},
+  mVoiceBankCount(0),
+  mVoiceBankIndex(0),
   mConfig(),
   mSynth(),
   mOperationBank(),
@@ -94,10 +98,9 @@ void CKernel::loadRuntimeConfig() noexcept {
 CStdlibApp::TShutdownMode CKernel::Run() {
     mLogger.Write(GetKernelName(), LogNotice, "MiniCZ1 Circle Pi 4 firmware starting");
     loadRuntimeConfig();
-    if (mConfig.toneBankEnabled) {
-        loadToneBank();
-        loadToneSysExBank();
-    }
+    if (mConfig.toneBankEnabled) loadToneBank();
+    // External voice banks are browsed separately from the persistent internal bank.
+    scanVoiceBanks();
     loadOperationMemory();
     mLogger.Write(GetKernelName(), LogNotice,
                   "Audio: %s at %u Hz, master volume %u/128",
@@ -527,48 +530,105 @@ void CKernel::loadToneBank() noexcept {
 }
 
 
-void CKernel::loadToneSysExBank() noexcept {
-    // 64 native 144-byte frames are the largest supported concatenated bank.
-    static std::array<std::uint8_t, 64u * 295u> bytes{};
-    static std::array<minicz::CZ1Tone, 64u> tones{};
-    FILE* file = std::fopen("minicz1.syx", "rb");
-    if (file == nullptr) return;
-    const std::size_t count = std::fread(bytes.data(), 1u, bytes.size(), file);
-    const int extraByte = std::fgetc(file);
-    const bool complete = extraByte == EOF && std::feof(file) != 0;
+void CKernel::scanVoiceBanks() noexcept {
+    mVoiceBankCount = 0u;
+    mVoiceBankIndex = 0u;
+    DIR* directory = opendir("voices");
+    if (directory == nullptr) {
+        mLogger.Write(GetKernelName(), LogNotice,
+                      "Voice-bank directory voices/ is not present; create it on the SD card");
+        return;
+    }
+    struct dirent* entry = nullptr;
+    while ((entry = readdir(directory)) != nullptr && mVoiceBankCount < MaxVoiceBanks) {
+        const char* name = entry->d_name;
+        if (name == nullptr || name[0] == '\0' || name[0] == '.') continue;
+        const std::size_t length = std::strlen(name);
+        if (length < 5u || length >= VoiceBankNameBytes) continue;
+        const char* ext = name + length - 4u;
+        if (ext[0] != '.' || (ext[1] != 's' && ext[1] != 'S') ||
+            (ext[2] != 'y' && ext[2] != 'Y') || (ext[3] != 'x' && ext[3] != 'X')) continue;
+        std::memcpy(mVoiceBankFiles[mVoiceBankCount], name, length + 1u);
+        ++mVoiceBankCount;
+    }
+    closedir(directory);
+    // Sort the bounded list so browsing is deterministic across FAT directory layouts.
+    auto lessIgnoreCase = [](const char* l, const char* r) noexcept {
+        while (*l && *r) {
+            char x=*l++, y=*r++;
+            if (x>='A'&&x<='Z') x=static_cast<char>(x-'A'+'a');
+            if (y>='A'&&y<='Z') y=static_cast<char>(y-'A'+'a');
+            if (x!=y) return x<y;
+        }
+        return *l=='\0' && *r!='\0';
+    };
+    for (unsigned i=1u;i<mVoiceBankCount;++i) {
+        char name[VoiceBankNameBytes];
+        std::memcpy(name,mVoiceBankFiles[i],sizeof(name));
+        unsigned j=i;
+        while(j>0u && lessIgnoreCase(name,mVoiceBankFiles[j-1u])) {
+            std::memcpy(mVoiceBankFiles[j],mVoiceBankFiles[j-1u],VoiceBankNameBytes);
+            --j;
+        }
+        std::memcpy(mVoiceBankFiles[j],name,sizeof(name));
+    }
+    mLogger.Write(GetKernelName(), LogNotice,
+                  "Found %u SysEx voice bank file(s) in voices/",mVoiceBankCount);
+}
+
+bool CKernel::loadSelectedVoiceBank() noexcept {
+    if (mVoiceBankCount==0u || mVoiceBankIndex>=mVoiceBankCount) {
+        mLogger.Write(GetKernelName(),LogWarning,
+                      "No SysEx voice banks found; copy .syx files into voices/");
+        return false;
+    }
+    // Maximum concatenated bank: 64 direct native frames, 295 bytes per frame.
+    // Static buffers keep this large temporary workspace off the bare-metal stack.
+    static std::array<std::uint8_t,64u*295u> bytes{};
+    static std::array<minicz::CZ1Tone,64u> tones{};
+    char path[VoiceBankNameBytes+8u];
+    const int n=std::snprintf(path,sizeof(path),"voices/%s",mVoiceBankFiles[mVoiceBankIndex]);
+    if(n<0 || static_cast<std::size_t>(n)>=sizeof(path)) return false;
+    FILE* file=std::fopen(path,"rb");
+    if(!file) {
+        mLogger.Write(GetKernelName(),LogWarning,"Cannot open voice bank %s",path);
+        return false;
+    }
+    const std::size_t count=std::fread(bytes.data(),1u,bytes.size(),file);
+    const int extra=std::fgetc(file);
+    const bool complete=extra==EOF && std::feof(file)!=0;
     std::fclose(file);
-    if (!complete) {
-        mLogger.Write(GetKernelName(), LogWarning,
-                      "minicz1.syx exceeds the 64-tone import limit or could not be read completely");
-        return;
+    if(!complete) {
+        mLogger.Write(GetKernelName(),LogWarning,
+                      "%s exceeds the 64-tone import limit or could not be read completely",path);
+        return false;
     }
-    std::size_t toneCount = 0u;
-    if (!minicz::CZ1SysEx::parseToneBank(bytes.data(), count, tones.data(),
-                                         tones.size(), toneCount)) {
-        mLogger.Write(GetKernelName(), LogWarning,
-                      "minicz1.syx is not a valid concatenated Casio CZ tone bank");
-        return;
+    std::size_t toneCount=0u;
+    if(!minicz::CZ1SysEx::parseToneBank(bytes.data(),count,tones.data(),tones.size(),toneCount)
+       || toneCount==0u) {
+        mLogger.Write(GetKernelName(),LogWarning,
+                      "%s is not a valid concatenated CZ-1 tone bank",path);
+        return false;
     }
-    for (std::size_t i = 0; i < toneCount; ++i) {
-        if (!mSynth.storeProgramTone(static_cast<std::uint8_t>(i), tones[i])) {
-            mLogger.Write(GetKernelName(), LogWarning,
-                          "Could not import tone %u from minicz1.syx",
-                          static_cast<unsigned>(i + 1u));
-            return;
+    // File order maps to programs 1..N; higher slots are intentionally preserved.
+    for(std::size_t i=0;i<toneCount;++i) {
+        if(!mSynth.storeProgramTone(static_cast<std::uint8_t>(i),tones[i])) {
+            mLogger.Write(GetKernelName(),LogWarning,"Could not import tone %u from %s",
+                          static_cast<unsigned>(i+1u),path);
+            return false;
         }
     }
-    if (toneCount != 0u) mSynth.selectProgram(0u);
-    if (!saveToneBank()) {
-        mLogger.Write(GetKernelName(), LogWarning,
-                      "Imported minicz1.syx but could not persist minicz1.bank");
-        return;
+    mSynth.selectProgram(0u);
+    if(mConfig.toneBankEnabled && !saveToneBank()) {
+        mLogger.Write(GetKernelName(),LogWarning,
+                      "Loaded %s in memory but could not persist minicz1.bank",path);
+        updateDisplay();
+        return false;
     }
-    if (std::rename("minicz1.syx", "minicz1.syx.imported") != 0)
-        mLogger.Write(GetKernelName(), LogWarning,
-                      "Could not mark minicz1.syx as imported; it will be applied again at startup");
-    mLogger.Write(GetKernelName(), LogNotice,
-                  "Imported %u CZ tones from minicz1.syx",
-                  static_cast<unsigned>(toneCount));
+    mLogger.Write(GetKernelName(),LogNotice,"Loaded %u CZ tone(s) from %s into programs 1..%u",
+                  static_cast<unsigned>(toneCount),path,static_cast<unsigned>(toneCount));
+    updateDisplay();
+    return true;
 }
 
 bool CKernel::saveToneBank() noexcept {
@@ -984,9 +1044,10 @@ void CKernel::updateDisplay() noexcept {
             "L2 WAVE 2 ENABLE", "L2 WINDOW", "TONE NAME CHAR", "TONE NAME VALUE",
             "EDIT LINE", "PITCH VELOCITY", "WAVE VELOCITY", "WAVE KEY FOLLOW",
             "AMP ATTENUATION", "AMP KEY FOLLOW", "AMP VELOCITY",
-            "COPY LINE 1 > 2", "COPY LINE 2 > 1", "SEND TONE SYSEX"
+            "COPY LINE 1 > 2", "COPY LINE 2 > 1", "SEND TONE SYSEX",
+            "LOAD VOICE BANK"
         };
-        const unsigned page = mEditorPage < 62u ? mEditorPage : 0u;
+        const unsigned page = mEditorPage < 63u ? mEditorPage : 0u;
         if (mCurrentOperation.mode() == 2u && page == 10u)
             std::snprintf(label, sizeof(label), "LOWER PORTAMENTO");
         else if (mCurrentOperation.mode() == 2u && page == 11u)
@@ -995,7 +1056,8 @@ void CKernel::updateDisplay() noexcept {
             std::snprintf(label, sizeof(label), "%s", pages[page]);
         std::memcpy(line1, label, std::min<std::size_t>(std::strlen(label), columns));
         unsigned value = 0u;
-        if (page == 0u) value = mConfig.masterVolume;
+        if (page == 62u) value = mVoiceBankIndex;
+        else if (page == 0u) value = mConfig.masterVolume;
         else if (page == 1u) value = mConfig.operationMemorySlot;
         else if (page == 24u) value = mToneEditSecondary ? 2u : 1u;
         else if (page >= 25u && page <= 58u) {
@@ -1163,7 +1225,10 @@ void CKernel::updateDisplay() noexcept {
             std::snprintf(label, sizeof(label), "TURN TO COPY");
         else if (page == 61u)
             std::snprintf(label, sizeof(label), "PRESS TO SEND");
-        else
+        else if (page == 62u) {
+            if (mVoiceBankCount == 0u) std::snprintf(label, sizeof(label), "NO .SYX FILES");
+            else std::snprintf(label, sizeof(label), "%s", mVoiceBankFiles[mVoiceBankIndex]);
+        } else
             std::snprintf(label, sizeof(label), "%u", value);
         std::memcpy(line2, label, std::min<std::size_t>(std::strlen(label), columns));
     } else if (mVolumeEditMode) {
@@ -1237,6 +1302,16 @@ void CKernel::commitPerformanceEdit() noexcept {
 
 void CKernel::adjustPerformanceParameter(int direction) noexcept {
     if (direction == 0) return;
+    if (mEditorPage == 62u) {
+        if (mVoiceBankCount != 0u) {
+            const int count = static_cast<int>(mVoiceBankCount);
+            int next = (static_cast<int>(mVoiceBankIndex) + direction) % count;
+            if (next < 0) next += count;
+            mVoiceBankIndex = static_cast<unsigned>(next);
+        }
+        updateDisplay();
+        return;
+    }
     if (mEditorPage == 0u) { adjustMasterVolume(direction); return; }
     if (mEditorPage == 1u) {
         const int slot = static_cast<int>(mConfig.operationMemorySlot) + direction;
@@ -1687,8 +1762,10 @@ void CKernel::pollControls() noexcept {
         if (mPerformanceEditMode) {
             if (mEditorPage == 61u) {
                 sendCurrentToneDump();
+            } else if (mEditorPage == 62u) {
+                loadSelectedVoiceBank();
             } else {
-                mEditorPage = static_cast<std::uint8_t>((mEditorPage + 1u) % 62u);
+                mEditorPage = static_cast<std::uint8_t>((mEditorPage + 1u) % 63u);
                 updateDisplay();
             }
         } else if (mVolumeEditMode) {
