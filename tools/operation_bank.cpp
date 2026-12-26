@@ -10,6 +10,9 @@
 #include <vector>
 
 namespace {
+// Bank containers and native operation records have fixed sizes. Reject both
+// truncation and trailing garbage before decoding so a partial/corrupt file is
+// never mistaken for a valid record.
 bool readFile(const char* path, std::vector<std::uint8_t>& bytes,
               std::size_t exactSize) {
     std::ifstream file(path, std::ios::binary);
@@ -46,6 +49,9 @@ bool writeFile(const char* path, const std::uint8_t* data, std::size_t size) {
         }
     }
 
+    // Promote only after the complete temporary file has been closed and
+    // checked. Keeping source and destination in the same directory avoids a
+    // cross-filesystem copy; rename is atomic on the supported POSIX hosts.
     std::filesystem::rename(temporary, destination, ec);
     if (ec) {
         std::filesystem::remove(temporary, ec);
@@ -113,6 +119,9 @@ int main(int argc, char** argv) {
     unsigned slot = 0;
     if (!parseSlot(argv[3], slot)) { usage(argv[0]); return 2; }
 
+    // Import is intentionally read/validate/modify/write: never start from an
+    // empty bank when an existing file is malformed, because doing so would
+    // silently destroy the other 63 slots.
     if (command == "import-record") {
         std::vector<std::uint8_t> existing;
         std::error_code existenceError;
