@@ -539,8 +539,9 @@ void CKernel::scanVoiceBanks() noexcept {
                       "Voice-bank directory voices/ is not present; create it on the SD card");
         return;
     }
+    bool truncated = false;
     struct dirent* entry = nullptr;
-    while ((entry = readdir(directory)) != nullptr && mVoiceBankCount < MaxVoiceBanks) {
+    while ((entry = readdir(directory)) != nullptr) {
         const char* name = entry->d_name;
         if (name == nullptr || name[0] == '\0' || name[0] == '.') continue;
         const std::size_t length = std::strlen(name);
@@ -548,6 +549,7 @@ void CKernel::scanVoiceBanks() noexcept {
         const char* ext = name + length - 4u;
         if (ext[0] != '.' || (ext[1] != 's' && ext[1] != 'S') ||
             (ext[2] != 'y' && ext[2] != 'Y') || (ext[3] != 'x' && ext[3] != 'X')) continue;
+        if (mVoiceBankCount >= MaxVoiceBanks) { truncated = true; continue; }
         std::memcpy(mVoiceBankFiles[mVoiceBankCount], name, length + 1u);
         ++mVoiceBankCount;
     }
@@ -574,6 +576,11 @@ void CKernel::scanVoiceBanks() noexcept {
     }
     mLogger.Write(GetKernelName(), LogNotice,
                   "Found %u SysEx voice bank file(s) in voices/",mVoiceBankCount);
+    if (truncated) {
+        mLogger.Write(GetKernelName(), LogWarning,
+                      "More than %u voice banks found; remaining files are not shown",
+                      MaxVoiceBanks);
+    }
 }
 
 bool CKernel::loadSelectedVoiceBank() noexcept {
