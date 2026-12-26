@@ -13,6 +13,9 @@
 namespace minicz {
 namespace {
 constexpr float kPi = 3.14159265358979323846f;
+// The uPD933 phase result is a 0..2047 index. A fixed table avoids calling
+// cos() in the sample loop; function-local static initialization happens on
+// oscillator construction, not during normal process() calls.
 const std::array<float, 2048>& cosineTable() noexcept {
     static const std::array<float, 2048> table = [] {
         std::array<float, 2048> values{};
@@ -42,6 +45,9 @@ void CZ1PhaseDistortionOscillator::setFrequency(float hz) noexcept {
         return;
     }
     m_frequencyHz = hz;
+    // The phase accumulator is unsigned Q0.32: one full wrap is one cycle.
+    // Keep the division in double precision, then quantize once to the chip-like
+    // integer increment used on every sample.
     const double scaled = static_cast<double>(hz) * 4294967296.0 / m_sampleRate;
     m_increment = static_cast<std::uint32_t>(std::min(
         scaled, static_cast<double>(std::numeric_limits<std::uint32_t>::max())));
@@ -62,6 +68,8 @@ void CZ1PhaseDistortionOscillator::reset(std::uint32_t phase) noexcept {
 std::uint16_t CZ1PhaseDistortionOscillator::phaseTransfer(
     CZ1Wave wave, std::uint16_t pos, std::uint16_t pivot,
     std::uint16_t dcw) noexcept {
+    // pos and pivot are 11-bit phase-domain values. The pivot is clamped away
+    // from zero so malformed/extreme DCW values cannot divide by zero.
     const std::uint32_t p = pos;
     const std::uint32_t pv = std::max<std::uint32_t>(1u, pivot);
     switch (wave) {
@@ -101,6 +109,9 @@ std::uint16_t CZ1PhaseDistortionOscillator::phaseTransfer(
 
 std::uint16_t CZ1PhaseDistortionOscillator::windowTransfer(
     CZ1Window window, std::uint16_t pos) noexcept {
+    // Windowing is a separate transfer from the carrier phase distortion.
+    // Keeping it independent is important: several native combinations use
+    // the same carrier waveform with different cycle-amplitude windows.
     const std::uint32_t p = pos;
     switch (window) {
     case CZ1Window::None:
@@ -125,6 +136,8 @@ std::uint16_t CZ1PhaseDistortionOscillator::windowTransfer(
 }
 
 float CZ1PhaseDistortionOscillator::process() noexcept {
+    // The upper 11 bits address the 2048-step chip phase domain. The top bit
+    // also selects the second waveform when that native line option is enabled.
     const std::uint16_t pos = static_cast<std::uint16_t>(m_phase >> 21u);
     const bool second = m_control.line2Enabled && ((m_phase & 0x80000000u) != 0);
     const CZ1Wave wave = second ? m_control.line2 : m_control.line1;
