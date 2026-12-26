@@ -15,7 +15,22 @@ This file records where development should resume. It is a checkpoint, not a cla
 - INI files are for hardware/platform, audio, MIDI transport, storage and control-surface configuration only. Do **not** put tone, synthesis or performance parameters in INI. Those belong in native tone/operation-memory data loaded from files/SysEx or edited in the UI.
 - The user's actual first display target is an HD44780 character LCD with an I2C backpack and rotary encoder. Keep the MiniDexed-style configuration model and do not regress existing display support.
 - Use the SD-card `voices/` directory for external CZ tone-bank `.syx` files; the browser/import path is already present.
-- Keep MiniCZ1 separate from the CZ-Vault archive/research repository.
+- Keep MiniCZ1 separate from the CZ-Vault archive/research repository. **CZ-Vault is a separate reference-data repository, not a MiniCZ1 submodule or a place to merge MiniCZ1 source code.**
+
+## CZ-Vault as the SysEx compatibility test corpus
+
+The files stored in the separate **CZ-Vault** repository are intended to be used as the reference test corpus for validating SysEx compatibility across **all three different CZ SysEx formats**.
+
+When resuming SysEx work:
+
+- Inspect and inventory the relevant CZ-Vault files first; preserve their original bytes and provenance.
+- Identify and document which files/examples represent each of the three formats. The exact names/definitions of the three formats have not yet been specified in this hand-off; establish them from the archived files and their metadata rather than guessing.
+- Build format-specific parser/decoder tests using representative real files from CZ-Vault, including valid examples and malformed/truncated cases where available.
+- Add encoder/decoder round-trip tests and byte-for-byte comparisons where the format and source data make that comparison meaningful.
+- Test cross-format conversion only where the mapping is understood; record any lossy or unsupported fields explicitly.
+- Keep the test corpus in CZ-Vault and link/reference the selected fixtures from MiniCZ1 documentation or tests as appropriate. Do not silently copy copyrighted or otherwise restricted material into MiniCZ1; review permissions/licensing and use a documented fixture strategy (for example, user-provided test data kept external, or small permitted synthetic/derived test vectors).
+
+This requirement applies to tone dumps and operation-memory/transfer data as relevant to each format. Do not assume that support for the existing direct `0x30` and slot-addressed `0x20/0x21` tone frames proves compatibility with all three formats.
 
 ## Verified repository state at this checkpoint
 
@@ -49,13 +64,14 @@ The README and roadmap identify the native operation-memory transfer path as unf
 
 ## Recommended next work, in order
 
-1. **Establish the exact native `0x22` operation-memory frame format.** Re-check the primary Casio documentation and known-good CZ-1 captures or user-supplied SysEx files. Confirm header/model/device/channel bytes, slot/address fields, data ordering, frame length, terminator, and any checksum/validation rules. Do not infer a format from the existing 20-byte record codec alone.
-2. Add a separate operation-memory SysEx parser/encoder API rather than overloading tone-only parsing. Preserve the raw 20-byte operation record and validate all 40 nibble-expanded bytes.
-3. Add tests using independently verified fixtures and known vectors. Include malformed framing, wrong model/command, invalid nibbles, invalid slots, truncation, and round-trip checks.
-4. Implement mixed tone/operation-memory import while preserving the original slot/address mapping. Do not silently compact or reorder slot-addressed records.
-5. Research and implement the REQUEST 3 send/receive state machine only after the request, acknowledgement, pacing and response semantics are supported by evidence. Cover timeout, cancellation, retransmission/error handling and partial transfers.
-6. Add a host-side test harness or simulator for complete 64-slot transfers, then validate with a real CZ-1 or a known-good capture corpus.
-7. Continue DSP calibration and hardware bring-up separately: Pi 4 render deadlines/underruns, audio output conditioning, MIDI DIN/USB interoperability, display/encoder validation, storage power-loss behavior, and controlled audio comparison against a physical CZ-1.
+1. **Establish the three CZ SysEx formats represented in CZ-Vault.** Inventory the archive, identify representative files for each format, record provenance and distinguish confirmed structure from assumptions. Use the corpus as the compatibility baseline throughout parser/encoder development.
+2. **Establish the exact native `0x22` operation-memory frame format.** Re-check the primary Casio documentation and known-good CZ-1 captures or user-supplied SysEx files. Confirm header/model/device/channel bytes, slot/address fields, data ordering, frame length, terminator, and any checksum/validation rules. Do not infer a format from the existing 20-byte record codec alone.
+3. Add separate format-aware SysEx parser/encoder APIs rather than overloading tone-only parsing. Preserve raw tone and 20-byte operation-memory data and validate all nibble-expanded bytes.
+4. Add tests using independently verified CZ-Vault fixtures and known vectors for all three formats. Include malformed framing, wrong model/command, invalid nibbles, invalid slots, truncation, and round-trip checks.
+5. Implement mixed tone/operation-memory import while preserving the original slot/address mapping. Do not silently compact or reorder slot-addressed records.
+6. Research and implement the REQUEST 3 send/receive state machine only after the request, acknowledgement, pacing and response semantics are supported by evidence. Cover timeout, cancellation, retransmission/error handling and partial transfers.
+7. Add a host-side test harness or simulator for complete 64-slot transfers, then validate with the CZ-Vault corpus and, when available, a real CZ-1.
+8. Continue DSP calibration and hardware bring-up separately: Pi 4 render deadlines/underruns, audio output conditioning, MIDI DIN/USB interoperability, display/encoder validation, storage power-loss behavior, and controlled audio comparison against a physical CZ-1.
 
 ## Reference research to retain
 
